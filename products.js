@@ -4,19 +4,17 @@
 // ============================================================
 
 const STORE = {
-  comingSoon: true,                // true = الموقع كله بيعرض صفحة "قريباً" بس. يوم الافتتاح اكتب false
+  comingSoon: false,               // true = الموقع كله بيعرض صفحة "قريباً" بس. يوم الافتتاح اكتب false
   name: "كله بحسابو",               // اسم الستور (Kollo)
-  whatsapp: "201507656275",        // الرقم بالصيغة الدولية من غير + ولا صفر
-  instagram: "https://www.instagram.com/kollobe7saboo?cplk=Y3FvcXRwY3o4dWFu",                   // حط لينك صفحة إنستجرام هنا بين علامتي التنصيص
-  facebook: "https://www.facebook.com/share/1HofaqrNYK/",                    // حط لينك صفحة فيسبوك هنا بين علامتي التنصيص
+  whatsapp: "201151160642",        // الرقم بالصيغة الدولية من غير + ولا صفر
   city: "أسيوط",
   deliveryFee: 20,                 // رسوم التوصيل العادية بالجنيه (هي كمان رسوم اليوم الأول في سلسلة الطلبات)
   freeDeliveryFrom: 500,           // التوصيل مجاني لو الطلب وصل للمبلغ ده (0 = مفيش توصيل مجاني)
   workingHours: "يومياً من 10 صباحاً حتى 10 مساءً",
 
   // بيانات الدفع الإلكتروني (حط أرقامك الحقيقية هنا)
-  wallet: { label: "المحفظة الإلكترونية", number: "01151160642" },
-  instapay: { label: "InstaPay", handle: "01151160642" },
+  wallet: { label: "المحفظة الإلكترونية", number: "ضع رقم المحفظة هنا" },
+  instapay: { label: "InstaPay", handle: "ضع عنوان InstaPay هنا" },
 
   // مناطق التوصيل (عدّلها زي ما تحب)
   areas: [
@@ -63,7 +61,7 @@ const CATEGORIES = [
 const PRODUCTS = [
   {
     id: 11, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أسود بطبعة سلوجان",
-    price: 550, oldPrice: 0, emoji: "🧥", image: "images/hoodie-slogan-black.jpg", images: ["images/hoodie-slogan-black.jpg"], badge: "", inStock: true,
+    price: 450, oldPrice: 0, emoji: "🧥", image: "images/hoodie-slogan-black.png", images: ["images/hoodie-slogan-black.png"], badge: "", inStock: true,
     desc: "هودي أسود بطبعة جريئة على الصدر وجيب كنغر أمامي.",
     details: "هودي أسود بكابوشون وطبعة سلوجان إنجليزي بألوان الأبيض والأخضر مع رسمة سيفين متقاطعين على الصدر. قصة واسعة مريحة ومناسبة لجو الشتا واللبس اليومي.",
     features: ["كابوشون بخيوط ربط", "طبعة سلوجان على الصدر", "جيب كنغر أمامي", "أساور ريب عند الأكمام والوسط"],
@@ -71,7 +69,7 @@ const PRODUCTS = [
   },
   {
     id: 12, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي رمادي فاتح بطبعة سلوجان",
-    price: 550, oldPrice: 0, emoji: "🧥", image: "images/hoodie-slogan-gray.jpg", images: ["images/hoodie-slogan-gray.jpg"], badge: "", inStock: true,
+    price: 450, oldPrice: 0, emoji: "🧥", image: "images/hoodie-slogan-gray.png", images: ["images/hoodie-slogan-gray.png"], badge: "", inStock: true,
     desc: "نفس تصميم السلوجان بلون رمادي فاتح هادي وعملي.",
     details: "هودي رمادي فاتح بنفس طبعة السلوجان والسيفين المتقاطعين، بس بألوان البني والأسود. لون هادي بيمشي مع أي حاجة وبيناسب الخروج والجامعة.",
     features: ["كابوشون بخيوط ربط", "طبعة سلوجان على الصدر", "جيب كنغر أمامي", "أساور ريب عند الأكمام والوسط"],
@@ -79,7 +77,7 @@ const PRODUCTS = [
   },
   {
     id: 13, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أسود بتطريز على الصدر",
-    price: 500, oldPrice: 580, emoji: "🧥", image: "images/hoodie-embroidered-black.jpg", images: ["images/hoodie-embroidered-black.jpg"], badge: "خصم", inStock: true,
+    price: 520, oldPrice: 580, emoji: "🧥", image: "images/hoodie-embroidered-black.png", images: ["images/hoodie-embroidered-black.png"], badge: "خصم", inStock: true,
     desc: "هودي أسود كلاسيك بتطريز أبيض وأحمر على الصدر.",
     details: "هودي أسود بقصة واسعة وتطريز بارز على الصدر بالأبيض والأحمر مع شريط ملوّن صغير. بسيط وأنيق ومناسب لكل يوم.",
     features: ["تطريز على الصدر", "كابوشون بخيوط ربط بأطراف معدن", "جيب كنغر أمامي", "قصة واسعة مريحة"],
@@ -87,7 +85,7 @@ const PRODUCTS = [
   },
   {
     id: 14, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أخضر بترولي بطبعة",
-    price: 550, oldPrice: 0, emoji: "🧥", image: "images/hoodie-print-teal.jpg", images: ["images/hoodie-print-teal.jpg"], badge: "", inStock: true,
+    price: 480, oldPrice: 0, emoji: "🧥", image: "images/hoodie-print-teal.png", images: ["images/hoodie-print-teal.png"], badge: "", inStock: true,
     desc: "لون أخضر بترولي مميز وطبعة بيضاء فنية في النص.",
     details: "هودي بلون أخضر بترولي غامق وطبعة بيضاء بتصميم فني (إيدين وعين) في منتصف الصدر. بطانة داخلية ناعمة في الكابوشون ولون مختلف عن الأسود المعتاد.",
     features: ["لون أخضر بترولي مميز", "طبعة بيضاء في منتصف الصدر", "جيب كنغر أمامي", "أساور ريب عند الأكمام والوسط"],
@@ -95,7 +93,7 @@ const PRODUCTS = [
   },
   {
     id: 15, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أحمر بطبعة",
-    price: 550, oldPrice: 0, emoji: "🧥", image: "images/hoodie-print-red.jpg", images: ["images/hoodie-print-red.jpg"], badge: "جديد", inStock: true,
+    price: 480, oldPrice: 0, emoji: "🧥", image: "images/hoodie-print-red.png", images: ["images/hoodie-print-red.png"], badge: "جديد", inStock: true,
     desc: "هودي أحمر لافت بطبعة سودا في منتصف الصدر.",
     details: "هودي أحمر زاهي بطبعة سودا بتصميم فني (إيدين وعين) في منتصف الصدر. لون جريء للي بيحب يبان.",
     features: ["لون أحمر لافت", "طبعة سودا في منتصف الصدر", "جيب كنغر أمامي", "كابوشون بخيوط ربط سودا"],
@@ -103,7 +101,7 @@ const PRODUCTS = [
   },
   {
     id: 16, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي زيب أسود بطبعة جرافيتي",
-    price: 600, oldPrice: 0, emoji: "🧥", image: "images/zip-hoodie-graffiti-black.jpg", images: ["images/zip-hoodie-graffiti-black.jpg"], badge: "جديد", inStock: true,
+    price: 600, oldPrice: 0, emoji: "🧥", image: "images/zip-hoodie-graffiti-black.png", images: ["images/zip-hoodie-graffiti-black.png"], badge: "جديد", inStock: true,
     desc: "هودي بسوستة كاملة وطباعة جرافيتي بيضاء على الصدر والأكمام.",
     details: "هودي أسود بسوستة معدنية كاملة وطباعة جرافيتي بيضاء كبيرة على الصدر وعلى الكُمّين. ستايل ستريت واضح وبيلفت النظر.",
     features: ["سوستة معدنية كاملة في المقدمة", "طباعة جرافيتي على الصدر والكمين", "جيبين أمامين", "كابوشون بخيوط ربط"],
@@ -111,7 +109,7 @@ const PRODUCTS = [
   },
   {
     id: 17, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي زيب بيج بطبعة جرافيتي",
-    price: 600, oldPrice: 0, emoji: "🧥", image: "images/zip-hoodie-graffiti-beige.jpg", images: ["images/zip-hoodie-graffiti-beige.jpg"], badge: "جديد", inStock: true,
+    price: 600, oldPrice: 0, emoji: "🧥", image: "images/zip-hoodie-graffiti-beige.png", images: ["images/zip-hoodie-graffiti-beige.png"], badge: "جديد", inStock: true,
     desc: "نفس تصميم الجرافيتي بلون بيج وطباعة سودا.",
     details: "هودي بسوستة كاملة بلون بيج فاتح وطباعة جرافيتي سودا على الصدر والكمين. لون هادي بيطلّع الطباعة بوضوح.",
     features: ["سوستة معدنية كاملة في المقدمة", "طباعة جرافيتي سودا على الصدر والكمين", "جيبين أمامين", "كابوشون بخيوط ربط"],
@@ -119,7 +117,7 @@ const PRODUCTS = [
   },
   {
     id: 18, category: "clothes", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أسود بحزام حبل",
-    price: 750, oldPrice: 0, emoji: "👖", image: "images/jeans-rope-black.jpg", images: ["images/jeans-rope-black.jpg"], badge: "", inStock: true,
+    price: 550, oldPrice: 0, emoji: "👖", image: "images/jeans-rope-black.png", images: ["images/jeans-rope-black.png"], badge: "", inStock: true,
     desc: "جينز أسود غامق بغسلة خفيفة وحزام حبل ملوّن.",
     details: "جينز أسود غامق بغسلة خفيفة وقصة مريحة. الإغلاق بأزرار ظاهرة في المقدمة وحزام حبل بلونين (بيج وبني) بيدّي شكل عصري مميز.",
     features: ["إغلاق بأزرار ظاهرة", "حزام حبل بلونين بيج وبني", "خياطة بارزة بخيط فاتح", "جيوب أمامية وجيب صغير"],
@@ -127,7 +125,7 @@ const PRODUCTS = [
   },
   {
     id: 19, category: "clothes", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أزرق بحزام حبل بشراشيب",
-    price: 750, oldPrice: 0, emoji: "👖", image: "images/jeans-rope-blue.jpg", images: ["images/jeans-rope-blue.jpg"], badge: "", inStock: true,
+    price: 550, oldPrice: 0, emoji: "👖", image: "images/jeans-rope-blue.png", images: ["images/jeans-rope-blue.png"], badge: "", inStock: true,
     desc: "جينز أزرق بغسلة كلاسيك وحزام حبل بشراشيب.",
     details: "جينز أزرق بغسلة كلاسيك وقصة مستقيمة مريحة، بأزرار ظاهرة في المقدمة وحزام حبل بيج وبني بشراشيب في الأطراف.",
     features: ["إغلاق بأزرار ظاهرة", "حزام حبل بيج وبني بشراشيب", "خياطة بخيط برتقالي", "جيوب أمامية وجيب صغير"],
@@ -135,7 +133,7 @@ const PRODUCTS = [
   },
   {
     id: 20, category: "clothes", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أزرق مستقيم كلاسيك",
-    price: 750, oldPrice: 0, emoji: "👖", image: "images/jeans-straight-blue.jpg", images: ["images/jeans-straight-blue.jpg"], badge: "", inStock: true,
+    price: 480, oldPrice: 0, emoji: "👖", image: "images/jeans-straight-blue.png", images: ["images/jeans-straight-blue.png"], badge: "", inStock: true,
     desc: "جينز أزرق كحلي بقصة مستقيمة مريحة للاستخدام اليومي.",
     details: "جينز أزرق كحلي بقصة مستقيمة مريحة وشكل كلاسيك بيمشي مع التيشيرتات والهوديز والقمصان. بخياطة واضحة وجيوب عملية.",
     features: ["قصة مستقيمة مريحة", "لون أزرق كحلي كلاسيك", "جيوب أمامية وجيب صغير", "مناسب للاستخدام اليومي"],
@@ -143,7 +141,7 @@ const PRODUCTS = [
   },
   {
     id: 21, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "بنطلون رياضي أسود بخطوط جانبية",
-    price: 350, oldPrice: 0, emoji: "👖", image: "images/pants-stripes-black.jpg", images: ["images/pants-stripes-black.jpg"], badge: "", inStock: true,
+    price: 350, oldPrice: 0, emoji: "👖", image: "images/pants-stripes-black.png", images: ["images/pants-stripes-black.png"], badge: "", inStock: true,
     desc: "بنطلون رياضي أسود بخطين أبيض على الجنبين وخصر مطاط.",
     details: "بنطلون رياضي أسود بخطين أبيض على الجنبين وخصر مطاط بخيط ربط أبيض وجيوب جانبية. مناسب للجيم والبيت والخروج.",
     features: ["خصر مطاط بخيط ربط", "خطين أبيض على الجنبين", "جيوب جانبية", "مريح للجيم والاستخدام اليومي"],
@@ -151,7 +149,7 @@ const PRODUCTS = [
   },
   {
     id: 22, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "تيشيرت أسود بحواف بيضاء",
-    price: 220, oldPrice: 0, emoji: "👕", image: "images/tshirt-ringer-black.jpg", images: ["images/tshirt-ringer-black.jpg"], badge: "", inStock: true,
+    price: 220, oldPrice: 0, emoji: "👕", image: "images/tshirt-ringer-black.png", images: ["images/tshirt-ringer-black.png"], badge: "", inStock: true,
     desc: "تيشيرت أسود سادة بياقة وحواف أكمام بيضاء.",
     details: "تيشيرت أسود سادة بياقة دائرية وحواف أكمام بيضاء بتدّيه شكل رياضي كلاسيك. بسيط وسهل تنسقه مع أي بنطلون.",
     features: ["ياقة دائرية بحافة بيضاء", "حواف أكمام بيضاء", "تصميم سادة بسيط", "مناسب لكل يوم"],
@@ -159,7 +157,7 @@ const PRODUCTS = [
   },
   {
     id: 23, category: "perfumes", brand: "My Way", name: "برفان حنين - Hanin",
-    price: 180, oldPrice: 0, emoji: "🧴", image: "images/hanin.jpg", images: ["images/hanin.jpg"], badge: "", inStock: true,
+    price: 180, oldPrice: 0, emoji: "🧴", image: "images/hanin.png", images: ["images/hanin.png"], badge: "", inStock: true,
     desc: "برفان حريمي Eau de Toilette بزجاجة دائرية دهبية شيك.",
     details: "برفان حريمي من My Way بزجاجة دائرية بغطاء كريستال ولمسات دهبية، واسم حنين مكتوب بخط عربي زخرفي. مناسب للاستخدام اليومي والمناسبات.",
     features: ["زجاجة دائرية بغطاء كريستال", "خط عربي زخرفي على العبوة", "مناسب للاستخدام اليومي"],
@@ -167,7 +165,7 @@ const PRODUCTS = [
   },
   {
     id: 24, category: "perfumes", brand: "My Way", name: "برفان إيموشن - Emotion",
-    price: 220, oldPrice: 0, emoji: "🧴", image: "images/emotion.jpg", images: ["images/emotion.jpg"], badge: "", inStock: true,
+    price: 220, oldPrice: 0, emoji: "🧴", image: "images/emotion.png", images: ["images/emotion.png"], badge: "", inStock: true,
     desc: "برفان حريمي بزجاجة حمراء وغطاء دهبي.",
     details: "برفان حريمي بزجاجة حمراء متدرجة وطرف دهبي لامع، شكلها جذاب وهدية حلوة لأي مناسبة.",
     features: ["زجاجة حمراء متدرجة", "غطاء دهبي لامع", "مناسب كهدية"],
@@ -175,7 +173,7 @@ const PRODUCTS = [
   },
   {
     id: 25, category: "perfumes", brand: "My Way", name: "برفان أليور جولد - Allure Gold",
-    price: 250, oldPrice: 0, emoji: "🧴", image: "images/allure-gold.jpg", images: ["images/allure-gold.jpg"], badge: "", inStock: true,
+    price: 250, oldPrice: 0, emoji: "🧴", image: "images/allure-gold.png", images: ["images/allure-gold.png"], badge: "", inStock: true,
     desc: "برفان Eau de Parfum بزجاجة مضلّعة ولون دهبي.",
     details: "برفان من My Way بتركيز Eau de Parfum، زجاجته مضلّعة بغطاء كريستال ولون دهبي دافي. أنيق ومناسب للمناسبات.",
     features: ["تركيز Eau de Parfum", "زجاجة مضلّعة بغطاء كريستال", "لون دهبي دافي"],
@@ -183,7 +181,7 @@ const PRODUCTS = [
   },
   {
     id: 26, category: "perfumes", brand: "My Way", name: "برفان سوليتير - Solitaire",
-    price: 600, oldPrice: 0, emoji: "🧴", image: "images/solitaire.jpg", images: ["images/solitaire.jpg"], badge: "", inStock: true,
+    price: 600, oldPrice: 0, emoji: "🧴", image: "images/solitaire.png", images: ["images/solitaire.png"], badge: "", inStock: true,
     desc: "برفان Eau de Parfum بزجاجة فضية بتصميم ماسي.",
     details: "برفان من My Way بتركيز Eau de Parfum، زجاجته فضية بنقشة سداسية لامعة وغطاء أسود. أفخم إصدارات التشكيلة.",
     features: ["تركيز Eau de Parfum", "زجاجة فضية بنقشة سداسية", "غطاء أسود بتصميم مميز"],
@@ -191,7 +189,7 @@ const PRODUCTS = [
   },
   {
     id: 27, category: "perfumes", brand: "My Way", name: "برفان برنسيس - Princess",
-    price: 140, oldPrice: 0, emoji: "🧴", image: "images/princess.jpg", images: ["images/princess.jpg"], badge: "", inStock: true,
+    price: 140, oldPrice: 0, emoji: "🧴", image: "images/princess.png", images: ["images/princess.png"], badge: "", inStock: true,
     desc: "برفان Eau de Toilette بزجاجة وردي هادية.",
     details: "برفان من My Way بزجاجة شفافة وغطاء وردي ناعم. خفيف وبسيط ومناسب للاستخدام اليومي.",
     features: ["زجاجة شفافة بغطاء وردي", "خفيف ومناسب للاستخدام اليومي", "سعر اقتصادي"],
@@ -199,7 +197,7 @@ const PRODUCTS = [
   },
   {
     id: 28, category: "perfumes", brand: "My Way", name: "برفان زد - Zed (بدون كحول)",
-    price: 270, oldPrice: 0, emoji: "🧴", image: "images/zed.jpg", images: ["images/zed.jpg"], badge: "", inStock: true,
+    price: 270, oldPrice: 0, emoji: "🧴", image: "images/zed.png", images: ["images/zed.png"], badge: "", inStock: true,
     desc: "برفان بدون كحول بزجاجة بيضاء وغطاء نحاسي.",
     details: "برفان Zed من My Way بدون كحول، زجاجته بيضاء بشكل نجمي وغطاء بشعار نحاسي مميز.",
     features: ["بدون كحول", "زجاجة بتصميم نجمي", "شعار نحاسي على الغطاء"],
@@ -207,7 +205,7 @@ const PRODUCTS = [
   },
   {
     id: 29, category: "perfumes", brand: "My Way", name: "برفان وان - One",
-    price: 150, oldPrice: 0, emoji: "🧴", image: "images/one.jpg", images: ["images/one.jpg"], badge: "", inStock: true,
+    price: 150, oldPrice: 0, emoji: "🧴", image: "images/one.png", images: ["images/one.png"], badge: "", inStock: true,
     desc: "برفان Eau de Toilette بزجاجة بيضاء مودرن.",
     details: "برفان ONE من My Way بتركيز Eau de Toilette، زجاجة بيضاء مسطحة وتصميم مينيمال بكتابة بورجوندي.",
     features: ["تصميم مينيمال", "زجاجة بيضاء مسطحة", "سعر اقتصادي"],
@@ -215,7 +213,7 @@ const PRODUCTS = [
   },
   {
     id: 30, category: "perfumes", brand: "My Way", name: "برفان بوم - Boom",
-    price: 350, oldPrice: 0, emoji: "🧴", image: "images/boom.jpg", images: ["images/boom.jpg"], badge: "", inStock: true,
+    price: 350, oldPrice: 0, emoji: "🧴", image: "images/boom.png", images: ["images/boom.png"], badge: "", inStock: true,
     desc: "برفان Eau de Toilette بزجاجة على شكل قنبلة.",
     details: "برفان Boom من My Way بزجاجة سودة على شكل قنبلة يدوية، تصميم جريء ومختلف ومناسب كهدية.",
     features: ["زجاجة بتصميم قنبلة يدوية", "لون أسود لافت", "مناسب كهدية"],
@@ -223,7 +221,7 @@ const PRODUCTS = [
   },
   {
     id: 31, category: "perfumes", brand: "My Way", name: "برفان توباكو لوكس - Tobacco Luxe",
-    price: 300, oldPrice: 0, emoji: "🧴", image: "images/tobacco-luxe.jpg", images: ["images/tobacco-luxe.jpg"], badge: "", inStock: true,
+    price: 300, oldPrice: 0, emoji: "🧴", image: "images/tobacco-luxe.png", images: ["images/tobacco-luxe.png"], badge: "", inStock: true,
     desc: "برفان Eau de Parfum بزجاجة سودة مات وكتابة دهبية.",
     details: "برفان من My Way بتركيز Eau de Parfum، زجاجة سودة مات بكتابة دهبية وتصميم فخم وبسيط.",
     features: ["تركيز Eau de Parfum", "زجاجة سودة مات", "كتابة دهبية أنيقة"],
@@ -231,7 +229,7 @@ const PRODUCTS = [
   },
   {
     id: 32, category: "perfumes", brand: "My Way", name: "برفان سيليكشن - Selection",
-    price: 260, oldPrice: 0, emoji: "🧴", image: "images/selection.jpg", images: ["images/selection.jpg"], badge: "", inStock: true,
+    price: 260, oldPrice: 0, emoji: "🧴", image: "images/selection.png", images: ["images/selection.png"], badge: "", inStock: true,
     desc: "برفان بزجاجة متدرجة من البيج للبني وغطاء معدني.",
     details: "برفان Selection من My Way بزجاجة متدرجة من البيج للبني وغطاء معدني منقوش، شكل كلاسيك أنيق.",
     features: ["زجاجة متدرجة بيج × بني", "غطاء معدني منقوش", "تصميم كلاسيك"],
@@ -239,7 +237,7 @@ const PRODUCTS = [
   },
   {
     id: 33, category: "perfumes", brand: "My Way", name: "برفان سبورتي داي - Sporty Day",
-    price: 170, oldPrice: 0, emoji: "🧴", image: "images/sporty-day.jpg", images: ["images/sporty-day.jpg"], badge: "", inStock: true,
+    price: 170, oldPrice: 0, emoji: "🧴", image: "images/sporty-day.png", images: ["images/sporty-day.png"], badge: "", inStock: true,
     desc: "برفان Eau de Parfum بزجاجة بيضاء سبورت.",
     details: "برفان Sporty Day من My Way بتركيز Eau de Parfum، زجاجة بيضاء بتصميم سبورت وجانب منقّط، مناسب للاستخدام اليومي.",
     features: ["تركيز Eau de Parfum", "تصميم سبورت", "مناسب للاستخدام اليومي"],
@@ -247,7 +245,7 @@ const PRODUCTS = [
   },
   {
     id: 34, category: "beauty", brand: "My Way", name: "غسول لين للمناطق الحساسة - Leen Intimate Wash",
-    price: 90, oldPrice: 0, emoji: "🌸", image: "images/lin-intimate.jpg", images: ["images/lin-intimate.jpg"], badge: "", inStock: true,
+    price: 90, oldPrice: 0, emoji: "🌸", image: "images/lin-intimate.png", images: ["images/lin-intimate.png"], badge: "", inStock: true,
     desc: "غسول للعناية بالمناطق الحساسة، 200 مل.",
     details: "غسول لين للعناية بالمناطق الحساسة بتركيبة متوازنة الـ pH ومستخلصات طبيعية، عبوة بمضخة 200 مل.",
     features: ["pH متوازن", "مستخلصات طبيعية", "عبوة بمضخة سهلة الاستخدام"],
@@ -255,7 +253,7 @@ const PRODUCTS = [
   },
   {
     id: 35, category: "beauty", brand: "My Way", name: "زبدة الجسم Soft Skin - فانيليا وتوت",
-    price: 85, oldPrice: 0, emoji: "🌸", image: "images/softskin-berries.jpg", images: ["images/softskin-berries.jpg"], badge: "", inStock: true,
+    price: 85, oldPrice: 0, emoji: "🌸", image: "images/softskin-berries.png", images: ["images/softskin-berries.png"], badge: "", inStock: true,
     desc: "زبدة مغذية للبشرة الجافة بزيت اللوز والجوجوبا.",
     details: "زبدة جسم Soft Skin بنكهة Wild Vanilla Berries (فانيليا وتوت)، غنية بزيت اللوز والجوجوبا لترطيب وتغذية البشرة الجافة.",
     features: ["غنية بزيت اللوز والجوجوبا", "للبشرة الجافة", "رائحة فانيليا وتوت"],
@@ -263,7 +261,7 @@ const PRODUCTS = [
   },
   {
     id: 36, category: "beauty", brand: "My Way", name: "زبدة الجسم Soft Skin - جوز الهند",
-    price: 70, oldPrice: 0, emoji: "🌸", image: "images/softskin-coconut.jpg", images: ["images/softskin-coconut.jpg"], badge: "", inStock: true,
+    price: 70, oldPrice: 0, emoji: "🌸", image: "images/softskin-coconut.png", images: ["images/softskin-coconut.png"], badge: "", inStock: true,
     desc: "زبدة مغذية للبشرة الجافة بزيت اللوز والجوجوبا.",
     details: "زبدة جسم Soft Skin بنكهة Coconut & Vanilla (جوز الهند والفانيليا)، غنية بزيت اللوز والجوجوبا لترطيب وتغذية البشرة الجافة.",
     features: ["غنية بزيت اللوز والجوجوبا", "للبشرة الجافة", "رائحة جوز الهند والفانيليا"],
@@ -271,7 +269,7 @@ const PRODUCTS = [
   },
   {
     id: 37, category: "beauty", brand: "My Way", name: "سيرم الوجه جميلة - Gamila Face Serum",
-    price: 90, oldPrice: 0, emoji: "🌸", image: "images/gamila-serum.jpg", images: ["images/gamila-serum.jpg"], badge: "", inStock: true,
+    price: 90, oldPrice: 0, emoji: "🌸", image: "images/gamila-serum.png", images: ["images/gamila-serum.png"], badge: "", inStock: true,
     desc: "سيرم بفيتامين E وزيت الأرجان لنضارة ونعومة الوجه.",
     details: "سيرم وجه من جميلة بفيتامين E وزيت الأرجان، بيدّي البشرة نضارة وتغذية ونعومة. عبوة بمضخة.",
     features: ["فيتامين E", "زيت الأرجان", "نضارة وتغذية ونعومة"],
@@ -279,7 +277,7 @@ const PRODUCTS = [
   },
   {
     id: 38, category: "beauty", brand: "My Way", name: "ماسك القناع الذهبي - Bride Peel Off Golden Mask",
-    price: 65, oldPrice: 0, emoji: "🌸", image: "images/bride-gold-mask.jpg", images: ["images/bride-gold-mask.jpg"], badge: "", inStock: true,
+    price: 65, oldPrice: 0, emoji: "🌸", image: "images/bride-gold-mask.png", images: ["images/bride-gold-mask.png"], badge: "", inStock: true,
     desc: "ماسك قابل للتقشير لنضارة البشرة وشد التجاعيد.",
     details: "ماسك العروسة الذهبي (Peel off) بيساعد على إعادة الحيوية والنضارة للبشرة وتفتيح اللون وشد التجاعيد.",
     features: ["ماسك قابل للتقشير", "يعيد الحيوية والنضارة", "يفتّح لون البشرة"],
@@ -287,7 +285,7 @@ const PRODUCTS = [
   },
   {
     id: 39, category: "beauty", brand: "My Way", name: "ماسك الفحم - Bride Peel Off Coal Mask",
-    price: 65, oldPrice: 0, emoji: "🌸", image: "images/bride-coal-mask.jpg", images: ["images/bride-coal-mask.jpg"], badge: "", inStock: true,
+    price: 65, oldPrice: 0, emoji: "🌸", image: "images/bride-coal-mask.png", images: ["images/bride-coal-mask.png"], badge: "", inStock: true,
     desc: "ماسك فحم قابل للتقشير لإزالة الرؤوس السوداء.",
     details: "ماسك العروسة بالفحم (Peel off) بيزيل الرؤوس السوداء ويعيد النضارة للبشرة.",
     features: ["ماسك قابل للتقشير", "يزيل الرؤوس السوداء", "يعيد النضارة للبشرة"],
@@ -295,7 +293,7 @@ const PRODUCTS = [
   },
   {
     id: 40, category: "beauty", brand: "My Way", name: "ماسك الطمي بالكركم - Gamila Mud Mask",
-    price: 85, oldPrice: 0, emoji: "🌸", image: "images/gamila-mud-mask.jpg", images: ["images/gamila-mud-mask.jpg"], badge: "", inStock: true,
+    price: 85, oldPrice: 0, emoji: "🌸", image: "images/gamila-mud-mask.png", images: ["images/gamila-mud-mask.png"], badge: "", inStock: true,
     desc: "ماسك طمي بالكركم لتنقية وتفتيح البشرة.",
     details: "ماسك جميلة بالطمي والكركم لتنقية البشرة وتفتيحها.",
     features: ["طمي مع الكركم", "لتنقية البشرة", "لتفتيح البشرة"],
@@ -303,7 +301,7 @@ const PRODUCTS = [
   },
   {
     id: 41, category: "beauty", brand: "My Way", name: "غسول وجه Aqua Boost - Watery Gel",
-    price: 80, oldPrice: 0, emoji: "🌸", image: "images/aqua-boost.jpg", images: ["images/aqua-boost.jpg"], badge: "", inStock: true,
+    price: 80, oldPrice: 0, emoji: "🌸", image: "images/aqua-boost.png", images: ["images/aqua-boost.png"], badge: "", inStock: true,
     desc: "غسول وجه بتركيبة جل مائية منعشة.",
     details: "غسول الوجه Aqua Boost من My Way بتركيبة Watery Gel، عبوة بمضخة بلون تركواز منعش.",
     features: ["تركيبة جل مائية", "عبوة بمضخة", "ملمس منعش"],
@@ -311,7 +309,7 @@ const PRODUCTS = [
   },
   {
     id: 42, category: "beauty", brand: "My Way", name: "غسول جسم باليوريا - Simply Moist",
-    price: 140, oldPrice: 0, emoji: "🌸", image: "images/simply-moist.jpg", images: ["images/simply-moist.jpg"], badge: "", inStock: true,
+    price: 100, oldPrice: 0, emoji: "🌸", image: "images/simply-moist.png", images: ["images/simply-moist.png"], badge: "", inStock: true,
     desc: "غسول للجسم بتركيز 5% يوريا لترطيب مكثف.",
     details: "غسول جسم Simply Moist بتركيبة غنية بـ 5% يوريا، بيدّي ترطيب مكثف وبيحسّن مظهر جلد الوزّة.",
     features: ["5% يوريا", "ترطيب مكثف", "يحسّن مظهر جلد الوزّة"],
@@ -319,7 +317,7 @@ const PRODUCTS = [
   },
   {
     id: 46, category: "beauty", brand: "My Way", name: "بخاخ الجسم Miniz (مارشميلو - بطيخ - توت)",
-    price: 50, oldPrice: 0, emoji: "🌸", image: "images/miniz.jpg", images: ["images/miniz.jpg"], badge: "", inStock: true,
+    price: 50, oldPrice: 0, emoji: "🌸", image: "images/miniz.png", images: ["images/miniz.png"], badge: "", inStock: true,
     desc: "بودي سبلاش للبنات بروائح فواكه منعشة.",
     details: "Body Splash للبنات بثلاث روائح: مارشميلو وبطيخ وتوت. عبوات صغيرة ملونة سهلة تتشال في الشنطة.",
     features: ["3 روائح: مارشميلو - بطيخ - توت", "عبوة بخاخ صغيرة", "سهل يتشال في الشنطة"],
@@ -327,7 +325,7 @@ const PRODUCTS = [
   },
   {
     id: 47, category: "cleaning", brand: "My Way", name: "اللهلوبة بالليمون",
-    price: 100, oldPrice: 0, emoji: "🧽", image: "images/lahloba.jpg", images: ["images/lahloba.jpg"], badge: "", inStock: true,
+    price: 100, oldPrice: 0, emoji: "🧽", image: "images/lahloba.png", images: ["images/lahloba.png"], badge: "", inStock: true,
     desc: "منظف شديد القوة متعدد الأغراض برائحة الليمون.",
     details: "منظف اللهلوبة برائحة الليمون، شديد القوة ومتعدد الأغراض، يكفي 12 استخدام.",
     features: ["شديد القوة", "متعدد الأغراض", "برائحة الليمون", "12 استخدام"],
@@ -335,7 +333,7 @@ const PRODUCTS = [
   },
   {
     id: 48, category: "cleaning", brand: "My Way", name: "معطر جو Air Touch - أريج الفجر",
-    price: 90, oldPrice: 0, emoji: "🧴", image: "images/air-touch.jpg", images: ["images/air-touch.jpg"], badge: "", inStock: true,
+    price: 90, oldPrice: 0, emoji: "🧴", image: "images/air-touch.png", images: ["images/air-touch.png"], badge: "", inStock: true,
     desc: "معطر جو بخاخ برائحة زهور منعشة.",
     details: "معطر الجو Air Touch بعطر أريج الفجر، عبوة بخاخ بزناد وعطر زهري ناعم يملّا المكان.",
     features: ["عطر أريج الفجر", "عبوة بخاخ بزناد", "رائحة زهرية منعشة"],
@@ -343,7 +341,7 @@ const PRODUCTS = [
   },
   {
     id: 49, category: "cleaning", brand: "My Way", name: "باور 7 في 1 - بخاخ منظف",
-    price: 80, oldPrice: 0, emoji: "🧽", image: "images/power-7in1.jpg", images: ["images/power-7in1.jpg"], badge: "", inStock: true,
+    price: 80, oldPrice: 0, emoji: "🧽", image: "images/power-7in1.png", images: ["images/power-7in1.png"], badge: "", inStock: true,
     desc: "بخاخ منظف متعدد الاستخدامات 7 في 1.",
     details: "منظف Power 7 في 1 على شكل بخاخ، لإزالة البقع وتنظيف أكتر من سطح.",
     features: ["7 استخدامات في منتج واحد", "عبوة بخاخ بزناد", "سهل الاستخدام"],
@@ -351,7 +349,7 @@ const PRODUCTS = [
   },
   {
     id: 50, category: "cleaning", brand: "My Way", name: "باور بلس - منظف حمامات",
-    price: 100, oldPrice: 0, emoji: "🚽", image: "images/power-plus.jpg", images: ["images/power-plus.jpg"], badge: "", inStock: true,
+    price: 100, oldPrice: 0, emoji: "🚽", image: "images/power-plus.png", images: ["images/power-plus.png"], badge: "", inStock: true,
     desc: "مزيل تكلسات المراحيض بفاعلية أقوى.",
     details: "Power Plus مزيل تكلسات المراحيض، بفاعلية أقوى وعبوة منحنية توصل لتحت الحافة.",
     features: ["مزيل تكلسات", "فاعلية أقوى", "عبوة منحنية", "720 مل"],
@@ -359,7 +357,7 @@ const PRODUCTS = [
   },
   {
     id: 51, category: "cleaning", brand: "My Way", name: "باور جل - منظف غسيل",
-    price: 140, oldPrice: 0, emoji: "🧺", image: "images/power-gel.jpg", images: ["images/power-gel.jpg"], badge: "", inStock: true,
+    price: 140, oldPrice: 0, emoji: "🧺", image: "images/power-gel.png", images: ["images/power-gel.png"], badge: "", inStock: true,
     desc: "جل غسيل للملابس بعبوة 950 مل.",
     details: "Power Gel منظف غسيل سائل بعبوة سوداء بمقبض، بحجم 950 مل.",
     features: ["جل غسيل", "عبوة بمقبض", "950 مل"],
@@ -367,7 +365,7 @@ const PRODUCTS = [
   },
   {
     id: 52, category: "cleaning", brand: "My Way", name: "باور مزيل البقع الفوري",
-    price: 100, oldPrice: 0, emoji: "🧽", image: "images/power-stain.jpg", images: ["images/power-stain.jpg"], badge: "", inStock: true,
+    price: 100, oldPrice: 0, emoji: "🧽", image: "images/power-stain.png", images: ["images/power-stain.png"], badge: "", inStock: true,
     desc: "بخاخ مزيل للبقع بشكل فوري.",
     details: "Power مزيل البقع الفوري على شكل بخاخ صغير، مناسب لمعالجة البقع على الهدوم.",
     features: ["مفعول فوري", "عبوة بخاخ صغيرة", "للبقع على الملابس"],
@@ -375,7 +373,7 @@ const PRODUCTS = [
   },
   {
     id: 53, category: "beauty", brand: "My Way", name: "بيلا - بلسم شفايف (Cherry)",
-    price: 50, oldPrice: 0, emoji: "💄", image: "images/bella-balm.jpg", images: ["images/bella-balm.jpg"], badge: "", inStock: true,
+    price: 50, oldPrice: 0, emoji: "💄", image: "images/bella-balm.png", images: ["images/bella-balm.png"], badge: "", inStock: true,
     desc: "بلسم شفايف بنكهة الكرز.",
     details: "Bella بلسم شفايف بعبوة برطمان صغيرة بنكهة الكرز، لترطيب الشفايف.",
     features: ["نكهة الكرز", "عبوة برطمان", "لترطيب الشفايف"],
@@ -383,7 +381,7 @@ const PRODUCTS = [
   },
   {
     id: 54, category: "beauty", brand: "My Way", name: "بيلا - مرطب شفايف",
-    price: 50, oldPrice: 0, emoji: "💄", image: "images/bella-moist.jpg", images: ["images/bella-moist.jpg"], badge: "", inStock: true,
+    price: 50, oldPrice: 0, emoji: "💄", image: "images/bella-moist.png", images: ["images/bella-moist.png"], badge: "", inStock: true,
     desc: "مرطب شفايف بأربع نكهات.",
     details: "Bella مرطب شفايف بتيوب عملي، متوفر بنكهات: علكة وشوكولاتة وفراولة وجوز الهند.",
     features: ["4 نكهات: علكة - شوكولاتة - فراولة - جوز الهند", "تيوب عملي", "لترطيب الشفايف"],
@@ -391,7 +389,7 @@ const PRODUCTS = [
   },
   {
     id: 55, category: "cleaning", brand: "My Way", name: "جل منظف لغسالة الأطباق - Bright",
-    price: 180, oldPrice: 0, emoji: "🍋", image: "images/bright-dish.jpg", images: ["images/bright-dish.jpg"], badge: "", inStock: true,
+    price: 180, oldPrice: 0, emoji: "🍋", image: "images/bright-dish.png", images: ["images/bright-dish.png"], badge: "", inStock: true,
     desc: "جل منظف لغسالات الأطباق 3 في 1 برائحة الليمون.",
     details: "Bright All in 1 Max جل منظف لغسالات الأطباق، 3 في 1 برائحة الليمون، بعبوة 600 مل.",
     features: ["3 في 1", "برائحة الليمون", "600 مل", "مخصوص لغسالات الأطباق"],
@@ -399,7 +397,7 @@ const PRODUCTS = [
   },
   {
     id: 56, category: "cleaning", brand: "My Way", name: "سوبر كلين (Clean't All)",
-    price: 150, oldPrice: 0, emoji: "🧴", image: "images/super-clean.jpg", images: ["images/super-clean.jpg"], badge: "", inStock: true,
+    price: 150, oldPrice: 0, emoji: "🧴", image: "images/super-clean.png", images: ["images/super-clean.png"], badge: "", inStock: true,
     desc: "منظف ومطهر عام مركز متعدد الأغراض.",
     details: "Super Clean't All منظف ومطهر عام مركز مضاد للبكتيريا ومتعدد الأغراض، عبوة 500 مل.",
     features: ["مركز ومتعدد الأغراض", "مضاد للبكتيريا", "500 مل"],
@@ -407,7 +405,7 @@ const PRODUCTS = [
   },
   {
     id: 57, category: "cleaning", brand: "My Way", name: "سيكريت جاردن - حلم السعادة",
-    price: 150, oldPrice: 0, emoji: "🌸", image: "images/secret.jpg", images: ["images/secret.jpg"], badge: "", inStock: true,
+    price: 150, oldPrice: 0, emoji: "🌸", image: "images/secret.png", images: ["images/secret.png"], badge: "", inStock: true,
     desc: "معطر منزلي متعدد الأغراض بفقاعات العطور.",
     details: "Secret Garden حلم السعادة معطر منزلي متعدد الأغراض بفقاعات العطور، لتعطير أرضيات وأسطح البيت.",
     features: ["معطر منزلي متعدد الأغراض", "بفقاعات العطور", "رائحة زهرية فاخرة"],
@@ -415,7 +413,7 @@ const PRODUCTS = [
   },
   {
     id: 58, category: "cleaning", brand: "My Way", name: "غسول الصحون بالليمون - Clean",
-    price: 140, oldPrice: 0, emoji: "🍋", image: "images/clean-dish.jpg", images: ["images/clean-dish.jpg"], badge: "", inStock: true,
+    price: 120, oldPrice: 0, emoji: "🍋", image: "images/clean-dish.png", images: ["images/clean-dish.png"], badge: "", inStock: true,
     desc: "سائل غسيل الصحون برائحة الليمون.",
     details: "Clean سائل غسيل الصحون بلمعة الليمون، فعال على الدهون وجميع الأواني.",
     features: ["برائحة الليمون", "يزيل الدهون", "فعال على جميع الأواني"],
@@ -423,7 +421,7 @@ const PRODUCTS = [
   },
   {
     id: 59, category: "beauty", brand: "My Way", name: "كريم Aqua Boost - جل كريم مرطب للوجه",
-    price: 60, oldPrice: 110, emoji: "💧", image: "images/aqua-cream.jpg", images: ["images/aqua-cream.jpg"], badge: "خصم 50 ج", inStock: true,
+    price: 60, oldPrice: 110, emoji: "💧", image: "images/aqua-cream.png", images: ["images/aqua-cream.png"], badge: "خصم 50 ج", inStock: true,
     desc: "جل كريم مرطب للوجه لتعزيز ترطيب البشرة. عليه خصم 50 جنيه.",
     details: "Aqua Boost Hydrating Gel Cream جل كريم مرطب للوجه بتركيبة مائية خفيفة بيعزز ترطيب البشرة. السعر الأصلي 110 جنيه وعليه خصم 50 جنيه.",
     features: ["جل كريم مرطب للوجه", "يعزز ترطيب البشرة", "ملمس خفيف", "خصم 50 جنيه"],
@@ -431,7 +429,7 @@ const PRODUCTS = [
   },
   {
     id: 60, category: "cleaning", brand: "My Way", name: "كلين - منظف ولمّع الإستانلس ستيل",
-    price: 65, oldPrice: 0, emoji: "✨", image: "images/clean-steel.jpg", images: ["images/clean-steel.jpg"], badge: "", inStock: true,
+    price: 65, oldPrice: 0, emoji: "✨", image: "images/clean-steel.png", images: ["images/clean-steel.png"], badge: "", inStock: true,
     desc: "منظف ولمّع للأسطح المصنوعة من الإستانلس ستيل.",
     details: "Clean منظف ولمّع الإستانلس ستيل للأحواض والحلل والأسطح المعدنية، عبوة 160 مل.",
     features: ["ينظف ويلمّع", "للأحواض والحلل", "160 مل"],
@@ -439,7 +437,7 @@ const PRODUCTS = [
   },
   {
     id: 61, category: "cleaning", brand: "My Way", name: "كلين - سبراي منظف الثلاجات والميكروويف",
-    price: 75, oldPrice: 0, emoji: "🧽", image: "images/clean-fridge.jpg", images: ["images/clean-fridge.jpg"], badge: "", inStock: true,
+    price: 75, oldPrice: 0, emoji: "🧽", image: "images/clean-fridge.png", images: ["images/clean-fridge.png"], badge: "", inStock: true,
     desc: "سبراي منظف للثلاجات والميكروويف.",
     details: "Clean سبراي منظف للثلاجات والميكروويف بعبوة بزناد سهلة الاستخدام.",
     features: ["للثلاجات والميكروويف", "عبوة بزناد", "سهل الاستخدام"],
@@ -447,7 +445,7 @@ const PRODUCTS = [
   },
   {
     id: 62, category: "cleaning", brand: "My Way", name: "كلين - منظف ولمّع الأحذية الرياضية",
-    price: 40, oldPrice: 0, emoji: "👟", image: "images/clean-shoes.jpg", images: ["images/clean-shoes.jpg"], badge: "", inStock: true,
+    price: 40, oldPrice: 0, emoji: "👟", image: "images/clean-shoes.png", images: ["images/clean-shoes.png"], badge: "", inStock: true,
     desc: "منظف ولمّع للأحذية الرياضية بكل الألوان.",
     details: "Clean منظف ولمّع للأحذية الرياضية لجميع الألوان، عبوة بخاخ صغيرة.",
     features: ["لجميع الألوان", "عبوة بخاخ صغيرة", "للأحذية الرياضية"],
@@ -455,7 +453,7 @@ const PRODUCTS = [
   },
   {
     id: 63, category: "cleaning", brand: "My Way", name: "كلين - منظف المفروشات والستائر",
-    price: 70, oldPrice: 0, emoji: "🛋️", image: "images/clean-curtain.jpg", images: ["images/clean-curtain.jpg"], badge: "", inStock: true,
+    price: 70, oldPrice: 0, emoji: "🛋️", image: "images/clean-curtain.png", images: ["images/clean-curtain.png"], badge: "", inStock: true,
     desc: "منظف للمفروشات والستائر بدون رغوة.",
     details: "Clean منظف المفروشات والستائر بدون رغوة.",
     features: ["للمفروشات والستائر", "بدون رغوة"],
@@ -463,7 +461,7 @@ const PRODUCTS = [
   },
   {
     id: 64, category: "cleaning", brand: "My Way", name: "كلين - شامبو منظف ومزيل بقع السجاد",
-    price: 80, oldPrice: 0, emoji: "🧽", image: "images/clean-carpet.jpg", images: ["images/clean-carpet.jpg"], badge: "", inStock: true,
+    price: 80, oldPrice: 0, emoji: "🧽", image: "images/clean-carpet.png", images: ["images/clean-carpet.png"], badge: "", inStock: true,
     desc: "شامبو لتنظيف السجاد وإزالة البقع.",
     details: "Clean شامبو منظف ومزيل لبقع السجاد، أكتر فاعلية، عبوة 550 مل.",
     features: ["ينظف السجاد", "يزيل البقع", "أكتر فاعلية", "550 مل"],
@@ -471,7 +469,7 @@ const PRODUCTS = [
   },
   {
     id: 65, category: "beauty", brand: "My Way", name: "ديليكيت B3 - كريم توحيد لون البشرة",
-    price: 80, oldPrice: 120, emoji: "🌸", image: "images/delicate.jpg", images: ["images/delicate.jpg"], badge: "خصم 40 ج", inStock: true,
+    price: 80, oldPrice: 120, emoji: "🌸", image: "images/delicate.png", images: ["images/delicate.png"], badge: "خصم 40 ج", inStock: true,
     desc: "كريم لتوحيد لون البشرة وواقي من أشعة الشمس فوق البنفسجية.",
     details: "Delicate Even Tone كريم غني بفيتامين B3 لتوحيد لون البشرة، وواقي من أشعة الشمس فوق البنفسجية.",
     features: ["غني بفيتامين B3", "يوحّد لون البشرة", "واقي من أشعة الشمس فوق البنفسجية"],
@@ -479,7 +477,7 @@ const PRODUCTS = [
   },
   {
     id: 66, category: "beauty", brand: "My Way", name: "دلكة - سكراب للجسم Soft Skin",
-    price: 130, oldPrice: 150, emoji: "🌸", image: "images/dolka.jpg", images: ["images/dolka.jpg"], badge: "خصم 20 ج", inStock: true,
+    price: 130, oldPrice: 150, emoji: "🌸", image: "images/dolka.png", images: ["images/dolka.png"], badge: "خصم 20 ج", inStock: true,
     desc: "سكراب للجسم بزبدة الشيا، عبوة 250 جم.",
     details: "Soft Skin دلكة سكراب للجسم بزبدة الشيا، عبوة 250 جم بتصميم مزخرف مميز.",
     features: ["بزبدة الشيا", "سكراب للجسم", "250 جم"],
@@ -487,7 +485,7 @@ const PRODUCTS = [
   },
   {
     id: 67, category: "beauty", brand: "My Way", name: "كريم اليد والجسم Soft Skin - Magic Belle",
-    price: 35, oldPrice: 45, emoji: "🌸", image: "images/softskin-magic.jpg", images: ["images/softskin-magic.jpg"], badge: "خصم 10 ج", inStock: true,
+    price: 35, oldPrice: 45, emoji: "🌸", image: "images/softskin-magic.png", images: ["images/softskin-magic.png"], badge: "خصم 10 ج", inStock: true,
     desc: "كريم يومي لليد والجسم لترطيب وتنعيم البشرة.",
     details: "Soft Skin Hand & Body Cream بعطر Magic Belle، كريم يومي لليد والجسم لترطيب وتنعيم البشرة بزبدة الشيا والكاكاو.",
     features: ["ترطيب وتنعيم البشرة", "بزبدة الشيا والكاكاو", "للاستخدام اليومي"],
@@ -495,7 +493,7 @@ const PRODUCTS = [
   },
   {
     id: 68, category: "beauty", brand: "My Way", name: "كريم اليد والجسم Soft Skin - Wild Vanilla Berries",
-    price: 35, oldPrice: 45, emoji: "🌸", image: "images/softskin-vanilla.jpg", images: ["images/softskin-vanilla.jpg"], badge: "خصم 10 ج", inStock: true,
+    price: 35, oldPrice: 45, emoji: "🌸", image: "images/softskin-vanilla.png", images: ["images/softskin-vanilla.png"], badge: "خصم 10 ج", inStock: true,
     desc: "كريم يومي لليد والجسم لترطيب وتنعيم البشرة.",
     details: "Soft Skin Hand & Body Cream بعطر Wild Vanilla Berries (فانيليا وتوت)، لترطيب وتنعيم البشرة بزبدة الشيا والكاكاو.",
     features: ["ترطيب وتنعيم البشرة", "بزبدة الشيا والكاكاو", "للاستخدام اليومي"],
@@ -503,7 +501,7 @@ const PRODUCTS = [
   },
   {
     id: 69, category: "cleaning", brand: "My Way", name: "باور جل - مضاد للبكتيريا برائحة اللافندر",
-    price: 101, oldPrice: 131, emoji: "🧺", image: "images/power-lavender.jpg", images: ["images/power-lavender.jpg"], badge: "خصم 30 ج", inStock: true,
+    price: 101, oldPrice: 131, emoji: "🧺", image: "images/power-lavender.png", images: ["images/power-lavender.png"], badge: "خصم 30 ج", inStock: true,
     desc: "منظف للملابس السوداء والألوان الداكنة والجينز، مضاد للبكتيريا.",
     details: "Power Gel منظف للملابس السوداء والألوان الداكنة والجينز للغسالات الأوتوماتيك والغسيل اليدوي، مضاد للبكتيريا برائحة اللافندر.",
     features: ["للملابس السوداء والداكنة والجينز", "للغسالات الأوتوماتيك واليدوي", "مضاد للبكتيريا", "برائحة اللافندر"],
@@ -511,7 +509,7 @@ const PRODUCTS = [
   },
   {
     id: 70, category: "cleaning", brand: "My Way", name: "باور - مذيب الحروق والدهون",
-    price: 90, oldPrice: 110, emoji: "🔥", image: "images/burn-remover.jpg", images: ["images/burn-remover.jpg"], badge: "خصم 20 ج", inStock: true,
+    price: 90, oldPrice: 110, emoji: "🔥", image: "images/burn-remover.png", images: ["images/burn-remover.png"], badge: "خصم 20 ج", inStock: true,
     desc: "بخاخ مذيب للحروق والدهون، عبوة 480 مل.",
     details: "Power مذيب الحروق والدهون بخاخ أكتر قوة، مناسب للأفران والبوتاجازات، عبوة 480 مل.",
     features: ["أكتر قوة", "عبوة بخاخ بزناد", "480 مل"],
@@ -519,7 +517,7 @@ const PRODUCTS = [
   },
   {
     id: 71, category: "cleaning", brand: "My Way", name: "كلين - منظف ولمّع ومعطر (برتقال)",
-    price: 90, oldPrice: 110, emoji: "✨", image: "images/clean-polish.jpg", images: ["images/clean-polish.jpg"], badge: "خصم 20 ج", inStock: true,
+    price: 90, oldPrice: 110, emoji: "✨", image: "images/clean-polish.png", images: ["images/clean-polish.png"], badge: "خصم 20 ج", inStock: true,
     desc: "منظف ولمّع ومعطر للأثاث الخشبي والجلود وتابلوهات السيارات.",
     details: "Clean منظف ولمّع ومعطر برائحة البرتقال، لجميع أنواع الأثاث الخشبي والجلود وتابلوهات السيارات.",
     features: ["للأثاث الخشبي", "للجلود", "لتابلوهات السيارات", "برائحة البرتقال"],
@@ -527,7 +525,7 @@ const PRODUCTS = [
   },
   {
     id: 72, category: "cleaning", brand: "My Way", name: "كلين - منظف ومطهر الخضروات والفواكه",
-    price: 60, oldPrice: 80, emoji: "🥦", image: "images/clean-veg.jpg", images: ["images/clean-veg.jpg"], badge: "خصم 20 ج", inStock: true,
+    price: 60, oldPrice: 80, emoji: "🥦", image: "images/clean-veg.png", images: ["images/clean-veg.png"], badge: "خصم 20 ج", inStock: true,
     desc: "مطهر ومنظف للخضروات والفواكه.",
     details: "Clean مطهر ومنظف للخضروات والفواكه بحماية فعالة من الجراثيم.",
     features: ["للخضروات والفواكه", "حماية فعالة من الجراثيم"],
@@ -535,7 +533,7 @@ const PRODUCTS = [
   },
   {
     id: 73, category: "cleaning", brand: "My Way", name: "برايت 5 في 1 - منظف ومطهر بالليمون",
-    price: 62, oldPrice: 90, emoji: "🍋", image: "images/bright-5in1.jpg", images: ["images/bright-5in1.jpg"], badge: "خصم 28 ج", inStock: true,
+    price: 62, oldPrice: 90, emoji: "🍋", image: "images/bright-5in1.png", images: ["images/bright-5in1.png"], badge: "خصم 28 ج", inStock: true,
     desc: "منظف ومطهر متعدد الاستخدامات برائحة الليمون، عبوة 660 مل.",
     details: "Bright 5 في 1 منظف ومطهر متعدد الاستخدامات بلمعة تدوم طويلاً وبرائحة الليمون، عبوة 660 مل.",
     features: ["5 في 1", "لمعة تدوم طويلاً", "برائحة الليمون", "660 مل"],
@@ -610,7 +608,7 @@ const BANNERS = [
 // ============================================================
 //  الأكثر مبيعاً (الصف المتحرك تحت التصنيفات): اكتب أرقام (id) المنتجات بالترتيب
 // ============================================================
-const BEST_SELLERS = [58, 30, 24, 31, 35, 37, 41, 12];
+const BEST_SELLERS = [23, 30, 24, 31, 35, 37, 41, 12];
 
 // ============================================================
 //  تسوق بالبراند: name لازم يطابق brand في المنتج (أو vendor للملابس)
@@ -747,8 +745,10 @@ const OFFER = {
   tagline: "خصومات تصل إلى 70%",
   until: "2026-11-11",
   items: [
-    { id: 42, percent: 70 },
-    { id: 58, percent: 50 },
+    { id: 30, percent: 70 },
+    { id: 39, percent: 50 },
+    { id: 26, percent: 40 },
+    { id: 12, percent: 35 },
     { id: 37, percent: 30 },
     { id: 24, percent: 25 }
   ]

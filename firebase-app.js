@@ -1,0 +1,234 @@
+// ============================================================
+//  حسابات العملاء + حفظ الطلبات — كله بحسابو
+//  الملف ده بيضيف:
+//   - زر "حسابي" في الهيدر (تسجيل دخول / إنشاء حساب / طلباتي)
+//   - حفظ كل طلب في قاعدة بيانات Firebase بعد إرساله على واتساب
+//  لو firebase-config.js لسه فاضي، الملف بيسكت خالص والموقع يشتغل
+//  زي الأول بالظبط (طلبات واتساب بس) من غير أي أخطاء.
+// ============================================================
+
+(function () {
+  "use strict";
+
+  /* ---------- هل الإعدادات اتملت ولا لسه؟ ---------- */
+  const configured =
+    typeof firebaseConfig !== "undefined" &&
+    firebaseConfig.apiKey &&
+    firebaseConfig.apiKey !== "PASTE_HERE";
+
+  const KOLLO = { enabled: false, user: null, isAdmin: false };
+  window.KOLLO = KOLLO;
+
+  if (!configured) {
+    // الإعدادات لسه مش متظبطة: نخفي زر الحساب ونكمّل عادي من غير Firebase
+    const btn = document.getElementById("openAccount");
+    if (btn) btn.hidden = true;
+    console.info("Kollo: Firebase لسه مش متظبط (firebase-config.js فاضي) — الموقع شغال بوضع واتساب فقط.");
+    return;
+  }
+
+  /* ---------- تشغيل Firebase ---------- */
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  KOLLO.enabled = true;
+
+  // دخول مجهول تلقائي لكل زائر: عشان طلب الضيف (من غير حساب) يتسجل
+  // في النظام برضه. مش بيطلب من العميل أي حاجة ولا بيظهر في الواجهة.
+  // محتاج تفعيل مزود Anonymous من لوحة Firebase (الخطوة 2 في الدليل).
+  auth.signInAnonymously().catch((e) => console.warn("Kollo: الدخول المجهول مش متفعّل لسه", e.code));
+
+  const $ = (id) => document.getElementById(id);
+
+  const AR_ERRORS = {
+    "auth/email-already-in-use": "الإيميل ده مسجل قبل كده، جرب تسجل دخول",
+    "auth/invalid-email": "الإيميل مش صحيح",
+    "auth/weak-password": "الباسورد لازم 6 حروف أو أرقام على الأقل",
+    "auth/user-not-found": "مفيش حساب بالإيميل ده",
+    "auth/wrong-password": "الباسورد غلط",
+    "auth/invalid-credential": "الإيميل أو الباسورد غلط",
+    "auth/too-many-requests": "محاولات كتير، استنى شوية وجرب تاني",
+    "auth/popup-closed-by-user": "قفلت نافذة جوجل قبل ما تكمّل",
+    "auth/network-request-failed": "مفيش نت، اتأكد من الاتصال"
+  };
+  const errText = (e) => AR_ERRORS[e.code] || "حصلت مشكلة، جرب تاني";
+
+  /* ---------- فتح وقفل نافذة الحساب ---------- */
+  function openAccount() {
+    renderAccount();
+    $("accountModal").hidden = false;
+    document.body.classList.add("no-scroll");
+  }
+  function closeAccount() {
+    $("accountModal").hidden = true;
+    document.body.classList.remove("no-scroll");
+  }
+
+  /* ---------- رسم النافذة حسب الحالة ---------- */
+  function renderAccount() {
+    const u = KOLLO.user && !KOLLO.user.isAnonymous ? KOLLO.user : null;
+    $("accLogin").hidden = !!u;
+    $("accProfile").hidden = !u;
+    if (u) {
+      $("accName").textContent = u.displayName || u.email;
+      $("accUid").textContent = u.uid;
+      $("adminLink").hidden = !KOLLO.isAdmin;
+      renderMyOrders();
+    }
+  }
+
+  /* ---------- تسجيل دخول / إنشاء حساب ---------- */
+  async function doLogin(e) {
+    e.preventDefault();
+    const btn = $("accLoginBtn");
+    btn.disabled = true;
+    $("accError").hidden = true;
+    try {
+      const email = $("accEmail").value.trim();
+      const pass = $("accPass").value;
+      if ($("accModeSignUp").checked) {
+        const name = $("accRegName").value.trim();
+        if (name.length < 2) throw { code: "kollo/no-name" };
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await cred.user.updateProfile({ displayName: name });
+      } else {
+        await auth.signInWithEmailAndPassword(email, pass);
+      }
+    } catch (err) {
+      $("accError").textContent = err.code === "kollo/no-name" ? "اكتب اسمك" : errText(err);
+      $("accError").hidden = false;
+    }
+    btn.disabled = false;
+  }
+
+  async function doGoogle() {
+    $("accError").hidden = true;
+    try {
+      await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    } catch (err) {
+      $("accError").textContent = errText(err);
+      $("accError").hidden = false;
+    }
+  }
+
+  function doLogout() { auth.signOut(); }
+
+  /* ---------- حفظ الطلب في قاعدة البيانات ---------- */
+  // بينادى من script.js بعد ما الطلب يتبعت على واتساب
+  KOLLO.saveOrder = async function (order) {
+    if (!KOLLO.user) return false;              // لسه مفيش جلسة حتى مجهولة
+    try {
+      const ref = await db.collection("orders").add({
+        ...order,
+        uid: KOLLO.user.uid,
+        email: KOLLO.user.email || "",
+        guest: !!KOLLO.user.isAnonymous,
+        status: "new",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      return ref.id;
+    } catch (err) {
+      console.warn("Kollo: حفظ الطلب فشل", err);
+      return false;
+    }
+  };
+
+  /* ---------- بيانات التوصيل المحفوظة في حساب العميل ---------- */
+  KOLLO.getProfile = async function () {
+    if (!KOLLO.user || KOLLO.user.isAnonymous) return null;
+    try {
+      const doc = await db.collection("users").doc(KOLLO.user.uid).get();
+      return doc.exists ? doc.data() : null;
+    } catch (err) { return null; }
+  };
+  KOLLO.saveProfile = async function (data) {
+    if (!KOLLO.user || KOLLO.user.isAnonymous) return;
+    try {
+      await db.collection("users").doc(KOLLO.user.uid).set({
+        name: data.name, phone: data.phone, area: data.area,
+        address: data.address, notes: data.notes || "",
+        slotText: (typeof getTotals === "function" ? getTotals().slotText : "") || "",
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+    } catch (err) { console.warn("Kollo: حفظ بيانات العميل فشل", err); }
+  };
+
+  /* ---------- طلباتي (للعميل) ---------- */
+  const STATUS_AR = {
+    new: "جديد",
+    confirmed: "اتأكد",
+    shipping: "في التوصيل",
+    delivered: "اتسلّم",
+    canceled: "ملغي"
+  };
+  const moneyTxt = (n) => `${Number(n || 0).toLocaleString("en-US")} ج`;
+
+  async function renderMyOrders() {
+    if (!KOLLO.user || KOLLO.user.isAnonymous) return;
+    const box = $("myOrders");
+    box.innerHTML = `<p class="acc-loading">بنحمّل طلباتك...</p>`;
+    try {
+      const snap = await db.collection("orders")
+        .where("uid", "==", KOLLO.user.uid)
+        .limit(50)
+        .get();
+      if (snap.empty) {
+        box.innerHTML = `<p class="acc-empty">لسه ماعملتش طلبات بحسابك. أول طلب تعمله وإنت مسجل دخول هيظهر هنا.</p>`;
+        return;
+      }
+      // ترتيب من الأحدث للأقدم (بنعمله هنا عشان منحتاجش فهرس مركّب في Firestore)
+      const docs = snap.docs.sort((a, b) => {
+        const ta = a.data().createdAt ? a.data().createdAt.toMillis() : 0;
+        const tb = b.data().createdAt ? b.data().createdAt.toMillis() : 0;
+        return tb - ta;
+      }).slice(0, 20);
+      box.innerHTML = docs.map((d) => {
+        const o = d.data();
+        const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
+        const items = (o.items || []).map((i) => `${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("، ");
+        return `<div class="order-card">
+          <div class="order-head">
+            <b>${moneyTxt(o.total)}</b>
+            <span class="order-status st-${o.status}">${STATUS_AR[o.status] || o.status}</span>
+          </div>
+          <div class="order-items">${items}</div>
+          <div class="order-when">${when}</div>
+        </div>`;
+      }).join("");
+    } catch (err) {
+      console.warn(err);
+      box.innerHTML = `<p class="acc-empty">مقدرناش نحمّل الطلبات دلوقتي.</p>`;
+    }
+  }
+
+  /* ---------- متابعة حالة الدخول ---------- */
+  auth.onAuthStateChanged((u) => {
+    KOLLO.user = u;
+    const realUser = u && !u.isAnonymous ? u : null;
+    KOLLO.isAdmin = !!realUser && Array.isArray(ADMIN_UIDS) && ADMIN_UIDS.includes(realUser.uid);
+    const btn = $("openAccount");
+    if (btn) {
+      btn.classList.toggle("logged-in", !!realUser);
+      btn.setAttribute("aria-label", realUser ? "حسابي" : "تسجيل الدخول");
+    }
+    if (realUser && $("accountModal") && !$("accountModal").hidden) renderAccount();
+    window.dispatchEvent(new Event("kollo-auth"));   // checkout.js بيسمعها عشان البيانات المحفوظة
+  });
+
+  /* ---------- ربط الأزرار ---------- */
+  document.addEventListener("DOMContentLoaded", () => {
+    $("openAccount").addEventListener("click", openAccount);
+    $("closeAccount").addEventListener("click", closeAccount);
+    $("accountModal").addEventListener("click", (e) => { if (e.target.id === "accountModal") closeAccount(); });
+    $("accForm").addEventListener("submit", doLogin);
+    $("accGoogle").addEventListener("click", doGoogle);
+    $("accLogout").addEventListener("click", doLogout);
+    // التنقل بين "دخول" و"إنشاء حساب" بيظهر/يخفي خانة الاسم
+    document.querySelectorAll('input[name="accMode"]').forEach((r) =>
+      r.addEventListener("change", () => {
+        $("accNameWrap").hidden = !$("accModeSignUp").checked;
+        $("accLoginBtn").textContent = $("accModeSignUp").checked ? "إنشاء الحساب" : "تسجيل الدخول";
+      })
+    );
+  });
+})();
