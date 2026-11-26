@@ -9,15 +9,16 @@
 // 1) انسخ القيم دي من: لوحة Firebase ← إعدادات المشروع ← تطبيق الويب
 //    (شيل القيم الوهمية دي وحط بتاعتك بين العلامتين "")
 const firebaseConfig = {
-  apiKey: "PASTE_HERE",
-  authDomain: "PASTE_HERE",
-  projectId: "PASTE_HERE",
-  storageBucket: "PASTE_HERE",
-  messagingSenderId: "PASTE_HERE",
-  appId: "PASTE_HERE"
+  apiKey: "AIzaSyDRM13ui2NRyZTwVXBWi90NH2W9WlwjHaA",
+  authDomain: "kollo-be7sabo.firebaseapp.com",
+  projectId: "kollo-be7sabo",
+  storageBucket: "kollo-be7sabo.firebasestorage.app",
+  messagingSenderId: "576965885293",
+  appId: "1:576965885293:web:5e99088405b08e9fbd6e64",
+  measurementId: "G-WK5RYDCYZZ"
 };
 
 // 2) رقم حساب الأدمن (UID): بعد ما تعمل حسابك على الموقع، افتح نافذة
 //    "حسابي" وهتلاقي رقم حسابك مكتوب — انسخه وحطه هنا مكان النص.
 //    تقدر تضيف أكتر من أدمن: ["الأول", "التاني"]
-const ADMIN_UIDS = ["PASTE_ADMIN_UID_HERE"];
+const ADMIN_UIDS = ["x9KpUyQ3frNThkPpAA2O4ArT8ri1"];
