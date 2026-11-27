@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kollobe7sabo-store.github.io/Kollo-B7sabo/sitemap.xml
