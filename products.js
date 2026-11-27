@@ -13,8 +13,8 @@ const STORE = {
   workingHours: "يومياً من 10 صباحاً حتى 10 مساءً",
 
   // بيانات الدفع الإلكتروني (حط أرقامك الحقيقية هنا)
-  wallet: { label: "المحفظة الإلكترونية", number: "ضع رقم المحفظة هنا" },
-  instapay: { label: "InstaPay", handle: "ضع عنوان InstaPay هنا" },
+  wallet: { label: "المحفظة الإلكترونية", number: "01151160642" },
+  instapay: { label: "InstaPay", handle: "mhammedhaassanien@instapay", link: "https://ipn.eg/S/mhammedhaassanien/instapay/1wn2fD" },
 
   // مناطق التوصيل (عدّلها زي ما تحب)
   areas: [
