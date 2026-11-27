@@ -1,0 +1,113 @@
+// ============================================================
+//  صفحة "قريباً": تسجيل حساب + كود خصم الافتتاح — كله بحسابو
+//  بتشتغل بس لما STORE.comingSoon = true في products.js
+//  العميل بيسجل (إيميل أو جوجل) فيظهرله كود الخصم وآخر يوم ليه (من COUPONS و SOON_OFFER في products.js)
+// ============================================================
+(function () {
+  "use strict";
+  if (typeof STORE === "undefined" || !STORE.comingSoon) return;
+  const $ = (id) => document.getElementById(id);
+  const coupon = () => (typeof COUPONS !== "undefined" ? COUPONS : []).find((c) => typeof SOON_OFFER !== "undefined" && c.code === SOON_OFFER.code);
+  const cp = coupon();
+  const fmtDate = (s) => { const [y, m, d] = s.split("-").map(Number); return `${d}/${m}/${y}`; };
+
+  /* ---------- النصوص من إعدادات الكوبون ---------- */
+  if (cp) {
+    const what = cp.type === "percent" ? `خصم ${cp.value}%` : `خصم ${cp.value} جنيه`;
+    $("soonOffer").textContent = `سجّل حسابك دلوقتي واستلم كود ${what} على أول طلب بعد الافتتاح${cp.expires ? ` (الكود شغال لحد ${fmtDate(cp.expires)})` : ""}.`;
+  } else {
+    $("soonOffer").textContent = "سجّل حسابك دلوقتي وخليك أول واحد يعرف لما نفتح.";
+  }
+
+  /* ---------- عد تنازلي للافتتاح (اختياري) ---------- */
+  if (STORE.launchAt) {
+    const t = Date.parse(STORE.launchAt);
+    if (t) {
+      const box = $("soonCount");
+      const tick = () => {
+        const s = Math.max(0, Math.floor((t - Date.now()) / 1000));
+        const parts = [[Math.floor(s / 86400), "يوم"], [Math.floor(s / 3600) % 24, "ساعة"], [Math.floor(s / 60) % 60, "دقيقة"]];
+        box.innerHTML = "";
+        parts.forEach(([n, l]) => {
+          const d = document.createElement("div");
+          const b = document.createElement("b"); b.textContent = String(n);
+          const sm = document.createElement("small"); sm.textContent = l;
+          d.append(b, sm); box.appendChild(d);
+        });
+      };
+      box.hidden = false; tick(); setInterval(tick, 30000);
+    }
+  }
+
+  if (!(window.firebase && firebase.auth)) {
+    $("soonForm").hidden = true;   // Firebase مش متظبط: صفحة قريباً عادية من غير تسجيل
+    return;
+  }
+  const auth = firebase.auth();
+  let loginMode = false;
+
+  const errText = (e) => {
+    const c = (e && e.code) || "";
+    if (c === "kollo/no-name") return "اكتب اسمك";
+    if (c === "auth/invalid-email") return "الإيميل مش مكتوب صح";
+    if (c === "auth/email-already-in-use") return "الإيميل ده متسجل قبل كده. دوس على عندي حساب بالفعل وادخل بيه";
+    if (c === "auth/weak-password") return "الباسورد لازم يكون 6 حروف أو أكتر";
+    if (c === "auth/user-not-found" || c === "auth/wrong-password" || c === "auth/invalid-credential" || c === "auth/invalid-login-credentials") return "الإيميل أو الباسورد غلط";
+    if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return "";
+    if (c === "auth/too-many-requests") return "محاولات كتير، جرب بعد شوية";
+    return "حصلت مشكلة، اتأكد من النت وجرب تاني";
+  };
+  const showErr = (m) => { $("soonErr").textContent = m; $("soonErr").hidden = !m; };
+
+  function setMode(login) {
+    loginMode = login;
+    $("soonName").hidden = login;
+    $("soonPass").autocomplete = login ? "current-password" : "new-password";
+    $("soonBtn").textContent = login ? "دخول وشوف الكود" : "سجّل واستلم كود الخصم";
+    $("soonMode").textContent = login ? "مفيش عندي حساب، عايز أسجل" : "عندي حساب بالفعل";
+    showErr("");
+  }
+  $("soonMode").addEventListener("click", () => setMode(!loginMode));
+
+  $("soonSignup").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    showErr("");
+    const email = $("soonEmail").value.trim(), pass = $("soonPass").value, name = $("soonName").value.trim();
+    $("soonBtn").disabled = true;
+    try {
+      if (loginMode) await auth.signInWithEmailAndPassword(email, pass);
+      else {
+        if (name.length < 2) throw { code: "kollo/no-name" };
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await cred.user.updateProfile({ displayName: name });
+        refresh(cred.user);
+      }
+    } catch (err) { showErr(errText(err)); }
+    $("soonBtn").disabled = false;
+  });
+  $("soonGoogle").addEventListener("click", async () => {
+    showErr("");
+    try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); } catch (err) { showErr(errText(err)); }
+  });
+  $("soonOut").addEventListener("click", () => auth.signOut().then(() => auth.signInAnonymously().catch(() => {})));
+  $("soonCode").addEventListener("click", () => {
+    const code = $("soonCode").textContent;
+    const done = () => { $("soonCode").dataset.t = code; $("soonCode").textContent = "اتنسخ ✓"; setTimeout(() => ($("soonCode").textContent = code), 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => {});
+  });
+
+  /* ---------- الحالة: مسجّل ولا لأ ---------- */
+  function refresh(u) {
+    const real = u && !u.isAnonymous ? u : null;
+    $("soonForm").hidden = !!real;
+    $("soonDone").hidden = !real;
+    if (real) {
+      const nm = (real.displayName || "").split(" ")[0];
+      $("soonHi").textContent = nm ? `أهلاً ${nm}! حسابك اتسجل` : "حسابك اتسجل";
+      $("soonCode").textContent = cp ? cp.code : "";
+      $("soonCode").hidden = !cp;
+      $("soonValid").textContent = cp && cp.expires ? `صالح لحد ${fmtDate(cp.expires)}` : "";
+    }
+  }
+  auth.onAuthStateChanged(refresh);
+})();

@@ -1,0 +1,293 @@
+// ============================================================
+//  لوحة الأدمن: الإحصائيات + المخزون — كله بحسابو
+//  تبويبين جداد جنب الطلبات:
+//   - الإحصائيات: إجمالي المبيعات، أكتر المنتجات مبيعاً، طلبات اليوم والشهر
+//   - المخزون: تحط عدد القطع لكل منتج وتزوّده لما توفّر
+//  كل النصوص بتترسم كنص عادي (textContent) مش HTML.
+// ============================================================
+
+(function () {
+  "use strict";
+  if (typeof firebaseConfig === "undefined" || !firebaseConfig.apiKey || firebaseConfig.apiKey === "PASTE_HERE") return;
+
+  const $ = (id) => document.getElementById(id);
+  const db = firebase.firestore();
+  const money = (n) => `${Number(n || 0).toLocaleString("en-US")} ج`;
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const LOW = 3;
+
+  let stock = {};          // { pid: count }
+  let agg = {};            // { pid: {sum, count} }
+  let stockUnsub = null, aggUnsub = null;
+  let started = false;
+  let stockFilter = "";
+
+  /* ---------- التبويبات ---------- */
+  function showTab(name) {
+    $("ordersView").hidden = name !== "orders";
+    $("statsView").hidden = name !== "stats";
+    $("stockView").hidden = name !== "stock";
+    if ($("commissionView")) $("commissionView").hidden = name !== "commission";
+    $("tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+    if (name === "stats") loadStats();
+    if (name === "stock") renderStock();
+  }
+  $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+  /* ---------- الإحصائيات ---------- */
+  async function loadStats() {
+    const box = $("statsView");
+    box.textContent = "";
+    box.appendChild(el("div", "empty", "بنحسب الإحصائيات..."));
+    try {
+      const snap = await db.collection("orders").orderBy("createdAt", "desc").limit(3000).get();
+      if (window.KOLLO_PARTNER) await KOLLO_PARTNER.load();
+      renderStats(snap.docs.map((d) => d.data()), snap.size);
+    } catch (e) {
+      console.warn(e);
+      box.textContent = "";
+      box.appendChild(el("div", "empty", "مقدرناش نقرأ الطلبات للإحصائيات."));
+    }
+  }
+
+  function renderStats(orders, loaded) {
+    const box = $("statsView");
+    box.textContent = "";
+    const valid = orders.filter((o) => o.status !== "canceled");
+    const sum = (arr) => arr.reduce((s, o) => s + (Number(o.total) || 0), 0);
+
+    const now = new Date();
+    const sameDay = (d) => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    const sameMonth = (d) => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    const dateOf = (o) => (o.createdAt && o.createdAt.toDate ? o.createdAt.toDate() : null);
+    const today = valid.filter((o) => { const d = dateOf(o); return d && sameDay(d); });
+    const month = valid.filter((o) => { const d = dateOf(o); return d && sameMonth(d); });
+    const delivered = valid.filter((o) => o.status === "delivered");
+
+    // أكتر المنتجات مبيعاً (من الطلبات غير الملغية)
+    const byProd = {};
+    valid.forEach((o) => (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+      const k = String(i.id);
+      const row = byProd[k] || (byProd[k] = { name: String(i.name || k), qty: 0, rev: 0 });
+      row.qty += Number(i.qty) || 0;
+      row.rev += (Number(i.qty) || 0) * (Number(i.price) || 0);
+    }));
+    const top = Object.values(byProd).sort((a, b) => b.qty - a.qty).slice(0, 10);
+
+    const cards = el("div", "cards");
+    const card = (lbl, val, sub, acc) => {
+      const c = el("div", "stat");
+      c.appendChild(el("div", "lbl", lbl));
+      c.appendChild(el("div", "val" + (acc ? " acc" : ""), val));
+      if (sub) c.appendChild(el("div", "sub", sub));
+      cards.appendChild(c);
+    };
+    card("إجمالي المبيعات", money(sum(valid)), `${valid.length} طلب (من غير الملغي)`, true);
+    card("اللي اتسلّم فعلاً", money(sum(delivered)), `${delivered.length} طلب`);
+    card("مبيعات الشهر ده", money(sum(month)), `${month.length} طلب`);
+    card("مبيعات النهارده", money(sum(today)), `${today.length} طلب`);
+    card("الأكتر مبيعاً", top[0] ? top[0].name : "لسه مفيش", top[0] ? `${top[0].qty} قطعة` : "");
+    const lastVal = cards.lastChild.querySelector(".val"); lastVal.style.fontSize = "1.05rem"; lastVal.style.lineHeight = "1.5";
+    box.appendChild(cards);
+
+    // مبيعات كل متجر شريك (من الأصناف، من غير التوصيل). النسبة من STORES في products.js
+    const STORE_LIST = typeof STORES !== "undefined" ? STORES : [];
+    if (STORE_LIST.length) {
+      box.appendChild(el("div", "sec-title", "مبيعات المتاجر الشريكة"));
+      const own = { sales: 0, orders: 0 };
+      const rows = {};
+      STORE_LIST.forEach((s) => (rows[s.id] = { s, sales: 0, qty: 0, orders: 0, delivered: 0, margin: 0, comm: 0, commDel: 0, noCost: 0 }));
+      valid.forEach((o) => {
+        const seen = {};
+        let ownTouched = false;
+        (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+          const amt = (Number(i.qty) || 0) * (Number(i.price) || 0);
+          let sid = i.store;
+          if (!sid) { const p = PRODUCTS.find((x) => x.id === i.id); sid = (p && p.store) || "kollo"; }
+          const r = rows[sid];
+          if (r) {
+            r.sales += amt; r.qty += Number(i.qty) || 0;
+            if (!seen[sid]) { seen[sid] = 1; r.orders++; }
+            if (o.status === "delivered") r.delivered += amt;
+            if (window.KOLLO_PARTNER) {
+              const c = KOLLO_PARTNER.calc(i.id, Number(i.price) || 0, r.s, o.commissionStamp && o.commissionStamp[String(i.id)]);
+              const q = Number(i.qty) || 0;
+              if (c.cost === null) r.noCost += q; else r.margin += c.margin * q;
+              r.comm += c.comm * q;
+              if (o.status === "delivered") r.commDel += c.comm * q;
+            }
+          } else { own.sales += amt; ownTouched = true; }
+        });
+        if (ownTouched) own.orders++;
+      });
+      const wrap = el("div", "cards");
+      const sc = (lbl, val, sub, acc) => {
+        const c = el("div", "stat");
+        c.appendChild(el("div", "lbl", lbl));
+        c.appendChild(el("div", "val" + (acc ? " acc" : ""), val));
+        if (sub) c.appendChild(el("div", "sub", sub));
+        wrap.appendChild(c);
+      };
+      sc("كله بحسابو (منتجاته)", money(own.sales), `${own.orders} طلب`);
+      STORE_LIST.forEach((s) => {
+        const r = rows[s.id];
+        sc(`مبيعات ${s.name}`, money(r.sales), `${r.orders} طلب · ${r.qty} قطعة`, true);
+        if (window.KOLLO_PARTNER) {
+          sc(`هامش ربح ${s.name}`, money(Math.round(r.margin)), r.noCost ? `فيه ${r.noCost} قطعة من غير سعر تكلفة (مش داخلة في الهامش)` : "سعر البيع - التكلفة (للأصناف اللي ليها تكلفة)");
+          sc(`عمولتك من ${s.name}`, money(Math.round(r.comm * 100) / 100), `من اللي اتسلّم فعلاً: ${money(Math.round(r.commDel * 100) / 100)}`, true);
+        }
+      });
+      box.appendChild(wrap);
+      const note = el("p", "", "المبيعات = سعر المنتجات × الكمية من غير التوصيل ومن قبل أي كود خصم. الطلبات الملغية مش محسوبة. العمولة بتتحسب من سعر التكلفة والنسبة اللي دخلتهم في تبويب عمولة ملاذ.");
+      note.style.cssText = "color:var(--muted);font-size:.8rem;margin:-6px 0 14px";
+      box.appendChild(note);
+    }
+
+    box.appendChild(el("div", "sec-title", "أكتر المنتجات مبيعاً"));
+    if (!top.length) box.appendChild(el("div", "empty", "لسه مفيش مبيعات."));
+    const max = top.length ? top[0].qty : 1;
+    top.forEach((t, idx) => {
+      const row = el("div", "bar-row");
+      row.appendChild(el("span", "rank", String(idx + 1)));
+      const nm = el("div", "nm", t.name);
+      nm.appendChild(el("small", "", `إيراد ${money(t.rev)}`));
+      row.appendChild(nm);
+      const track = el("div", "bar-track");
+      const fill = el("div", "bar-fill");
+      fill.style.width = Math.max(4, Math.round((t.qty / max) * 100)) + "%";
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el("span", "num", `${t.qty} قطعة`));
+      box.appendChild(row);
+    });
+
+    const foot = el("p", "", `الأرقام من آخر ${loaded} طلب. الطلبات الملغية مش محسوبة.`);
+    foot.style.cssText = "color:var(--muted);font-size:.8rem;margin-top:16px";
+    box.appendChild(foot);
+    const refresh = el("button", "btn", "تحديث");
+    refresh.style.marginTop = "10px";
+    refresh.addEventListener("click", loadStats);
+    box.appendChild(refresh);
+  }
+
+  /* ---------- المخزون ---------- */
+  function listenStock() {
+    if (stockUnsub) return;
+    stockUnsub = db.collection("stock").onSnapshot((snap) => {
+      stock = {};
+      snap.forEach((d) => { if (typeof d.data().count === "number") stock[d.id] = d.data().count; });
+      if (!$("stockView").hidden && !document.activeElement.matches(".stk-row input")) renderStock();
+    }, (e) => console.warn(e));
+    aggUnsub = db.collection("ratingAgg").onSnapshot((snap) => {
+      agg = {};
+      snap.forEach((d) => { agg[d.id] = d.data(); });
+      if (!$("stockView").hidden && !document.activeElement.matches(".stk-row input")) renderStock();
+    }, (e) => console.warn(e));
+  }
+
+  async function saveCount(pid, val) {
+    const n = Math.floor(Number(val));
+    if (!(n >= 0) || n > 100000) { alert("اكتب عدد صحيح من 0 فوق"); return; }
+    await db.collection("stock").doc(pid).set({ count: n, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  }
+
+  function statusOf(pid) {
+    const c = stock[pid];
+    if (typeof c !== "number") return { cls: "chip-na", txt: "غير محدد (متاح دايماً)" };
+    if (c <= 0) return { cls: "chip-out", txt: "خلص" };
+    if (c <= LOW) return { cls: "chip-low", txt: "قرب يخلص" };
+    return { cls: "chip-ok", txt: "متاح" };
+  }
+
+  function renderStock() {
+    const box = $("stockView");
+    box.textContent = "";
+    const catName = (id) => { const c = (typeof CATEGORIES !== "undefined" ? CATEGORIES : []).find((x) => x.id === id); return c ? c.name : ""; };
+
+    const tools = el("div", "stk-tools");
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = "ابحث عن منتج...";
+    search.value = stockFilter;
+    search.addEventListener("input", () => { stockFilter = search.value; renderRows(); });
+    tools.appendChild(search);
+    const bulkN = document.createElement("input");
+    bulkN.type = "number"; bulkN.min = "0"; bulkN.placeholder = "عدد";
+    tools.appendChild(bulkN);
+    const bulkBtn = el("button", "btn", "ضبط كل المنتجات الغير محددة على العدد ده");
+    bulkBtn.addEventListener("click", async () => {
+      const n = Math.floor(Number(bulkN.value));
+      if (!(n >= 0) || bulkN.value === "") { alert("اكتب العدد الأول"); return; }
+      const targets = PRODUCTS.filter((p) => typeof stock[String(p.id)] !== "number");
+      if (!targets.length) { alert("كل المنتجات ليها عدد بالفعل"); return; }
+      if (!confirm(`هتضبط ${targets.length} منتج على ${n} قطعة. متأكد؟`)) return;
+      const batch = db.batch();
+      targets.forEach((p) => batch.set(db.collection("stock").doc(String(p.id)), { count: n, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
+      try { await batch.commit(); } catch (e) { console.warn(e); alert("مقدرناش نحفظ، جرب تاني"); }
+    });
+    tools.appendChild(bulkBtn);
+    box.appendChild(tools);
+
+    const hint = el("p", "", "اكتب عدد القطع الموجودة عندك واضغط حفظ. كل طلب بينقّص العدد لوحده، ولما يوصل صفر المنتج بيظهر في الموقع \"غير متوفر حالياً\" لحد ما تكتب عدد جديد. المنتج اللي مفيهوش عدد بيفضل متاح دايماً.");
+    hint.style.cssText = "color:var(--muted);font-size:.85rem;margin-bottom:14px;line-height:1.8";
+    box.appendChild(hint);
+
+    const list = el("div", "");
+    box.appendChild(list);
+
+    function renderRows() {
+      list.textContent = "";
+      const term = stockFilter.trim().toLowerCase();
+      PRODUCTS.filter((p) => !term || String(p.name).toLowerCase().includes(term)).forEach((p) => {
+        const pid = String(p.id);
+        const st = statusOf(pid);
+        const row = el("div", "stk-row");
+        const nm = el("div", "nm", p.name);
+        nm.appendChild(el("small", "", [catName(p.category), p.vendor].filter(Boolean).join(" · ")));
+        row.appendChild(nm);
+        const a = agg[pid];
+        row.appendChild(el("span", "rt", a && a.count ? `★ ${(a.sum / a.count).toFixed(1)} (${a.count})` : ""));
+        row.appendChild(el("span", "chip " + st.cls, st.txt));
+        row.appendChild(el("span", "cnt", typeof stock[pid] === "number" ? String(stock[pid]) : "—"));
+        const inp = document.createElement("input");
+        inp.type = "number"; inp.min = "0"; inp.placeholder = "عدد جديد";
+        row.appendChild(inp);
+        const save = el("button", "btn btn-main", "حفظ");
+        save.addEventListener("click", async () => {
+          if (inp.value === "") return;
+          save.disabled = true;
+          try { await saveCount(pid, inp.value); inp.value = ""; } catch (e) { console.warn(e); alert("مقدرناش نحفظ، راجع قواعد Firestore"); }
+          save.disabled = false;
+        });
+        row.appendChild(save);
+        if (typeof stock[pid] === "number") {
+          const off = el("button", "btn", "فك التحديد");
+          off.title = "المنتج يبقى متاح دايماً من غير عدد";
+          off.addEventListener("click", async () => {
+            if (!confirm("المنتج هيبقى متاح دايماً من غير عدد. متأكد؟")) return;
+            try { await db.collection("stock").doc(pid).delete(); } catch (e) { alert("مقدرناش نحفظ"); }
+          });
+          row.appendChild(off);
+        }
+        list.appendChild(row);
+      });
+    }
+    renderRows();
+  }
+
+  /* ---------- نبدأ لما الأدمن يدخل ---------- */
+  firebase.auth().onAuthStateChanged((u) => {
+    const isAdmin = !!u && typeof ADMIN_UIDS !== "undefined" && Array.isArray(ADMIN_UIDS) && ADMIN_UIDS.includes(u.uid);
+    if (isAdmin && !started) { started = true; listenStock(); }
+    if (!isAdmin && started) {
+      started = false;
+      if (stockUnsub) { stockUnsub(); stockUnsub = null; }
+      if (aggUnsub) { aggUnsub(); aggUnsub = null; }
+    }
+  });
+})();

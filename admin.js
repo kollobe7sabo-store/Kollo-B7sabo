@@ -23,17 +23,25 @@
   const STATUS_ORDER = ["new", "confirmed", "shipping", "delivered", "canceled"];
   const money = (n) => `${Number(n || 0).toLocaleString("en-US")} ج`;
   let filter = "all";
+  let storeFilter = "all";
   let orders = [];
   let unsubscribe = null;
+  let partner = null;   // لو الداخل موظف متجر شريك (ملاذ): { id, name } وبيشوف طلبات متجره بس
 
   /* ---------- دخول ---------- */
   auth.onAuthStateChanged((u) => {
     $("bootMsg").hidden = true;
     const isAdmin = !!u && Array.isArray(ADMIN_UIDS) && ADMIN_UIDS.includes(u.uid);
-    $("loginBox").hidden = isAdmin;
-    $("panel").hidden = !isAdmin;
+    // موظف متجر شريك: uid بتاعه متسجل في staffUids جوه STORES في products.js
+    const st = !isAdmin && u && typeof STORES !== "undefined" ? STORES.find((s) => Array.isArray(s.staffUids) && s.staffUids.includes(u.uid)) : null;
+    partner = st ? { id: st.id, name: st.name } : null;
+    const ok = isAdmin || !!partner;
+    $("loginBox").hidden = ok;
+    $("panel").hidden = !ok;
     $("notAdmin").hidden = true;
-    if (isAdmin) startLive();
+    $("tabs").hidden = !!partner;                                  // الموظف مفيش عنده غير الطلبات
+    if (partner) { $("ordersView").hidden = false; $("statsView").hidden = true; $("stockView").hidden = true; if ($("commissionView")) $("commissionView").hidden = true; }
+    if (ok) startLive();
     else {
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       if (u) { $("myUid").textContent = u.uid; $("notAdmin").hidden = false; }
@@ -88,7 +96,11 @@
   function notifyNew(o) {
     const toast = document.createElement("div");
     toast.className = "toast";
-    toast.innerHTML = `<b>طلب جديد!</b> ${o.name || "عميل"} — ${money(o.total)}`;
+    // اسم العميل بيتحط كنص بس (textContent) — أي كود فيه ميتنفذش أبدا
+    const bold = document.createElement("b");
+    bold.textContent = "طلب جديد!";
+    toast.appendChild(bold);
+    toast.appendChild(document.createTextNode(` ${o.name || "عميل"} — ${money(o.total)}`));
     document.body.appendChild(toast);
     setTimeout(() => toast.classList.add("show"), 30);
     setTimeout(() => { toast.classList.remove("show"); setTimeout(() => toast.remove(), 400); }, 7000);
@@ -100,18 +112,40 @@
   /* ---------- متابعة الطلبات لحظة بلحظة ---------- */
   function startLive() {
     if (unsubscribe) return;
-    unsubscribe = db.collection("orders").orderBy("createdAt", "desc").limit(200)
+    // الموظف بيسأل عن طلبات متجره بس (القواعد كمان بتمنع أي حاجة غيرها). الترتيب عندنا في الصفحة عشان مانحتاجش فهرس
+    const q = partner
+      ? db.collection("orders").where("store", "==", partner.id).limit(200)
+      : db.collection("orders").orderBy("createdAt", "desc").limit(200);
+    unsubscribe = q
       .onSnapshot((snap) => {
         if (!firstSnap) {
           snap.docChanges().forEach((ch) => { if (ch.type === "added") notifyNew(ch.doc.data()); });
         }
         firstSnap = false;
         orders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (partner) orders.sort((x, y) => ((y.createdAt && y.createdAt.toMillis && y.createdAt.toMillis()) || 0) - ((x.createdAt && x.createdAt.toMillis && x.createdAt.toMillis()) || 0));
         render();
+        if (!partner) autoStamp();
       }, (err) => {
         console.warn(err);
         $("ordersList").innerHTML = `<div class="empty">مقدرناش نقرأ الطلبات. لو لسه مخلصتش خطوة القواعد (رقم 6 في الدليل) خلّصها.</div>`;
       });
+  }
+
+  // الأدمن بس: أي طلب ملاذ اتأكد (من موظف ملاذ مثلاً) ولسه متثبّتش عليه التكلفة والنسبة، نثبّتهم دلوقتي
+  let stamping = false;
+  async function autoStamp() {
+    if (stamping || !window.KOLLO_PARTNER) return;
+    stamping = true;
+    try {
+      const todo = orders.filter((o) => o.status !== "new" && o.status !== "canceled" && (o.store === "malaz" || o.store === "mixed"));
+      if (todo.length) await KOLLO_PARTNER.load();
+      for (const o of todo) {
+        const st = await KOLLO_PARTNER.stampFor(o, true);
+        if (st) await db.collection("orders").doc(o.id).update({ commissionStamp: st });
+      }
+    } catch (e) { console.warn(e); }
+    stamping = false;
   }
 
   /* ---------- الرسم ---------- */
@@ -128,43 +162,112 @@
       b.addEventListener("click", () => { filter = b.dataset.f; render(); })
     );
 
-    const shown = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+    // فلتر المتجر (لو فيه متاجر شريكة في products.js)
+    const STORE_LIST = typeof STORES !== "undefined" ? STORES : [];
+    const storeOf = (o) => (STORE_LIST.some((s) => s.id === o.store) || o.store === "mixed" ? o.store : "kollo");
+    const sBox = $("storeFilters");
+    if (sBox) {
+      sBox.hidden = !STORE_LIST.length || !!partner;
+      const opts = [["all", "كل المتاجر"], ["kollo", "كله بحسابو"]].concat(STORE_LIST.map((s) => [s.id, s.name]), [["mixed", "طلبات مشتركة"]]);
+      sBox.innerHTML = opts.map(([k, n]) => `<button data-s="${k}" class="${storeFilter === k ? "on" : ""}">${n} (${k === "all" ? orders.length : orders.filter((o) => storeOf(o) === k).length})</button>`).join("");
+      sBox.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { storeFilter = b.dataset.s; render(); }));
+    }
+    const shown = orders.filter((o) => (filter === "all" || o.status === filter) && (storeFilter === "all" || storeOf(o) === storeFilter));
     if (!shown.length) {
       $("ordersList").innerHTML = `<div class="empty">مفيش طلبات هنا. أول ما حد يطلب من الموقع وهو مسجل دخول، طلبه هيظهر لوحده.</div>`;
       return;
     }
 
-    $("ordersList").innerHTML = shown.map((o) => {
+    // كل بيانات العميل بتترسم كنص (textContent) مش HTML — حماية من أي كود متخبّي في الطلب
+    const PHONE_OK = /^01[0-9]{9}$/;   // رقم مصري صحيح بس هو اللي يتعمله لينك
+    const el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+    const txt = (t) => document.createTextNode(t);
+
+    $("ordersList").textContent = "";
+    shown.forEach((o) => {
       const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "...";
-      const items = (o.items || []).map((i) =>
-        `<div>• ${i.name}${i.size ? ` (المقاس: ${i.size})` : ""} × ${i.qty} = ${money(i.price * i.qty)}${i.vendor ? ` — المورّد: ${i.vendor}` : ""}</div>`
-      ).join("");
-      const opts = STATUS_ORDER.map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${STATUS_AR[s]}</option>`).join("");
-      return `<div class="order">
-        <div class="order-head">
-          <span class="st st-${o.status}">${STATUS_AR[o.status] || o.status}</span>
-          <span class="name">${o.name || ""}</span>
-          <span class="when">${when}</span>
-          <span class="total">${money(o.total)}</span>
-        </div>
-        <div class="order-items">${items}</div>
-        <div class="order-meta">
-          تليفون: <a href="tel:${o.phone}">${o.phone}</a> · المنطقة: ${o.area}${o.slotText ? ` · الميعاد: ${o.slotText}` : ""}<br>
-          العنوان: ${o.address}${o.notes ? `<br>ملاحظات: ${o.notes}` : ""}<br>
-          الدفع: ${o.payLabel || ""} · المنتجات: ${money(o.subtotal)}${o.discount ? ` · خصم (${o.coupon}): ${money(o.discount)}` : ""} · التوصيل: ${o.deliveryFree ? "مجاني" : money(o.delivery)}
-        </div>
-        <div class="order-foot">
-          <select data-id="${o.id}">${opts}</select>
-          <a class="btn" href="https://wa.me/2${o.phone}" target="_blank" rel="noopener">كلّم العميل واتساب</a>
-        </div>
-      </div>`;
-    }).join("");
+      const card = el("div", "order");
+
+      const head = el("div", "order-head");
+      const stKnown = STATUS_ORDER.includes(o.status);
+      head.appendChild(el("span", "st st-" + (stKnown ? o.status : "new"), STATUS_AR[o.status] || o.status || ""));
+      const so = storeOf(o);
+      if (so !== "kollo") {
+        const sn = so === "mixed" ? "مشترك (كلو + شريك)" : ((STORE_LIST.find((s) => s.id === so) || {}).name || so);
+        head.appendChild(el("span", "store-badge sb-" + so, sn));
+      }
+      head.appendChild(el("span", "name", o.name || ""));
+      head.appendChild(el("span", "when", when));
+      head.appendChild(el("span", "total", money(o.total)));
+      card.appendChild(head);
+
+      const itemsBox = el("div", "order-items");
+      (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+        itemsBox.appendChild(el("div", "",
+          `• ${i.name}${i.size ? ` (المقاس: ${i.size})` : ""} × ${i.qty} = ${money(i.price * i.qty)}${i.vendor ? ` — المورّد: ${i.vendor}` : ""}`));
+      });
+      card.appendChild(itemsBox);
+
+      const meta = el("div", "order-meta");
+      const phone = String(o.phone || "");
+      meta.appendChild(txt("تليفون: "));
+      if (PHONE_OK.test(phone)) {
+        const tel = el("a", "", phone);
+        tel.href = "tel:" + phone;
+        meta.appendChild(tel);
+      } else {
+        meta.appendChild(txt(phone));
+      }
+      meta.appendChild(txt(` · المنطقة: ${o.area}${o.slotText ? ` · الميعاد: ${o.slotText}` : ""}`));
+      meta.appendChild(document.createElement("br"));
+      meta.appendChild(txt(`العنوان: ${o.address}`));
+      if (o.notes) {
+        meta.appendChild(document.createElement("br"));
+        meta.appendChild(txt(`ملاحظات: ${o.notes}`));
+      }
+      meta.appendChild(document.createElement("br"));
+      meta.appendChild(txt(`الدفع: ${o.payLabel || ""} · المنتجات: ${money(o.subtotal)}${o.discount ? ` · خصم (${o.coupon}): ${money(o.discount)}` : ""} · التوصيل: ${o.deliveryFree ? "مجاني" : money(o.delivery)}`));
+      card.appendChild(meta);
+
+      const foot = el("div", "order-foot");
+      const sel = document.createElement("select");
+      sel.dataset.id = o.id;
+      STATUS_ORDER.forEach((s) => {
+        const opt = el("option", "", STATUS_AR[s]);
+        opt.value = s;
+        if (o.status === s) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      foot.appendChild(sel);
+      if (PHONE_OK.test(phone)) {
+        const wa = el("a", "btn", "كلّم العميل واتساب");
+        wa.href = "https://wa.me/2" + phone;
+        wa.target = "_blank";
+        wa.rel = "noopener";
+        foot.appendChild(wa);
+      }
+      card.appendChild(foot);
+
+      $("ordersList").appendChild(card);
+    });
 
     $("ordersList").querySelectorAll("select").forEach((sel) =>
       sel.addEventListener("change", async () => {
         sel.disabled = true;
         try {
-          await db.collection("orders").doc(sel.dataset.id).update({ status: sel.value });
+          const patch = { status: sel.value };
+          // عمولة المتاجر الشريكة: نثبّت سعر التكلفة والنسبة على الطلب أول ما تأكده، عشان تغيير النسبة بعد كده ميغيّرش الطلبات القديمة
+          const ord = orders.find((x) => x.id === sel.dataset.id);
+          if (ord && window.KOLLO_PARTNER && sel.value !== "canceled") {
+            const st = await KOLLO_PARTNER.stampFor(ord);
+            if (st) patch.commissionStamp = st;
+          }
+          await db.collection("orders").doc(sel.dataset.id).update(patch);
         } catch (err) {
           console.warn(err);
           alert("مقدرناش نحفظ الحالة، جرب تاني");

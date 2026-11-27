@@ -45,8 +45,22 @@
   function decideView() {
     if (savedProfile && !editingSaved) {
       const p = savedProfile;
-      $("savedBody").innerHTML =
-        `<b>${p.name}</b><br>${p.phone}<br>${p.area}${p.slotText ? " — " + p.slotText : ""}<br>${p.address}${p.notes ? `<br>ملاحظات: ${p.notes}` : ""}`;
+      // بيانات العميل بتترسم كنص (textContent) مش HTML — حماية من أي كود متخبّي فيها
+      const body = $("savedBody");
+      body.textContent = "";
+      const nb = document.createElement("b");
+      nb.textContent = p.name;
+      body.appendChild(nb);
+      body.appendChild(document.createElement("br"));
+      body.appendChild(document.createTextNode(p.phone));
+      body.appendChild(document.createElement("br"));
+      body.appendChild(document.createTextNode(`${p.area}${p.slotText ? " — " + p.slotText : ""}`));
+      body.appendChild(document.createElement("br"));
+      body.appendChild(document.createTextNode(p.address));
+      if (p.notes) {
+        body.appendChild(document.createElement("br"));
+        body.appendChild(document.createTextNode(`ملاحظات: ${p.notes}`));
+      }
       fillForm(p);
       setView("saved");
     } else {
@@ -116,10 +130,63 @@
   }
 
   /* ---------- نافذة نجاح الطلب ---------- */
-  function showSuccess(orderId) {
+  function showSuccess(orderId, payMethod, total) {
     $("orderNo").textContent = "#" + String(orderId || "").slice(-6).toUpperCase();
+    // خطوة الدفع الإلكتروني: محفظة أو InstaPay بس، الكاش زي ما هو
+    const sp = $("successPay");
+    const isWallet = payMethod === "wallet";
+    const isInsta = payMethod === "instapay";
+    sp.hidden = !(isWallet || isInsta);
+    if (!sp.hidden) {
+      $("spAmount").textContent = money(total);
+      $("spWallet").hidden = !isWallet;
+      $("spInsta").hidden = !isInsta;
+      if (isWallet) {
+        const numRaw = String(STORE.wallet.number || "");
+        $("spWalletNo").textContent = numRaw;
+        // كود تحويل فودافون كاش: *9*7*الرقم*المبلغ# — بيفتح شاشة الاتصال جاهز
+        const num = numRaw.replace(/\D/g, "");
+        if (/^01[0-9]{9}$/.test(num)) {
+          $("spUssd").hidden = false;
+          $("spUssd").href = `tel:*9*7*${num}*${Math.round(Number(total) || 0)}%23`;
+        } else {
+          $("spUssd").hidden = true;   // الرقم لسه مش متظبط في products.js
+        }
+      }
+      if (isInsta) {
+        $("spIpa").textContent = STORE.instapay.handle || "";
+        // لينك ipn.eg من تطبيق InstaPay (اختياري): لو متضاف في products.js يظهر الزرار
+        const link = String(STORE.instapay.link || "");
+        if (/^https:\/\//.test(link)) {
+          $("spIpaOpen").hidden = false;
+          $("spIpaOpen").href = link;
+        } else {
+          $("spIpaOpen").hidden = true;
+        }
+      }
+    }
     $("successModal").hidden = false;
     document.body.classList.add("no-scroll");
+  }
+
+  /* ---------- زراير النسخ في خطوة الدفع ---------- */
+  function wireCopy(btnId, getText) {
+    $(btnId).addEventListener("click", async () => {
+      const text = getText();
+      const b = $(btnId);
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e2) {}
+        ta.remove();
+      }
+      b.textContent = "اتنسخ ✓";
+      setTimeout(() => { b.textContent = btnId === "spWalletCopy" ? "نسخ الرقم" : "نسخ العنوان"; }, 2000);
+    });
   }
 
   /* ---------- إرسال الطلب: التسجيل المباشر في النظام ---------- */
@@ -134,6 +201,7 @@
     }
 
     const t = getTotals();   // نحسبها قبل ما نفضّي السلة
+    const payMethod = selectedPay();   // ناخدها قبل ما الفورم تتصفّر
     const submitBtns = [$("wizSubmit")];
     submitBtns.forEach((b) => { b.disabled = true; b.textContent = "جاري تسجيل الطلب..."; });
 
@@ -153,7 +221,9 @@
     submitBtns.forEach((b) => { b.disabled = false; b.textContent = "تأكيد الطلب"; });
 
     if (!orderId) {
-      $("formError").textContent = "حصلت مشكلة في تسجيل الطلب. اتأكد من النت وجرب تاني.";
+      $("formError").textContent = KOLLO.lastError === "stock"
+        ? "الكمية المطلوبة من منتج في السلة مبقتش متاحة (خلصت أو قربت تخلص). شيل المنتج أو قلّل الكمية وجرب تاني."
+        : "حصلت مشكلة في تسجيل الطلب. اتأكد من النت وجرب تاني.";
       $("formError").hidden = false;
       return;   // السلة لسه زي ما هي، العميل ميخسرش حاجة
     }
@@ -176,7 +246,7 @@
     renderSlots();
     renderPayInfo();
     closeDrawer();
-    showSuccess(orderId);
+    showSuccess(orderId, payMethod, t.total);
   };
 
   /* ---------- ربط الأحداث ---------- */
@@ -184,6 +254,8 @@
     $("wizNext").addEventListener("click", wizNext);
     $("wizBack").addEventListener("click", () => showStep(cur - 1));
     $("editSaved").addEventListener("click", () => { editingSaved = true; decideView(); });
+    wireCopy("spWalletCopy", () => String(STORE.wallet.number || ""));
+    wireCopy("spIpaCopy", () => String(STORE.instapay.handle || ""));
     $("successOk").addEventListener("click", () => {
       $("successModal").hidden = true;
       document.body.classList.remove("no-scroll");

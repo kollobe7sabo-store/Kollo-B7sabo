@@ -117,8 +117,20 @@
   // بينادى من script.js بعد ما الطلب يتبعت على واتساب
   KOLLO.saveOrder = async function (order) {
     if (!KOLLO.user) return false;              // لسه مفيش جلسة حتى مجهولة
+    KOLLO.lastError = "";
     try {
-      const ref = await db.collection("orders").add({
+      // الكمية المطلوبة من كل منتج (لو ليه مخزون محدد): نتأكد إنها متاحة
+      const need = {};
+      (order.items || []).forEach((i) => { need[String(i.id)] = (need[String(i.id)] || 0) + (Number(i.qty) || 0); });
+      const tracked = Object.keys(need).filter((pid) => KOLLO.stock && typeof KOLLO.stock[pid] === "number");
+      if (tracked.some((pid) => KOLLO.stock[pid] < need[pid])) {
+        KOLLO.lastError = "stock";
+        return false;
+      }
+      // الطلب + تنقيص المخزون بيتسجلوا مع بعض: يا الاتنين يا ولا واحد
+      const ref = db.collection("orders").doc();
+      const batch = db.batch();
+      batch.set(ref, {
         ...order,
         uid: KOLLO.user.uid,
         email: KOLLO.user.email || "",
@@ -126,9 +138,18 @@
         status: "new",
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
+      tracked.forEach((pid) => {
+        batch.update(db.collection("stock").doc(pid), {
+          count: firebase.firestore.FieldValue.increment(-need[pid]),
+          lastOrderId: ref.id
+        });
+      });
+      await batch.commit();
       return ref.id;
     } catch (err) {
       console.warn("Kollo: حفظ الطلب فشل", err);
+      // لو فيه منتجات متتبّعة، الغالب إن حد تاني خلّص آخر قطعة قبلك
+      if (err && err.code === "permission-denied" && KOLLO.stock && Object.keys(KOLLO.stock).length) KOLLO.lastError = "stock";
       return false;
     }
   };
@@ -182,19 +203,35 @@
         const tb = b.data().createdAt ? b.data().createdAt.toMillis() : 0;
         return tb - ta;
       }).slice(0, 20);
-      box.innerHTML = docs.map((d) => {
+      // بيانات الطلب بتترسم كنص (textContent) مش HTML — حماية من أي كود متخبّي فيها
+      const STATUS_KNOWN = Object.keys(STATUS_AR);
+      box.textContent = "";
+      docs.forEach((d) => {
         const o = d.data();
         const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
-        const items = (o.items || []).map((i) => `${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("، ");
-        return `<div class="order-card">
-          <div class="order-head">
-            <b>${moneyTxt(o.total)}</b>
-            <span class="order-status st-${o.status}">${STATUS_AR[o.status] || o.status}</span>
-          </div>
-          <div class="order-items">${items}</div>
-          <div class="order-when">${when}</div>
-        </div>`;
-      }).join("");
+        const items = (Array.isArray(o.items) ? o.items : []).map((i) => `${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("، ");
+        const card = document.createElement("div");
+        card.className = "order-card";
+        const head = document.createElement("div");
+        head.className = "order-head";
+        const total = document.createElement("b");
+        total.textContent = moneyTxt(o.total);
+        const st = document.createElement("span");
+        st.className = "order-status st-" + (STATUS_KNOWN.includes(o.status) ? o.status : "new");
+        st.textContent = STATUS_AR[o.status] || o.status || "";
+        head.appendChild(total);
+        head.appendChild(st);
+        const itemsEl = document.createElement("div");
+        itemsEl.className = "order-items";
+        itemsEl.textContent = items;
+        const whenEl = document.createElement("div");
+        whenEl.className = "order-when";
+        whenEl.textContent = when;
+        card.appendChild(head);
+        card.appendChild(itemsEl);
+        card.appendChild(whenEl);
+        box.appendChild(card);
+      });
     } catch (err) {
       console.warn(err);
       box.innerHTML = `<p class="acc-empty">مقدرناش نحمّل الطلبات دلوقتي.</p>`;

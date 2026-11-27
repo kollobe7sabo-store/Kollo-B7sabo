@@ -1,0 +1,182 @@
+// ============================================================
+//  قواعد الأمان لقاعدة البيانات — انسخها كلها والصقها في:
+//  لوحة Firebase ← Firestore Database ← تبويب Rules ← Publish
+//  بس قبلها بدّل PASTE_ADMIN_UID_HERE برقم حسابك (زي firebase-config.js)
+//
+//  القواعد دي كمان بتتأكد إن كل طلب جاي بحقول سليمة: نوع وطول
+//  وشكل الرقم — أي طلب ناقص أو فيه حاجة مش مظبوطة بيترفض.
+// ============================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid in ["PASTE_ADMIN_UID_HERE"];
+    }
+
+    // موظف ملاذ (حساب منفصل): يشوف ويعدّل حالة طلبات ملاذ بس. حط الـ UID بتاعه مكان PASTE_MALAZ_STAFF_UID_HERE
+    // (لازم نفس الـ UID في staffUids جوه STORES في products.js). لسحب الصلاحية: امسح الـ UID من هنا وانشر القواعد.
+    function isMalazStaff() {
+      return request.auth != null
+        && request.auth.uid in ["PASTE_MALAZ_STAFF_UID_HERE"];
+    }
+
+    // نص بطول أقصى محدد
+    function isStr(v, mx) {
+      return v is string && v.size() <= mx;
+    }
+
+    // رقم مبلغ في حدود معقولة
+    function isMoney(v) {
+      return v is number && v >= 0 && v <= 1000000;
+    }
+
+    // موبايل مصري صحيح
+    function isPhone(v) {
+      return v is string && v.matches("^01[0-9]{9}$");
+    }
+
+    match /orders/{orderId} {
+      // أي عميل مسجل دخول (حتى زائر) ينشئ طلب باسمه بس، حالته "جديد"،
+      // وبحقول مظبوطة: نوع وطول وحد أقصى لكل حقل
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == "new"
+        && request.resource.data.keys().hasOnly([
+          "name", "phone", "area", "address", "notes", "items",
+          "subtotal", "discount", "coupon", "delivery", "deliveryFree",
+          "total", "slotText", "payLabel",
+          "uid", "email", "guest", "status", "createdAt", "store"
+        ])
+        && isStr(request.resource.data.name, 60)
+        && request.resource.data.name.size() >= 2
+        && isPhone(request.resource.data.phone)
+        && isStr(request.resource.data.area, 60)
+        && isStr(request.resource.data.address, 240)
+        && isStr(request.resource.data.notes, 500)
+        && isStr(request.resource.data.slotText, 100)
+        && isStr(request.resource.data.payLabel, 40)
+        && isStr(request.resource.data.coupon, 40)
+        && isStr(request.resource.data.email, 120)
+        && (!("store" in request.resource.data) || request.resource.data.store in ["kollo", "malaz", "mixed"])
+        && request.resource.data.guest is bool
+        && request.resource.data.deliveryFree is bool
+        && isMoney(request.resource.data.subtotal)
+        && isMoney(request.resource.data.discount)
+        && isMoney(request.resource.data.delivery)
+        && isMoney(request.resource.data.total)
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 50
+        && request.resource.data.createdAt == request.time;
+      // العميل يشوف طلباته هو بس، والأدمن يشوف الكل
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin()
+            || (isMalazStaff() && resource.data.get("store", "") == "malaz"));
+      // تغيير الحالة أو المسح: الأدمن بس. موظف ملاذ يغيّر حالة طلبات ملاذ بس (وحقل الحالة وحده)
+      allow update: if isAdmin()
+        || (isMalazStaff()
+            && resource.data.get("store", "") == "malaz"
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
+            && request.resource.data.status in ["new", "confirmed", "shipping", "delivered", "canceled"]);
+      allow delete: if isAdmin();
+    }
+
+    // حساب حقيقي (إيميل أو جوجل)، مش زائر مجهول
+    function isRealUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != "anonymous";
+    }
+
+    // ---------- المخزون ----------
+    // أي حد يقرأ العدد (عشان الموقع يعرض "غير متوفر"). الأدمن يكتب أي عدد.
+    // العميل مسموحله بس ينقّص العدد (1 لـ 100) ومع طلب بيتسجل في نفس اللحظة
+    // باسمه، ومش هينزل تحت الصفر.
+    match /stock/{pid} {
+      allow read: if true;
+      allow write: if isAdmin();
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(["count", "lastOrderId", "updatedAt"])
+        && resource.data.count is number
+        && request.resource.data.count is number
+        && request.resource.data.count >= 0
+        && resource.data.count - request.resource.data.count >= 1
+        && resource.data.count - request.resource.data.count <= 100
+        && request.resource.data.lastOrderId is string
+        && !exists(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId))
+        && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId))
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.uid == request.auth.uid;
+    }
+
+    // ---------- تقييمات النجوم ----------
+    // تقييم واحد لكل عميل لكل منتج (رقم الوثيقة = رقم المنتج + _ + رقم العميل)،
+    // من حساب حقيقي بس، من 1 لـ 5.
+    match /ratings/{rid} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isRealUser()
+        && request.resource.data.keys().hasOnly(["pid", "uid", "stars", "updatedAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.pid is string
+        && rid == request.resource.data.pid + "_" + request.auth.uid
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isRealUser()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["pid", "uid", "stars", "updatedAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.pid == resource.data.pid
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // المتوسط المجمّع لكل منتج (المجموع وعدد التقييمات). الكل يقرأ.
+    // التعديل مسموح بس مع تقييم حقيقي بيتسجل في نفس اللحظة، وفي حدود معقولة.
+    match /ratingAgg/{pid} {
+      allow read: if true;
+      allow write: if isAdmin();
+      allow create: if isRealUser()
+        && request.resource.data.keys().hasOnly(["sum", "count"])
+        && request.resource.data.count == 1
+        && request.resource.data.sum is number
+        && request.resource.data.sum >= 1 && request.resource.data.sum <= 5
+        && existsAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid));
+      allow update: if isRealUser()
+        && request.resource.data.keys().hasOnly(["sum", "count"])
+        && request.resource.data.count is int
+        && request.resource.data.sum is number
+        && request.resource.data.count - resource.data.count >= 0
+        && request.resource.data.count - resource.data.count <= 1
+        && request.resource.data.sum - resource.data.sum >= -4
+        && request.resource.data.sum - resource.data.sum <= 5
+        && request.resource.data.sum >= request.resource.data.count
+        && request.resource.data.sum <= request.resource.data.count * 5
+        && existsAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid));
+    }
+
+    // بيانات التوصيل المحفوظة: كل عميل يقرأ ويكتب بياناته هو بس، وبنفس حدود الحقول
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          "name", "phone", "area", "address", "notes", "slotText", "updatedAt"
+        ])
+        && isStr(request.resource.data.name, 60)
+        && isPhone(request.resource.data.phone)
+        && isStr(request.resource.data.area, 60)
+        && isStr(request.resource.data.address, 240)
+        && isStr(request.resource.data.notes, 500)
+        && isStr(request.resource.data.slotText, 100);
+    }
+
+    // سعر تكلفة منتجات المتاجر الشريكة ونسبة عمولتك: الأدمن بس (العملاء مايشوفوهاش)
+    match /partnerPricing/{pid} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

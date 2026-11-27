@@ -82,14 +82,42 @@
   </svg>
 
 
-  <!-- صفحة "قريباً": بتظهر بس لما STORE.comingSoon = true في products.js -->
+  <!-- صفحة "قريباً": بتظهر بس لما STORE.comingSoon = true في products.js (فيها تسجيل حساب وكود خصم الافتتاح) -->
   <main class="soon">
     <h1 class="sr-only">كله بحسابو - قريباً</h1>
-    <img class="soon-corner" src="images/soon-corner.jpg" alt="" width="600" height="559">
-    <img class="soon-text" src="images/soon-text.png" alt="قريباً - Coming Soon" width="1000" height="746">
+    <div class="soon-card">
+      <img class="soon-logo" src="images/logo-light.png" alt="كله بحسابو" width="150" height="51">
+      <p class="soon-kicker">الافتتاح قريباً · أسيوط</p>
+      <h2 class="soon-title">قريباً… <span>كله بحسابو</span></h2>
+      <p class="soon-text">وقتك غالي، سيب علينا مشاويرك. بنجهز الستور للافتتاح.</p>
+      <div class="soon-count" id="soonCount" hidden></div>
+
+      <div id="soonForm">
+        <p class="soon-offer" id="soonOffer"></p>
+        <form id="soonSignup" class="soon-form" novalidate>
+          <input type="text" id="soonName" placeholder="اسمك" autocomplete="name" required>
+          <input type="email" id="soonEmail" placeholder="الإيميل" autocomplete="email" required>
+          <input type="password" id="soonPass" placeholder="باسورد (6 حروف على الأقل)" autocomplete="new-password" required>
+          <p class="soon-err" id="soonErr" hidden></p>
+          <button type="submit" class="soon-btn" id="soonBtn">سجّل واستلم كود الخصم</button>
+          <button type="button" class="soon-google" id="soonGoogle">أو سجّل بحساب جوجل</button>
+          <button type="button" class="soon-link" id="soonMode">عندي حساب بالفعل</button>
+        </form>
+      </div>
+
+      <div id="soonDone" hidden>
+        <p class="soon-hi" id="soonHi"></p>
+        <p class="soon-offer">ده كود الخصم بتاعك لأول طلب بعد الافتتاح:</p>
+        <button type="button" class="soon-code" id="soonCode" aria-label="انسخ الكود"></button>
+        <p class="soon-valid" id="soonValid"></p>
+        <p class="soon-small">اضغط على الكود عشان تنسخه. هنفتح الستور قريب جداً ونبلغك.</p>
+        <button type="button" class="soon-link" id="soonOut">مش أنا، خروج</button>
+      </div>
+    </div>
   </main>
 
   <script src="products.js"></script>
+  <script src="settings.js"></script>
   <script>if (typeof STORE !== "undefined" && STORE.comingSoon) document.documentElement.classList.add("coming-soon");</script>
 
   <header class="header" id="siteHeader">
@@ -136,7 +164,7 @@
         <div class="hero-foot container" aria-hidden="true">
           <span>يومياً 10 صباحاً — 10 مساءً</span>
           <span>أسيوط، مصر</span>
-          <span>الطلب عن طريق واتساب</span>
+          <span>اطلب من الموقع في دقيقة</span>
         </div>
       </section>
 
@@ -148,6 +176,8 @@
 
       <section class="container home-content" id="homeContent">
         <div class="banners" id="banners" aria-label="أفضل العروض"></div>
+        <h2 class="sec-title">تسوق بالبراند</h2>
+        <div class="brand-row" id="brandRow"></div>
         <ul class="perks">
           <li><svg class="ico"><use href="#i-truck"/></svg> توصيل للبيت في <span id="cityName">أسيوط</span></li>
           <li><svg class="ico"><use href="#i-bolt"/></svg> <span>كل يوم تطلب فيه التوصيل بيرخص لحد ما يبقى مجاني</span> <button type="button" class="link-btn" data-info="streak">اعرف أكتر</button></li>
@@ -163,8 +193,6 @@
           <div class="hscroll" id="bestRow"></div>
         </section>
 
-        <h2 class="sec-title">تسوق بالبراند</h2>
-        <div class="brand-row" id="brandRow"></div>
       </section>
     </div>
 
@@ -429,6 +457,22 @@
       <h2>طلبك اتسجل!</h2>
       <p class="success-no">رقم الطلب: <b id="orderNo" dir="ltr"></b></p>
       <p class="success-note">هنتواصل معاك على رقمك لتأكيد الطلب وترتيب التوصيل.</p>
+      <!-- خطوة الدفع الإلكتروني: بتظهر بس لو العميل اختار محفظة أو InstaPay -->
+      <div class="success-pay" id="successPay" hidden>
+        <p class="sp-amount">المطلوب تحويله: <b id="spAmount"></b></p>
+        <div id="spWallet" hidden>
+          <p class="sp-line">على رقم المحفظة: <b id="spWalletNo" dir="ltr"></b>
+            <button type="button" class="copy-btn" id="spWalletCopy">نسخ الرقم</button></p>
+          <a class="btn-whats sp-open" id="spUssd" href="#" hidden>افتح تحويل فودافون كاش</a>
+          <p class="sp-note">الزرار بيفتح شاشة الاتصال بكود التحويل جاهز بالمبلغ — بيشتغل لو خطك فودافون. لو محفظة تانية، انسخ الرقم وحوّل عادي.</p>
+        </div>
+        <div id="spInsta" hidden>
+          <p class="sp-line">على عنوان InstaPay: <b id="spIpa" dir="ltr"></b>
+            <button type="button" class="copy-btn" id="spIpaCopy">نسخ العنوان</button></p>
+          <a class="btn-whats sp-open" id="spIpaOpen" href="#" target="_blank" rel="noopener" hidden>افتح InstaPay والدفع جاهز</a>
+          <p class="sp-note">ابعت المبلغ وهنتواصل معاك للتأكيد.</p>
+        </div>
+      </div>
       <button type="button" class="btn-whats" id="successOk">تمام</button>
     </div>
   </div>
@@ -436,5 +480,11 @@
   <script src="firebase-app.js"></script>
   <script src="script.js"></script>
   <script src="checkout.js"></script>
+  <script src="extras.js"></script>
+  <script src="keyspecs.js"></script>
+  <script src="stores.js"></script>
+  <script src="offer.js"></script>
+  <script src="nav.js"></script>
+  <script src="soon.js"></script>
 </body>
 </html>

@@ -866,7 +866,7 @@ function renderPayInfo() {
   const info = pay === "wallet" ? STORE.wallet : STORE.instapay;
   const value = pay === "wallet" ? info.number : info.handle;
   box.hidden = false;
-  box.innerHTML = `حوّل الإجمالي على: <b>${value}</b><br>وابعت صورة التحويل على واتساب بعد إرسال الطلب.`;
+  box.innerHTML = `حوّل الإجمالي على: <b>${value}</b><br>وهنتواصل معاك لتأكيد التحويل قبل التوصيل.`;
 }
 
 const PAY_LABELS = {
