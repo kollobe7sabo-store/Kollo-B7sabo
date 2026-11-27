@@ -21,4 +21,4 @@ const firebaseConfig = {
 // 2) رقم حساب الأدمن (UID): بعد ما تعمل حسابك على الموقع، افتح نافذة
 //    "حسابي" وهتلاقي رقم حسابك مكتوب — انسخه وحطه هنا مكان النص.
 //    تقدر تضيف أكتر من أدمن: ["الأول", "التاني"]
-const ADMIN_UIDS = ["x9KpUyQ3frNThkPpAA2O4ArT8ri1"];
+const ADMIN_UIDS = ["FgeWqteB4jaKF4G3Qu5733cSHjg2", "GYIkZTXzIgfwK9YyIJTXqXdAAFQ2"];
