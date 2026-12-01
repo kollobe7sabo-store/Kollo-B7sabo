@@ -4,7 +4,7 @@
 // ============================================================
 
 const STORE = {
-  comingSoon: false,               // true = الموقع كله بيعرض صفحة "قريباً" بس. يوم الافتتاح اكتب false
+  comingSoon: true,               // true = الموقع كله بيعرض صفحة "قريباً" بس. يوم الافتتاح اكتب false
   name: "كله بحسابو",               // اسم الستور (Kollo)
   whatsapp: "201151160642",        // الرقم بالصيغة الدولية من غير + ولا صفر
   city: "أسيوط",
@@ -14,7 +14,7 @@ const STORE = {
 
   // بيانات الدفع الإلكتروني (حط أرقامك الحقيقية هنا)
   wallet: { label: "المحفظة الإلكترونية", number: "01151160642" },
-  instapay: { label: "InstaPay", handle: "mhammedhaassanien@instapay", link: "https://ipn.eg/S/mhammedhaassanien/instapay/1wn2fD" },
+  instapay: { label: "InstaPay", handle: "mhammedhaassanien@instapay" , link: "https://ipn.eg/S/mhammedhaassanien/instapay/1wn2fD" },
 
   // مناطق التوصيل (عدّلها زي ما تحب)
   areas: [

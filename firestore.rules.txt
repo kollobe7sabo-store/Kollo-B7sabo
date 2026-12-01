@@ -12,7 +12,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid in ["PASTE_ADMIN_UID_HERE"];
+        && request.auth.uid in ["FgeWqteB4jaKF4G3Qu5733cSHjg2" , ""];
     }
 
     // موظف ملاذ (حساب منفصل): يشوف ويعدّل حالة طلبات ملاذ بس. حط الـ UID بتاعه مكان PASTE_MALAZ_STAFF_UID_HERE
@@ -44,7 +44,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == "new"
         && request.resource.data.keys().hasOnly([
-          "name", "phone", "area", "address", "notes", "items",
+          "name", "phone", "whatsapp", "area", "address", "notes", "items",
           "subtotal", "discount", "coupon", "delivery", "deliveryFree",
           "total", "slotText", "payLabel",
           "uid", "email", "guest", "status", "createdAt", "store"
@@ -52,6 +52,7 @@ service cloud.firestore {
         && isStr(request.resource.data.name, 60)
         && request.resource.data.name.size() >= 2
         && isPhone(request.resource.data.phone)
+        && isPhone(request.resource.data.whatsapp)
         && isStr(request.resource.data.area, 60)
         && isStr(request.resource.data.address, 240)
         && isStr(request.resource.data.notes, 500)
@@ -164,10 +165,11 @@ service cloud.firestore {
       allow write: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
-          "name", "phone", "area", "address", "notes", "slotText", "updatedAt"
+          "name", "phone", "whatsapp", "area", "address", "notes", "slotText", "updatedAt"
         ])
         && isStr(request.resource.data.name, 60)
         && isPhone(request.resource.data.phone)
+        && isPhone(request.resource.data.whatsapp)
         && isStr(request.resource.data.area, 60)
         && isStr(request.resource.data.address, 240)
         && isStr(request.resource.data.notes, 500)

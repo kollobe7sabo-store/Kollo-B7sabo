@@ -215,6 +215,7 @@
 
       const meta = el("div", "order-meta");
       const phone = String(o.phone || "");
+      const whatsapp = String(o.whatsapp || "");
       meta.appendChild(txt("تليفون: "));
       if (PHONE_OK.test(phone)) {
         const tel = el("a", "", phone);
@@ -223,6 +224,7 @@
       } else {
         meta.appendChild(txt(phone));
       }
+      meta.appendChild(txt(` · واتساب: ${whatsapp || "غير مسجل"}`));
       meta.appendChild(txt(` · المنطقة: ${o.area}${o.slotText ? ` · الميعاد: ${o.slotText}` : ""}`));
       meta.appendChild(document.createElement("br"));
       meta.appendChild(txt(`العنوان: ${o.address}`));
@@ -244,9 +246,10 @@
         sel.appendChild(opt);
       });
       foot.appendChild(sel);
-      if (PHONE_OK.test(phone)) {
+      const contactWhatsapp = PHONE_OK.test(whatsapp) ? whatsapp : phone;
+      if (PHONE_OK.test(contactWhatsapp)) {
         const wa = el("a", "btn", "كلّم العميل واتساب");
-        wa.href = "https://wa.me/2" + phone;
+        wa.href = "https://wa.me/2" + contactWhatsapp;
         wa.target = "_blank";
         wa.rel = "noopener";
         foot.appendChild(wa);

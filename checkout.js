@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const STEP_NAMES = ["الاسم", "رقم التليفون", "المنطقة", "العنوان", "طريقة الدفع"];
+  const STEP_NAMES = ["الاسم", "بيانات التواصل", "المنطقة", "العنوان", "طريقة الدفع"];
   const TOTAL = STEP_NAMES.length;
   let cur = 1;
   let savedProfile = null;    // بيانات محفوظة في حساب العميل (Firestore)
@@ -52,7 +52,9 @@
       nb.textContent = p.name;
       body.appendChild(nb);
       body.appendChild(document.createElement("br"));
-      body.appendChild(document.createTextNode(p.phone));
+      body.appendChild(document.createTextNode(`التليفون: ${p.phone}`));
+      body.appendChild(document.createElement("br"));
+      body.appendChild(document.createTextNode(`واتساب: ${p.whatsapp}`));
       body.appendChild(document.createElement("br"));
       body.appendChild(document.createTextNode(`${p.area}${p.slotText ? " — " + p.slotText : ""}`));
       body.appendChild(document.createElement("br"));
@@ -62,7 +64,11 @@
         body.appendChild(document.createTextNode(`ملاحظات: ${p.notes}`));
       }
       fillForm(p);
-      setView("saved");
+      if (p.whatsapp && !editingSaved) {
+        setView("saved");
+      } else {
+        setView("wizard");
+      }
     } else {
       setView("wizard");
     }
@@ -72,6 +78,7 @@
   function fillForm(p) {
     $("custName").value = p.name || "";
     $("custPhone").value = p.phone || "";
+    $("custWhatsapp").value = p.whatsapp || "";
     $("custArea").value = p.area || "";
     $("custArea").dispatchEvent(new Event("change"));   // عشان مواعيد التوصيل تظهر لو منطقته فيها
     $("custAddress").value = p.address || "";
@@ -83,7 +90,9 @@
     if (n === 1) return $("custName").value.trim().length < 2 ? "اكتب اسمك" : "";
     if (n === 2) {
       const p = $("custPhone").value.trim().replace(/[\s-]/g, "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-      return /^01[0125]\d{8}$/.test(p) ? "" : "رقم التليفون مش صحيح";
+      if (!/^01[0125]\d{8}$/.test(p)) return "رقم التليفون مش صحيح";
+      const whatsapp = $("custWhatsapp").value.trim().replace(/[\s-]/g, "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      return /^01[0125]\d{8}$/.test(whatsapp) ? "" : "رقم واتساب مش صحيح";
     }
     if (n === 3) {
       if (!$("custArea").value) return "اختار المنطقة";
@@ -130,8 +139,11 @@
   }
 
   /* ---------- نافذة نجاح الطلب ---------- */
-  function showSuccess(orderId, payMethod, total) {
+  function showSuccess(orderId, payMethod, total, profileSaveFailed) {
     $("orderNo").textContent = "#" + String(orderId || "").slice(-6).toUpperCase();
+    $("successNote").textContent = profileSaveFailed
+      ? "تم تسجيل طلبك، لكن تعذر حفظ بيانات التواصل في حسابك. عدّل بياناتك عند الطلب القادم."
+      : "هنتواصل معاك على رقم واتساب المسجل لتأكيد الطلب وترتيب التوصيل.";
     // خطوة الدفع الإلكتروني: محفظة أو InstaPay بس، الكاش زي ما هو
     const sp = $("successPay");
     const isWallet = payMethod === "wallet";
@@ -206,7 +218,7 @@
     submitBtns.forEach((b) => { b.disabled = true; b.textContent = "جاري تسجيل الطلب..."; });
 
     const orderId = await KOLLO.saveOrder({
-      name: data.name, phone: data.phone, area: data.area,
+      name: data.name, phone: data.phone, whatsapp: data.whatsapp, area: data.area,
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
         const p = PRODUCTS.find((x) => x.id === i.id);
@@ -218,9 +230,8 @@
       slotText: t.slotText || "", payLabel: PAY_LABELS[selectedPay()]
     });
 
-    submitBtns.forEach((b) => { b.disabled = false; b.textContent = "تأكيد الطلب"; });
-
     if (!orderId) {
+      submitBtns.forEach((b) => { b.disabled = false; b.textContent = "تأكيد الطلب"; });
       $("formError").textContent = KOLLO.lastError === "stock"
         ? "الكمية المطلوبة من منتج في السلة مبقتش متاحة (خلصت أو قربت تخلص). شيل المنتج أو قلّل الكمية وجرب تاني."
         : "حصلت مشكلة في تسجيل الطلب. اتأكد من النت وجرب تاني.";
@@ -231,7 +242,10 @@
     // الطلب اتسجل: نحفظ بيانات العميل ونفضّي السلة
     if (t.streak.ok) saveStreak(t.streak.day);
     saveCustLocal(data);
-    if (KOLLO.user && !KOLLO.user.isAnonymous) KOLLO.saveProfile(data);
+    const profileSaveFailed = KOLLO.user && !KOLLO.user.isAnonymous
+      ? !(await KOLLO.saveProfile(data))
+      : false;
+    submitBtns.forEach((b) => { b.disabled = false; b.textContent = "تأكيد الطلب"; });
     fataOffered = false;
     pendingData = null;
     cart = [];
@@ -246,7 +260,7 @@
     renderSlots();
     renderPayInfo();
     closeDrawer();
-    showSuccess(orderId, payMethod, t.total);
+    showSuccess(orderId, payMethod, t.total, profileSaveFailed);
   };
 
   /* ---------- ربط الأحداث ---------- */

@@ -163,15 +163,19 @@
     } catch (err) { return null; }
   };
   KOLLO.saveProfile = async function (data) {
-    if (!KOLLO.user || KOLLO.user.isAnonymous) return;
+    if (!KOLLO.user || KOLLO.user.isAnonymous) return false;
     try {
       await db.collection("users").doc(KOLLO.user.uid).set({
-        name: data.name, phone: data.phone, area: data.area,
+        name: data.name, phone: data.phone, whatsapp: data.whatsapp, area: data.area,
         address: data.address, notes: data.notes || "",
         slotText: (typeof getTotals === "function" ? getTotals().slotText : "") || "",
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
-    } catch (err) { console.warn("Kollo: حفظ بيانات العميل فشل", err); }
+      return true;
+    } catch (err) {
+      console.warn("Kollo: حفظ بيانات العميل فشل", err);
+      return false;
+    }
   };
 
   /* ---------- طلباتي (للعميل) ---------- */

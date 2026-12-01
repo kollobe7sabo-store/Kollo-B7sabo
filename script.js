@@ -878,12 +878,13 @@ const PAY_LABELS = {
 /* ---------- إرسال الطلب ---------- */
 function validate() {
   renderSlots();   // لو الميعاد المختار فات مع الوقت بيتصفّر
-  const fields = ["custName", "custPhone", "custArea", "custAddress", "custSlot"];
+  const fields = ["custName", "custPhone", "custWhatsapp", "custArea", "custAddress", "custSlot"];
   fields.forEach((id) => $(id).classList.remove("invalid"));
 
   const errors = [];
   const name = $("custName").value.trim();
   const phone = $("custPhone").value.trim().replace(/[\s-]/g, "");
+  const whatsapp = $("custWhatsapp").value.trim().replace(/[\s-]/g, "");
   const area = $("custArea").value;
   const address = $("custAddress").value.trim();
 
@@ -891,11 +892,13 @@ function validate() {
   // أرقام مصرية: 01 + 9 أرقام (بنقبل الأرقام العربي كمان)
   const normalized = phone.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
   if (!/^01[0125]\d{8}$/.test(normalized)) { errors.push("رقم التليفون مش صحيح"); $("custPhone").classList.add("invalid"); }
+  const normalizedWhatsapp = whatsapp.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  if (!/^01[0125]\d{8}$/.test(normalizedWhatsapp)) { errors.push("رقم واتساب مش صحيح"); $("custWhatsapp").classList.add("invalid"); }
   if (!area) { errors.push("اختار المنطقة"); $("custArea").classList.add("invalid"); }
   if (isSlotArea(area) && !deliverySlot) { errors.push("اختار ميعاد التوصيل"); $("custSlot").classList.add("invalid"); }
   if (address.length < 6) { errors.push("اكتب العنوان بالتفصيل"); $("custAddress").classList.add("invalid"); }
 
-  return { errors, data: { name, phone: normalized, area, address, notes: $("custNotes").value.trim() } };
+  return { errors, data: { name, phone: normalized, whatsapp: normalizedWhatsapp, area, address, notes: $("custNotes").value.trim() } };
 }
 
 function buildMessage(d) {
@@ -927,6 +930,7 @@ function buildMessage(d) {
     `*بيانات العميل:*`,
     `الاسم: ${d.name}`,
     `التليفون: ${d.phone}`,
+    `واتساب: ${d.whatsapp}`,
     `المنطقة: ${d.area}`,
     `العنوان: ${d.address}`,
     d.notes ? `ملاحظات: ${d.notes}` : null,
@@ -1011,7 +1015,7 @@ function finalizeOrder(data) {
   // التفاصيل في firebase-app.js — ولو حصلت أي مشكلة، الطلب واصل واتساب أصلاً
   if (window.KOLLO && KOLLO.enabled && KOLLO.user) {
     KOLLO.saveOrder({
-      name: data.name, phone: data.phone, area: data.area,
+      name: data.name, phone: data.phone, whatsapp: data.whatsapp, area: data.area,
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
         const p = PRODUCTS.find((x) => x.id === i.id);

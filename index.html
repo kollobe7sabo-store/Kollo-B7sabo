@@ -300,6 +300,9 @@
                 <label>رقم التليفون
                   <input type="tel" id="custPhone" required inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
                 </label>
+                <label>رقم واتساب للتواصل
+                  <input type="tel" id="custWhatsapp" required inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+                </label>
               </div>
 
               <div class="wiz-step" data-step="3" hidden>
@@ -459,7 +462,7 @@
       <div class="success-check"><svg class="ico"><use href="#i-check"/></svg></div>
       <h2>طلبك اتسجل!</h2>
       <p class="success-no">رقم الطلب: <b id="orderNo" dir="ltr"></b></p>
-      <p class="success-note">هنتواصل معاك على رقمك لتأكيد الطلب وترتيب التوصيل.</p>
+      <p class="success-note" id="successNote">هنتواصل معاك على رقم واتساب المسجل لتأكيد الطلب وترتيب التوصيل.</p>
       <!-- خطوة الدفع الإلكتروني: بتظهر بس لو العميل اختار محفظة أو InstaPay -->
       <div class="success-pay" id="successPay" hidden>
         <p class="sp-amount">المطلوب تحويله: <b id="spAmount"></b></p>
