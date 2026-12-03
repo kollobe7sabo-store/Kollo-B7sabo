@@ -1,5 +1,5 @@
 // ============================================================
-//  لوحة الطلبات — كله بحسابو
+//  لوحة الطلبات — كلو بحسابو
 //  بتعرض كل الطلبات مباشرة (أي طلب جديد يظهر لوحده) وتخلّيك
 //  تغيّر حالته. مفيش حاجة هنا محتاجة تتعدل.
 // ============================================================
@@ -16,6 +16,8 @@
   }
 
   firebase.initializeApp(firebaseConfig);
+  // App Check (اختياري): بيشتغل لما تحط APP_CHECK_SITE_KEY في firebase-config.js
+  try { if (typeof APP_CHECK_SITE_KEY === "string" && APP_CHECK_SITE_KEY && firebase.appCheck) firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); } catch (e) { console.warn("App Check", e); }
   const auth = firebase.auth();
   const db = firebase.firestore();
 
@@ -86,7 +88,7 @@
     const orig = document.title;
     let on = false;
     titleTimer = setInterval(() => {
-      document.title = (on = !on) ? "🔔 طلب جديد! | كله بحسابو" : orig;
+      document.title = (on = !on) ? "🔔 طلب جديد! | كلو بحسابو" : orig;
     }, 1000);
     const stop = () => { clearInterval(titleTimer); titleTimer = null; document.title = orig; };
     setTimeout(stop, 30000);
@@ -168,7 +170,7 @@
     const sBox = $("storeFilters");
     if (sBox) {
       sBox.hidden = !STORE_LIST.length || !!partner;
-      const opts = [["all", "كل المتاجر"], ["kollo", "كله بحسابو"]].concat(STORE_LIST.map((s) => [s.id, s.name]), [["mixed", "طلبات مشتركة"]]);
+      const opts = [["all", "كل المتاجر"], ["kollo", "كلو بحسابو"]].concat(STORE_LIST.map((s) => [s.id, s.name]), [["mixed", "طلبات مشتركة"]]);
       sBox.innerHTML = opts.map(([k, n]) => `<button data-s="${k}" class="${storeFilter === k ? "on" : ""}">${n} (${k === "all" ? orders.length : orders.filter((o) => storeOf(o) === k).length})</button>`).join("");
       sBox.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { storeFilter = b.dataset.s; render(); }));
     }

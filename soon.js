@@ -1,20 +1,20 @@
 // ============================================================
-//  صفحة "قريباً": تسجيل حساب + كود خصم الافتتاح — كله بحسابو
-//  بتشتغل بس لما STORE.comingSoon = true في products.js
+//  صفحة "قريباً": تسجيل حساب + كود خصم الافتتاح — كلو بحسابو
+//  بتشتغل بس لما STORE.comingSoon = true في settings.js
 //  العميل بيسجل (إيميل أو جوجل) فيظهرله كود الخصم وآخر يوم ليه (من COUPONS و SOON_OFFER في products.js)
 // ============================================================
 (function () {
   "use strict";
   if (typeof STORE === "undefined" || !STORE.comingSoon) return;
   const $ = (id) => document.getElementById(id);
-  const coupon = () => (typeof COUPONS !== "undefined" ? COUPONS : []).find((c) => typeof SOON_OFFER !== "undefined" && c.code === SOON_OFFER.code);
+  const coupon = () => (typeof SOON_OFFER !== "undefined" ? { code: SOON_OFFER.code, expires: SOON_OFFER.expires || "" } : null);
   const cp = coupon();
   const fmtDate = (s) => { const [y, m, d] = s.split("-").map(Number); return `${d}/${m}/${y}`; };
 
   /* ---------- النصوص من إعدادات الكوبون ---------- */
   if (cp) {
-    const what = cp.type === "percent" ? `خصم ${cp.value}%` : `خصم ${cp.value} جنيه`;
-    $("soonOffer").textContent = `سجّل حسابك دلوقتي واستلم كود ${what} على أول طلب بعد الافتتاح${cp.expires ? ` (الكود شغال لحد ${fmtDate(cp.expires)})` : ""}.`;
+    // من غير أي نسبة أو مبلغ مكتوب في الصفحة (النسبة لسه بتتحدد)
+    $("soonOffer").textContent = `سجّل حسابك دلوقتي واستلم كود خصم على أول طلب بعد الافتتاح${cp.expires ? ` (الكود شغال لحد ${fmtDate(cp.expires)})` : ""}.`;
   } else {
     $("soonOffer").textContent = "سجّل حسابك دلوقتي وخليك أول واحد يعرف لما نفتح.";
   }

@@ -1,5 +1,5 @@
 // ============================================================
-//  حسابات العملاء + حفظ الطلبات — كله بحسابو
+//  حسابات العملاء + حفظ الطلبات — كلو بحسابو
 //  الملف ده بيضيف:
 //   - زر "حسابي" في الهيدر (تسجيل دخول / إنشاء حساب / طلباتي)
 //   - حفظ كل طلب في قاعدة بيانات Firebase بعد إرساله على واتساب
@@ -29,6 +29,8 @@
 
   /* ---------- تشغيل Firebase ---------- */
   firebase.initializeApp(firebaseConfig);
+  // App Check (اختياري): بيشتغل لما تحط APP_CHECK_SITE_KEY في firebase-config.js
+  try { if (typeof APP_CHECK_SITE_KEY === "string" && APP_CHECK_SITE_KEY && firebase.appCheck) firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); } catch (e) { console.warn("App Check", e); }
   const auth = firebase.auth();
   const db = firebase.firestore();
   KOLLO.enabled = true;
@@ -115,10 +117,26 @@
 
   /* ---------- حفظ الطلب في قاعدة البيانات ---------- */
   // بينادى من script.js بعد ما الطلب يتبعت على واتساب
+  // كود لمرة واحدة لكل حساب: المستند couponUses/{uid}_{الكود} بيتعمل مع الطلب، وقواعد Firestore بترفض تكراره
+  const useDocId = (code) => KOLLO.user.uid + "_" + String(code || "").toUpperCase();
+  const onceCoupon = (code) => (typeof COUPONS !== "undefined" ? COUPONS : []).find((c) => c.oncePerAccount && String(c.code).toUpperCase() === String(code || "").toUpperCase());
+  KOLLO.couponUsed = async function (code) {
+    if (!KOLLO.user || KOLLO.user.isAnonymous) return false;
+    try {
+      const d = await db.collection("couponUses").doc(useDocId(code)).get();
+      return d.exists;
+    } catch (e) { return false; }
+  };
+
   KOLLO.saveOrder = async function (order) {
     if (!KOLLO.user) return false;              // لسه مفيش جلسة حتى مجهولة
     KOLLO.lastError = "";
     try {
+      const once = order.coupon ? onceCoupon(order.coupon) : null;
+      if (once) {
+        if (KOLLO.user.isAnonymous) { KOLLO.lastError = "coupon-login"; return false; }
+        if (await KOLLO.couponUsed(order.coupon)) { KOLLO.lastError = "coupon-used"; return false; }
+      }
       // الكمية المطلوبة من كل منتج (لو ليه مخزون محدد): نتأكد إنها متاحة
       const need = {};
       (order.items || []).forEach((i) => { need[String(i.id)] = (need[String(i.id)] || 0) + (Number(i.qty) || 0); });
@@ -138,6 +156,14 @@
         status: "new",
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
+      if (once) {
+        batch.set(db.collection("couponUses").doc(useDocId(order.coupon)), {
+          uid: KOLLO.user.uid,
+          code: String(order.coupon).toUpperCase(),
+          orderId: ref.id,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
       tracked.forEach((pid) => {
         batch.update(db.collection("stock").doc(pid), {
           count: firebase.firestore.FieldValue.increment(-need[pid]),
@@ -149,7 +175,10 @@
     } catch (err) {
       console.warn("Kollo: حفظ الطلب فشل", err);
       // لو فيه منتجات متتبّعة، الغالب إن حد تاني خلّص آخر قطعة قبلك
-      if (err && err.code === "permission-denied" && KOLLO.stock && Object.keys(KOLLO.stock).length) KOLLO.lastError = "stock";
+      if (err && err.code === "permission-denied") {
+        if (order.coupon) KOLLO.lastError = "coupon-invalid";      // غالباً الكود اتغيّر أو اتقفل أو الخصم زاد عن المسموح
+        else if (KOLLO.stock && Object.keys(KOLLO.stock).length) KOLLO.lastError = "stock";
+      }
       return false;
     }
   };
@@ -267,8 +296,10 @@
     // التنقل بين "دخول" و"إنشاء حساب" بيظهر/يخفي خانة الاسم
     document.querySelectorAll('input[name="accMode"]').forEach((r) =>
       r.addEventListener("change", () => {
-        $("accNameWrap").hidden = !$("accModeSignUp").checked;
-        $("accLoginBtn").textContent = $("accModeSignUp").checked ? "إنشاء الحساب" : "تسجيل الدخول";
+        const signingUp = $("accModeSignUp").checked;
+        $("accNameWrap").hidden = !signingUp;
+        $("accPass").autocomplete = signingUp ? "new-password" : "current-password";
+        $("accLoginBtn").textContent = signingUp ? "إنشاء الحساب" : "تسجيل الدخول";
       })
     );
   });

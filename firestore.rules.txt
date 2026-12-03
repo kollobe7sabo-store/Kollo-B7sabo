@@ -12,7 +12,20 @@ service cloud.firestore {
 
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid in ["FgeWqteB4jaKF4G3Qu5733cSHjg2" , ""];
+        && request.auth.uid in ["FgeWqteB4jaKF4G3Qu5733cSHjg2", "GYIkZTXzIgfwK9YyIJTXqXdAAFQ2"];
+    }
+
+    // فحص كود الخصم على الطلب (بيقرأ مستند الكود من coupons/{الكود}). لو الكود مش موجود الطلب بيترفض.
+    function couponOk(o) {
+      let cp = get(/databases/$(database)/documents/coupons/$(o.coupon)).data;
+      return cp.active == true
+        && (cp.get("expiresAt", null) == null || request.time <= cp.get("expiresAt", null))
+        && o.subtotal >= cp.minOrder
+        && o.discount <= o.subtotal * cp.limitPct / 100 + 1
+        && o.discount <= cp.limitAmt
+        && (cp.get("oncePerAccount", false) != true
+            || (request.auth.token.firebase.sign_in_provider != "anonymous"
+                && existsAfter(/databases/$(database)/documents/couponUses/$(request.auth.uid + "_" + o.coupon))));
     }
 
     // موظف ملاذ (حساب منفصل): يشوف ويعدّل حالة طلبات ملاذ بس. حط الـ UID بتاعه مكان PASTE_MALAZ_STAFF_UID_HERE
@@ -70,7 +83,13 @@ service cloud.firestore {
         && request.resource.data.items is list
         && request.resource.data.items.size() >= 1
         && request.resource.data.items.size() <= 50
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        // الخصم: من غير كود = صفر. ومعاه كود = الكود لازم يكون موجود ومفعّل وماانتهاش، والخصم في حدود نسبته وسقفه،
+        // وحد أدنى الطلب متحقق، والكود لمرة واحدة لكل حساب لو معلّم كده. والإجمالي = المنتجات - الخصم + التوصيل.
+        && (request.resource.data.coupon == ""
+            ? request.resource.data.discount == 0
+            : couponOk(request.resource.data))
+        && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery;
       // العميل يشوف طلباته هو بس، والأدمن يشوف الكل
       allow read: if request.auth != null
         && (resource.data.uid == request.auth.uid || isAdmin()
@@ -140,23 +159,24 @@ service cloud.firestore {
     match /ratingAgg/{pid} {
       allow read: if true;
       allow write: if isAdmin();
+      // أول تقييم للمنتج: المجموع = نجوم التقييم اللي بيتكتب في نفس العملية، والعدد 1
       allow create: if isRealUser()
         && request.resource.data.keys().hasOnly(["sum", "count"])
         && request.resource.data.count == 1
-        && request.resource.data.sum is number
-        && request.resource.data.sum >= 1 && request.resource.data.sum <= 5
-        && existsAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid));
+        && !exists(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid))
+        && request.resource.data.sum == getAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.stars
+        && getAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.updatedAt == request.time;
+      // بعد كده: المجموع بيتغيّر بالظبط بفرق نجوم تقييم العميل نفسه (جديد - القديم)، والعدد +1 لو أول تقييم منه وإلا زي ما هو.
+      // مينفعش يكرر التعديل ويزوّد المتوسط من غير تقييم حقيقي.
       allow update: if isRealUser()
         && request.resource.data.keys().hasOnly(["sum", "count"])
-        && request.resource.data.count is int
-        && request.resource.data.sum is number
-        && request.resource.data.count - resource.data.count >= 0
-        && request.resource.data.count - resource.data.count <= 1
-        && request.resource.data.sum - resource.data.sum >= -4
-        && request.resource.data.sum - resource.data.sum <= 5
-        && request.resource.data.sum >= request.resource.data.count
-        && request.resource.data.sum <= request.resource.data.count * 5
-        && existsAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid));
+        && getAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.updatedAt == request.time
+        && request.resource.data.count == resource.data.count
+             + (exists(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)) ? 0 : 1)
+        && request.resource.data.sum == resource.data.sum
+             + getAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.stars
+             - (exists(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid))
+                  ? get(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.stars : 0);
     }
 
     // بيانات التوصيل المحفوظة: كل عميل يقرأ ويكتب بياناته هو بس، وبنفس حدود الحقول
@@ -176,9 +196,118 @@ service cloud.firestore {
         && isStr(request.resource.data.slotText, 100);
     }
 
+    // ---------- آراء وتقييمات الطباخين (الأطعمة الجاهزة) ----------
+    // الكل يقرأ. أي حساب (حتى المجهول التلقائي) يكتب رأي واحد لكل طباخ (رقم الوثيقة = رقم الطباخ + _ + رقم العميل).
+    // حدود: الاسم 40 حرف، الرأي من 2 لـ 400، النجوم 1 لـ 5 بس، من غير لينكات. مفيش تعديل ولا مسح من العميل (الأدمن بس).
+    match /cookReviews/{rid} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["cookId", "uid", "name", "text", "stars", "createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.cookId is string
+        && request.resource.data.cookId.matches("^[a-z0-9-]{1,40}$")
+        && rid == request.resource.data.cookId + "_" + request.auth.uid
+        && isStr(request.resource.data.name, 40)
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 2
+        && request.resource.data.text.size() <= 400
+        && !request.resource.data.text.lower().matches(".*(http|www\\.|\\.com).*")
+        && !request.resource.data.name.lower().matches(".*(http|www\\.|\\.com).*")
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/cookAgg/$(request.resource.data.cookId));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // مجموع نجوم الطباخ وعدد التقييمات. الكل يقرأ. العميل مسموحله يزوّد بالظبط نجوم رأيه الجديد
+    // (اللي بيتكتب في نفس العملية) وعدد +1، ولا يقدر يكتب أي رقم تاني. لو الأدمن مسح رأي، يصحّح الرقم من لوحة Firebase.
+    match /cookAgg/{cid} {
+      allow read: if true;
+      allow write: if isAdmin();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["sum", "count"])
+        && request.resource.data.count == 1
+        && !exists(/databases/$(database)/documents/cookReviews/$(cid + "_" + request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/cookReviews/$(cid + "_" + request.auth.uid))
+        && request.resource.data.sum == getAfter(/databases/$(database)/documents/cookReviews/$(cid + "_" + request.auth.uid)).data.stars;
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(["sum", "count"])
+        && request.resource.data.count == resource.data.count + 1
+        && !exists(/databases/$(database)/documents/cookReviews/$(cid + "_" + request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/cookReviews/$(cid + "_" + request.auth.uid))
+        && request.resource.data.sum == resource.data.sum + getAfter(/databases/$(database)/documents/cookReviews/$(cid + "_" + request.auth.uid)).data.stars;
+    }
+
+    // ---------- الشكاوي والمقترحات ----------
+    // العميل (حتى المجهول التلقائي) ينشئ رسالة باسمه بس: النوع شكوى أو اقتراح، الرسالة من 3 لـ 600 حرف،
+    // الاسم لحد 40، الموبايل فاضي أو موبايل مصري صحيح، من غير لينكات، والحالة "new" ومن غير رد.
+    // العميل يقرا رسايله هو بس (وبالتالي ردنا عليها). الأدمن يقرا ويرد ويمسح الكل. مفيش تعديل من العميل.
+    match /feedback/{fid} {
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["uid", "kind", "text", "name", "phone", "status", "createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ["complaint", "suggestion"]
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 3
+        && request.resource.data.text.size() <= 600
+        && isStr(request.resource.data.name, 40)
+        && request.resource.data.phone is string
+        && (request.resource.data.phone == "" || isPhone(request.resource.data.phone))
+        && !request.resource.data.text.lower().matches(".*(http|www\\.).*")
+        && !request.resource.data.name.lower().matches(".*(http|www\\.).*")
+        && request.resource.data.status == "new"
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["reply", "repliedAt", "status"])
+        && isStr(request.resource.data.reply, 1000)
+        && request.resource.data.status in ["new", "replied"];
+      allow delete: if isAdmin();
+    }
+
     // سعر تكلفة منتجات المتاجر الشريكة ونسبة عمولتك: الأدمن بس (العملاء مايشوفوهاش)
     match /partnerPricing/{pid} {
       allow read, write: if isAdmin();
+    }
+
+    // ---------- كتالوج اللوحة: السعر والخصم وباندات كل منتج ----------
+    // الكل يقرأ (عشان الموقع يعرض السعر الجديد)، والأدمن بس يكتب (إنت وأحمد).
+    match /catalog/{pid} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- بانرات الرئيسية وصفحة ملاذ ----------
+    match /siteBanners/{bid} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- استخدام الأكواد (مرة واحدة لكل حساب) ----------
+    // العميل المسجل (مش زائر) ينشئ مستند باسم uid_الكود مرة واحدة بس. مفيش تعديل ولا حذف، فمينفعش يتكرر.
+    match /couponUses/{useId} {
+      allow create: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider != "anonymous"
+        && request.resource.data.keys().hasOnly(["uid", "code", "orderId", "createdAt"])
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/coupons/$(request.resource.data.code)).data.get("oncePerAccount", false) == true
+        && useId == request.auth.uid + "_" + request.resource.data.code
+        && request.resource.data.createdAt == request.time;
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow update, delete: if false;
+    }
+
+    // ---------- أكواد الخصم (بتتدار من لوحة الطلبات) ----------
+    // الكل يقرأ (الموقع بيعرض ويحسب)، والأدمن بس يضيف ويعدّل ويحذف. القواعد بتستخدمها تحدد أقصى خصم مسموح في الطلب.
+    // get بالاسم مفتوح (العميل بيكتب الكود). list (عرض الكل) للأدمن، وللعميل بس الأكواد اللي معلّمة "عام" (public).
+    // يعني الأكواد الخاصة (زي OPENING) مش بتتسرّب لو حد قرا القايمة. (كل الأكواد بتتخمّن بالاسم، فالحماية الحقيقية هي حدودها.)
+    match /coupons/{code} {
+      allow get: if true;
+      allow list: if isAdmin() || resource.data.get("public", false) == true;
+      allow write: if isAdmin();
     }
   }
 }

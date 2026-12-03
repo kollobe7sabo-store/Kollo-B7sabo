@@ -1,0 +1,270 @@
+// ============================================================
+//  كتالوج اللوحة — كلو بحسابو
+//  بيقرأ الأسعار والخصومات والبانرات اللي بتتعدل من لوحة الطلبات
+//  (Firestore: catalog/{pid} و siteBanners/{id}) وبيطبقها على الموقع.
+//  لو Firebase مش متظبط أو مفيش نت: الموقع شغال بالأسعار اللي في products.js عادي.
+//  الأسعار والبانرات بتتخزن كوبي في المتصفح، فالصفحة بتفتح بالسعر الصح من أول لحظة.
+// ============================================================
+(function () {
+  "use strict";
+
+  const C = {
+    ready: false,
+    edits: {},                                  // "12" -> { price, offerPercent, inOffers, inBest }
+    banners: { kollo: [], malath: [] },          // بانرات من اللوحة
+    fetched: {},                                 // أكواد اتجابت بالاسم (مش عامة)
+    fetchCoupon: fetchCoupon,
+    couponList: null,                            // أكواد الخصم من Firebase (null = لسه ماتحملتش)
+    storeOf: (p) => (p && p.store) || "kollo",
+    bestIds: bestIds,
+    offerItems: offerItems,
+    bannersFor: bannersFor,
+    productOf
+  };
+  window.KOLLO_CATALOG = C;
+
+  const LS = "kollo_catalog_v2";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function productOf(id) {
+    if (typeof PRODUCTS === "undefined") return null;
+    return PRODUCTS.find((p) => String(p.id) === String(id)) || null;
+  }
+
+  /* ---------- اللوحة الافتراضية (من الكود) ---------- */
+  function staticBest(store) {
+    if (store === "malath") return typeof MALATH !== "undefined" && Array.isArray(MALATH.best) ? MALATH.best.slice() : [];
+    return typeof BEST_SELLERS !== "undefined" ? BEST_SELLERS.slice() : [];
+  }
+  function staticOffers(store) {
+    if (store === "malath") return typeof MALATH !== "undefined" && Array.isArray(MALATH.offers) ? MALATH.offers.slice() : [];
+    if (typeof OFFER === "undefined" || !OFFER || !Array.isArray(OFFER.items)) return [];
+    return OFFER.items.map((i) => ({ id: i.id, percent: Number(i.percent) || 0 }));
+  }
+  function staticBanners(store) {
+    if (store === "malath") return typeof MALATH !== "undefined" && Array.isArray(MALATH.banners) ? MALATH.banners.slice() : [];
+    return typeof BANNERS !== "undefined" ? BANNERS.slice() : [];
+  }
+
+  /* ---------- باند الأكثر مبيعاً لمتجر ---------- */
+  function bestIds(store) {
+    if (typeof PRODUCTS === "undefined") return [];
+    const seeded = staticBest(store).map(String);
+    const out = [];
+    PRODUCTS.filter((p) => C.storeOf(p) === store).forEach((p) => {
+      const e = C.edits[String(p.id)];
+      const on = e && typeof e.inBest === "boolean" ? e.inBest : seeded.includes(String(p.id));
+      if (on) out.push(p.id);
+    });
+    // ترتيب: زي ما هو في اللوحة لو المستخدم رتّب، وإلا ترتيب المنتجات
+    const order = staticBest(store).filter((id) => out.includes(id));
+    return out.slice().sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+    });
+  }
+
+  /* ---------- باند العروض لمتجر (منتج + نسبة الخصم) ---------- */
+  function offerItems(store) {
+    if (typeof PRODUCTS === "undefined") return [];
+    const seeded = staticOffers(store);
+    const out = [];
+    PRODUCTS.filter((p) => C.storeOf(p) === store).forEach((p) => {
+      const e = C.edits[String(p.id)];
+      const s = seeded.find((x) => String(x.id) === String(p.id));
+      const on = e && typeof e.inOffers === "boolean" ? e.inOffers : !!s;
+      if (!on) return;
+      const pct = e && Number(e.offerPercent) > 0 ? Number(e.offerPercent) : s ? Number(s.percent) || 0 : 0;
+      if (pct > 0 && pct < 100) out.push({ id: p.id, percent: pct });
+    });
+    return out;
+  }
+
+  /* ---------- بانرات متجر: اللي في اللوحة الأول، وإلا اللي في الكود ---------- */
+  function bannersFor(store) {
+    const dyn = C.banners[store] || [];
+    if (dyn.length) return dyn.map((b) => ({ ...b, go: goOf(b) }));
+    return staticBanners(store);
+  }
+  function goOf(b) {
+    const l = String(b.link || "").trim();
+    if (!l) return {};
+    if (/^https?:/i.test(l)) return { href: l };
+    if (l === "offers" || l === "suggest" || l === "cooks") return { view: l };
+    if (l.indexOf("malath:") === 0) return { msec: l.slice(7) };
+    if (l === "malath") return { page: "malath" };
+    return {};
+  }
+
+  /* ---------- تطبيق الأسعار والخصومات على PRODUCTS ---------- */
+  function applyPrices() {
+    if (typeof PRODUCTS === "undefined") return;
+    PRODUCTS.forEach((p) => {
+      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "" };
+      p.price = p._base.price;
+      p.oldPrice = p._base.oldPrice;
+      p.badge = p._base.badge;
+      p._offer = false;
+      p._adminPrice = false;
+      p._adminDiscount = 0;
+    });
+    // 1) سعر اللوحة
+    Object.keys(C.edits).forEach((k) => {
+      const p = productOf(k), e = C.edits[k];
+      if (!p || !e) return;
+      const price = Number(e.price) || 0;
+      if (price > 0) {
+        p.price = Math.round(price);
+        p.oldPrice = p._base.price > p.price ? p._base.price : 0;
+        p._adminPrice = true;
+      }
+      // السعر القديم (المشطوب) من اللوحة: رقم أكبر من السعر الحالي = بيظهر مشطوب مع شارة "خصم". صفر = من غير شطب.
+      if (typeof e.oldPrice === "number") {
+        p.oldPrice = e.oldPrice > p.price ? Math.round(e.oldPrice) : 0;
+        p._adminPrice = true;
+        if (p.oldPrice > 0) { if (!/خصم/.test(p.badge || "")) p.badge = "خصم"; }
+        else if (/^خصم/.test(p.badge || "")) p.badge = "";
+      }
+    });
+    // 2) خصم باند العروض فوق السعر
+    ["kollo", "malath"].forEach((st) => {
+      offerItems(st).forEach(({ id, percent }) => {
+        const p = productOf(id);
+        if (!p) return;
+        p._offer = true;
+        p._adminDiscount = percent;
+        p.oldPrice = p.price;
+        p.price = Math.max(1, Math.round((p.price * (100 - percent)) / 100));
+        p.badge = `خصم ${percent}%`;
+      });
+    });
+  }
+
+  function couponFromDoc(id, v) {
+    return {
+      code: id, type: v.type === "fixed" ? "fixed" : "percent", value: Number(v.value) || 0,
+      minOrder: Number(v.minOrder) || 0, expires: v.expires || "", active: v.active !== false,
+      public: v.public === true, oncePerAccount: v.oncePerAccount === true,
+      defaultRate: v.defaultRate != null ? Number(v.defaultRate) : Number(v.value) || 0,
+      rates: v.rates && typeof v.rates === "object" ? v.rates : {},
+      maxDiscount: Number(v.maxDiscount) || 0
+    };
+  }
+  // كود مش عام (مش في القائمة): بنجيبه بالاسم بس. مفيش طريقة لعرض كل الأكواد الخاصة.
+  async function fetchCoupon(code) {
+    code = String(code || "").trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code) || !fsReady()) return null;
+    try {
+      const d = await firebase.firestore().collection("coupons").doc(code).get();
+      C.fetched[code] = d.exists ? couponFromDoc(d.id, d.data() || {}) : null;
+    } catch (e) { return null; }
+    applyCoupons();
+    return C.fetched[code];
+  }
+
+  /* ---------- أكواد الخصم: الأكواد في Firebase (coupons/{الكود}) بتحل مكان اللي في الكود ---------- */
+  function applyCoupons() {
+    if (typeof COUPONS === "undefined" || !C.couponList) return;
+    // الأكواد العامة من الفايربيس + أي كود اتكتب بإيدك واتجاب بالاسم (fetchCoupon)
+    COUPONS.length = 0;
+    C.couponList.forEach((x) => COUPONS.push(x));
+    Object.keys(C.fetched).forEach((k) => { if (!COUPONS.some((x) => x.code === k) && C.fetched[k]) COUPONS.push(C.fetched[k]); });
+    // لو الكود المطبّق في السلة اتقفل أو اتغيّر، نعيد فحصه
+    try {
+      if (typeof appliedCoupon !== "undefined" && appliedCoupon) {
+        const r = checkCoupon(appliedCoupon.code, true);
+        appliedCoupon = r.coupon || null;
+        saveCoupon();
+        if (typeof renderCart === "function") renderCart();
+      }
+    } catch (e) {}
+  }
+
+  function rerender() {
+    if (typeof window.renderProducts !== "function") return;
+    try { window.renderProducts(); } catch (e) { console.warn("catalog rerender", e); }
+  }
+
+  /* ---------- كاش المتصفح ---------- */
+  function saveCache() {
+    try { localStorage.setItem(LS, JSON.stringify({ edits: C.edits, banners: C.banners, coupons: C.couponList })); } catch (e) {}
+  }
+  function loadCache() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS) || "null");
+      if (!raw) return false;
+      if (raw.edits && typeof raw.edits === "object") C.edits = raw.edits;
+      if (raw.banners && typeof raw.banners === "object") C.banners = { kollo: raw.banners.kollo || [], malath: raw.banners.malath || [] };
+      if (Array.isArray(raw.coupons)) C.couponList = raw.coupons;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- قراءة اللوحة من Firebase ---------- */
+  const fsReady = () => !!(window.firebase && firebase.firestore && window.KOLLO && KOLLO.enabled);
+
+  async function pull() {
+    if (!fsReady()) return false;
+    const db = firebase.firestore();
+    const [catSnap, banSnap, cpSnap] = await Promise.all([
+      db.collection("catalog").get(),
+      db.collection("siteBanners").get(),
+      db.collection("coupons").where("public", "==", true).get().catch(() => null)
+    ]);
+    let coupons = null;
+    if (cpSnap) {
+      coupons = [];
+      cpSnap.forEach((d) => coupons.push(couponFromDoc(d.id, d.data() || {})));
+    }
+    const edits = {};
+    catSnap.forEach((d) => {
+      const v = d.data() || {};
+      const e = {};
+      if (Number(v.price) > 0) e.price = Number(v.price);
+      if (typeof v.oldPrice === "number" && v.oldPrice >= 0) e.oldPrice = v.oldPrice;
+      if (Number(v.offerPercent) > 0) e.offerPercent = Number(v.offerPercent);
+      if (typeof v.inOffers === "boolean") e.inOffers = v.inOffers;
+      if (typeof v.inBest === "boolean") e.inBest = v.inBest;
+      edits[d.id] = e;
+    });
+    const banners = { kollo: [], malath: [] };
+    banSnap.forEach((d) => {
+      const v = d.data() || {};
+      if (v.active === false) return;
+      const st = v.store === "malath" ? "malath" : "kollo";
+      const safeUrl = (u) => { u = String(u || "").trim(); return /^(https?:\/\/|\/|#|[A-Za-z0-9_.\-]+(\.html)?(\?|#|$))/.test(u) && !/^\s*(javascript|data|vbscript):/i.test(u) ? esc(u) : ""; };
+      banners[st].push({ id: d.id, title: esc(v.title), text: esc(v.text), cta: esc(v.cta), image: safeUrl(v.image), link: safeUrl(v.link), icon: esc(v.icon), order: Number(v.order) || 0 });
+    });
+    Object.keys(banners).forEach((st) => banners[st].sort((a, b) => a.order - b.order));
+    C.edits = edits;
+    C.banners = banners;
+    if (coupons) C.couponList = coupons;
+    C.ready = true;
+    return true;
+  }
+
+  function start() {
+    applyPrices();
+    applyCoupons();
+    if (!fsReady()) return;
+    pull().then((ok) => {
+      if (!ok) return;
+      applyPrices();
+      applyCoupons();
+      try {
+        const saved = localStorage.getItem("coupon");
+        if (saved) fetchCoupon(saved).then((cp) => { if (cp && typeof loadCoupon === "function" && typeof appliedCoupon !== "undefined" && !appliedCoupon) { appliedCoupon = loadCoupon(); if (typeof renderCart === "function") renderCart(); } });
+      } catch (e) {}
+      saveCache();
+      rerender();
+    }).catch((e) => console.warn("catalog", e));
+  }
+
+  // الكاش الأول (سريع، من غير نت)، وبعده بنسأل Firebase ونحدّث
+  loadCache();
+  applyPrices();
+  applyCoupons();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();

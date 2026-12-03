@@ -1,5 +1,5 @@
 // ============================================================
-//  لوحة الأدمن: الإحصائيات + المخزون — كله بحسابو
+//  لوحة الأدمن: الإحصائيات + المخزون — كلو بحسابو
 //  تبويبين جداد جنب الطلبات:
 //   - الإحصائيات: إجمالي المبيعات، أكتر المنتجات مبيعاً، طلبات اليوم والشهر
 //   - المخزون: تحط عدد القطع لكل منتج وتزوّده لما توفّر
@@ -32,10 +32,12 @@
     $("ordersView").hidden = name !== "orders";
     $("statsView").hidden = name !== "stats";
     $("stockView").hidden = name !== "stock";
+    if ($("catalogView")) $("catalogView").hidden = name !== "catalog";
     if ($("commissionView")) $("commissionView").hidden = name !== "commission";
     $("tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
     if (name === "stats") loadStats();
     if (name === "stock") renderStock();
+    if (name === "catalog" && window.KOLLO_ADMIN_CATALOG) window.KOLLO_ADMIN_CATALOG.show();
   }
   $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
@@ -133,7 +135,7 @@
         if (sub) c.appendChild(el("div", "sub", sub));
         wrap.appendChild(c);
       };
-      sc("كله بحسابو (منتجاته)", money(own.sales), `${own.orders} طلب`);
+      sc("كلو بحسابو (منتجاته)", money(own.sales), `${own.orders} طلب`);
       STORE_LIST.forEach((s) => {
         const r = rows[s.id];
         sc(`مبيعات ${s.name}`, money(r.sales), `${r.orders} طلب · ${r.qty} قطعة`, true);

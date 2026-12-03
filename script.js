@@ -7,7 +7,7 @@ const money = (n) => `${n.toLocaleString("en-US")} ج`;
 // أيقونة من مجموعة الأيقونات الموحدة (الأسماء في أول index.html)
 const ico = (name, cls = "") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
-// الشاشة الحالية: { type: "home" } | { type: "cat", id } | { type: "brand", name }  (والبحث بيعرض نتائج لوحده)
+// الشاشة الحالية: { type: "home" } | { type: "cat", id } | { type: "brand", name } | { type: "dorra" } | { type: "cooks" } | { type: "cook", id }  (الأخيرة التلاتة في sections.js)  (والبحث بيعرض نتائج لوحده)
 let view = { type: "home" };
 
 /* ---------- العروض (OFFER في products.js) ---------- */
@@ -21,7 +21,7 @@ function applyOffers() {
   if (!offerActive()) return;
   (OFFER_CFG.items || []).forEach(({ id, percent }) => {
     const p = PRODUCTS.find((x) => x.id === id);
-    if (!p || p._offer) return;
+    if (!p || p._offer || p._adminPrice || p._adminDiscount) return;
     p._offer = true;
     p.oldPrice = p.price;
     p.price = Math.round((p.price * (100 - percent)) / 100);
@@ -80,7 +80,7 @@ function setupStore() {
 const catHidden = (id) => CATEGORIES.some((c) => c.id === id && c.hidden);
 
 // التصنيف الفاضي (من غير منتجات) بيختفي لوحده لحد ما تضيف له منتجات
-const visibleCats = () => CATEGORIES.filter((c) => !c.hidden && c.id !== "all" && PRODUCTS.some((p) => p.category === c.id));
+const visibleCats = () => CATEGORIES.filter((c) => !c.hidden && c.id !== "all" && (c.page || PRODUCTS.some((p) => p.category === c.id)));
 const brandOf = (p) => p.brand || p.vendor || "";
 
 function renderHome() {
@@ -88,16 +88,20 @@ function renderHome() {
   $("catGrid").innerHTML = visibleCats()
     .map((c) => {
       const n = PRODUCTS.filter((p) => p.category === c.id).length;
+      const countTxt = c.page ? "شوف الطباخين" : `${n} منتج`;   // التصنيفات اللي ليها صفحة خاصة (الأطعمة الجاهزة)
       return `<button class="cat-tile" data-cat="${c.id}">
         <span class="cat-ico">${ico(c.icon)}</span>
         <span class="cat-name">${c.name}</span>
-        <span class="cat-count">${n} منتج</span>
+        <span class="cat-count">${countTxt}</span>
       </button>`;
     })
     .join("");
 
   // الأكثر مبيعاً
-  const best = (typeof BEST_SELLERS !== "undefined" ? BEST_SELLERS : [])
+  const bestIds = (window.KOLLO_CATALOG && KOLLO_CATALOG.bestIds)
+    ? KOLLO_CATALOG.bestIds("kollo")
+    : (typeof BEST_SELLERS !== "undefined" ? BEST_SELLERS : []);
+  const best = bestIds
     .map((id) => PRODUCTS.find((p) => p.id === id))
     .filter((p) => p && !catHidden(p.category));
   $("bestRow").innerHTML = best.map((p) => cardHTML(p, "الأكثر مبيعاً")).join("");
@@ -105,7 +109,7 @@ function renderHome() {
 
   // البراندات
   const brands = (typeof BRANDS !== "undefined" ? BRANDS : []).filter((b) =>
-    PRODUCTS.some((p) => brandOf(p) === b.name && !catHidden(p.category))
+    b.external || b.page || PRODUCTS.some((p) => brandOf(p) === b.name && !catHidden(p.category))   // ملاذ ودُرة بيظهروا من غير منتجات
   );
   $("brandRow").innerHTML = brands
     .map(
@@ -144,6 +148,8 @@ let bannerIdx = 0, bannerTimer = null;
 
 // بانر العروض بيتضاف أول بانر طول ما العرض شغال، وبعدها البانرز العادية من BANNERS
 function bannerList() {
+  const dyn = (window.KOLLO_CATALOG && KOLLO_CATALOG.bannersFor) ? KOLLO_CATALOG.bannersFor("kollo") : [];
+  if (dyn && dyn.length) return dyn;
   const base = typeof BANNERS !== "undefined" ? BANNERS : [];
   if (!offerActive()) return base;
   return [
@@ -203,6 +209,7 @@ function stopBanners() { clearInterval(bannerTimer); }
 
 function goBanner(i) {
   const g = (bannerList()[i] || {}).go || {};
+  if (g.href) { window.open(g.href, "_blank", "noopener"); return; }
   if (g.cat && g.cat !== "all") openList({ type: "cat", id: g.cat });
   else if (g.brand) openList({ type: "brand", name: g.brand });
   else if (g.view) openList({ type: g.view });
@@ -297,10 +304,15 @@ function renderProducts() {
     list = list.filter((p) => brandOf(p) === view.name);
     title = `البراند: ${view.name}`;
   } else if (view.type === "offers") {
-    const on = offerActive();
-    title = OFFER_CFG ? OFFER_CFG.name : "العروض";
-    list = on ? byIds(OFFER_CFG.items.map((i) => i.id)) : [];
-    sub = on ? `${OFFER_CFG.tagline} · العروض شغالة لحد ${offerEnd()}` : "العروض خلصت، تابعنا للعروض الجاية.";
+    const catOffers = (window.KOLLO_CATALOG && KOLLO_CATALOG.offerItems) ? KOLLO_CATALOG.offerItems("kollo") : [];
+    const on = catOffers.length > 0 || offerActive();
+    title = catOffers.length ? "العروض" : OFFER_CFG ? OFFER_CFG.name : "العروض";
+    list = catOffers.length
+      ? byIds(catOffers.map((i) => i.id))
+      : offerActive() ? byIds(OFFER_CFG.items.map((i) => i.id)) : [];
+    sub = catOffers.length
+      ? "منتجات عليها خصم دلوقتي — الأسعار محدّثة"
+      : on ? `${OFFER_CFG.tagline} · العروض شغالة لحد ${offerEnd()}` : "العروض خلصت، تابعنا للعروض الجاية.";
     empty = "مفيش عروض شغالة دلوقتي.";
   } else if (view.type === "suggest") {
     title = "المقترحات";
@@ -419,19 +431,47 @@ function normalizeCode(s) {
     .toUpperCase();
 }
 
-function checkCoupon(input) {
+function checkCoupon(input, soft) {
   const code = normalizeCode(input);
   if (!code) return { error: "اكتب كود الخصم الأول" };
   const c = COUPON_LIST.find((x) => x.active !== false && normalizeCode(x.code) === code);
   if (!c) return { error: "الكود ده مش صحيح" };
   if (c.expires && new Date() > new Date(c.expires + "T23:59:59")) return { error: "الكود ده انتهت صلاحيته" };
+  // كود لمرة واحدة لكل حساب: لازم حساب مسجل (مش زائر). soft = عند فتح الصفحة قبل ما الحساب يتحمّل
+  if (c.oncePerAccount && !soft && !(window.KOLLO && KOLLO.user && !KOLLO.user.isAnonymous)) {
+    return { error: "الكود ده لمرة واحدة لكل حساب. سجّل دخول بحسابك الأول وبعدين طبّقه" };
+  }
   return { coupon: c };
+}
+
+// نسبة الخصم لمنتج معيّن: براند/مورّد، بعدين قسم، بعدين متجر، بعدين النسبة العامة للكود
+function couponRateFor(c, p) {
+  const r = c.rates || {};
+  const keys = [];
+  const b = p.brand || p.vendor;
+  if (b) keys.push("brand:" + b);
+  keys.push("cat:" + p.category);
+  keys.push("store:" + (p.store || p.supplier || "kollo"));
+  for (const k of keys) {
+    if (r[k] !== undefined && r[k] !== null && r[k] !== "" && !isNaN(Number(r[k]))) return Number(r[k]);
+  }
+  return Number(c.defaultRate != null ? c.defaultRate : c.value) || 0;
 }
 
 function couponDiscount(subtotal) {
   const c = appliedCoupon;
   if (!c || subtotal < (c.minOrder || 0)) return 0;
-  const d = c.type === "percent" ? Math.round((subtotal * c.value) / 100) : c.value;
+  let d;
+  if (c.type === "percent") {
+    // خصم كل منتج بنسبته، وبعدين نجمع
+    d = Math.round(cart.reduce((sum, i) => {
+      const p = PRODUCTS.find((x) => x.id === i.id);
+      return p ? sum + (p.price * i.qty * couponRateFor(c, p)) / 100 : sum;
+    }, 0));
+  } else {
+    d = c.type === "percent" ? Math.round((subtotal * c.value) / 100) : c.value;
+  }
+  if (c.maxDiscount > 0) d = Math.min(d, c.maxDiscount);   // الحد الأقصى للخصم
   return Math.min(d, subtotal);   // الخصم عمره ما يزيد عن إجمالي المنتجات
 }
 
@@ -444,7 +484,7 @@ function saveCoupon() {
 function loadCoupon() {
   try {
     const saved = localStorage.getItem("coupon");
-    return saved ? checkCoupon(saved).coupon || null : null;
+    return saved ? checkCoupon(saved, true).coupon || null : null;
   } catch (e) {
     return null;
   }
@@ -457,7 +497,7 @@ function showCouponMsg(text, kind) {
   el.className = "coupon-msg " + (kind || "");
 }
 
-function toggleCoupon() {
+async function toggleCoupon() {
   if (appliedCoupon) {                      // زرار "إلغاء"
     appliedCoupon = null;
     saveCoupon();
@@ -466,8 +506,24 @@ function toggleCoupon() {
     renderCart();
     return;
   }
-  const r = checkCoupon($("couponInput").value);
+  let r = checkCoupon($("couponInput").value);
+  // كود مش في القايمة العامة: بنجيبه بالاسم من Firebase
+  if (r.error === "الكود ده مش صحيح" && window.KOLLO_CATALOG && KOLLO_CATALOG.fetchCoupon) {
+    showCouponMsg("بنتأكد من الكود...", "warn");
+    await KOLLO_CATALOG.fetchCoupon(normalizeCode($("couponInput").value));
+    r = checkCoupon($("couponInput").value);
+  }
   if (r.error) { showCouponMsg(r.error, "err"); return; }
+  if (r.coupon.oncePerAccount && window.KOLLO && KOLLO.couponUsed) {
+    showCouponMsg("بنتأكد من الكود...", "warn");
+    KOLLO.couponUsed(r.coupon.code).then((used) => {
+      if (used) { showCouponMsg("الكود ده استخدمته قبل كده على حسابك", "err"); return; }
+      appliedCoupon = r.coupon;
+      saveCoupon();
+      renderCart();
+    });
+    return;
+  }
   appliedCoupon = r.coupon;
   saveCoupon();
   renderCart();
@@ -555,9 +611,9 @@ function renderStreak(t) {
   let msg;
   if (!st.rec) msg = `ابدأ سلسلتك النهاردة: كل يوم جديد تطلب فيه رسوم التوصيل بتقل، لحد ما تبقى مجانية في اليوم ${max}.`;
   else if (st.broken) msg = "السلسلة اتقطعت فبدأت من الأول. ابدأ من جديد النهاردة!";
-  else if (st.day >= max) msg = "وصلت لأعلى مستوى! التوصيل مجاني طول ما بتطلب كل يوم (أو بتفوّت يوم واحد بس).";
+  else if (st.day >= max) msg = "وصلت لأعلى مستوى! التوصيل مجاني طول ما بتطلب كل يوم ورا بعض. لو فوّتّ يوم السلسلة بترجع من الأول.";
   else if (st.gap === 0) msg = `طلبت النهاردة وسلسلتك على يوم ${st.day}. اطلب بكرة وهتنزل الرسوم لـ ${feeText(nextFee)}.`;
-  else msg = `ده اليوم ${st.day} من سلسلتك. اطلب بكرة (أو بعده) وهتنزل الرسوم لـ ${feeText(nextFee)}.`;
+  else msg = `ده اليوم ${st.day} من سلسلتك. اطلب بكرة من غير ما تفوّت يوم وهتنزل الرسوم لـ ${feeText(nextFee)}.`;
 
   const warn = st.ok
     ? ""
@@ -1085,7 +1141,7 @@ function openStreak() {
     .join("");
 
   $("streakInfo").innerHTML = `
-    <h2 id="stTitle">${ico("bolt")} ستريك كله بحسابو</h2>
+    <h2 id="stTitle">${ico("bolt")} ستريك كلو بحسابو</h2>
     <p class="st-lead">اطلب كل يوم وتوصيلك بيرخص يوم ورا يوم لحد ما يبقى <b>مجاني</b>.</p>
     <div class="st-days">${rows}</div>
     <p class="st-you">${you}</p>
