@@ -254,11 +254,52 @@ function productImage(p) {
   return `<img src="${thumb}" alt="${p.name}" loading="lazy" decoding="async"${fallback}>`;
 }
 
+/* ---------- المحفوظات (احفظ لبعدين) ---------- */
+let savedIds = [];
+try { savedIds = JSON.parse(localStorage.getItem("kollo_saved") || "[]").filter(Number.isFinite); } catch (e) { savedIds = []; }
+function isSaved(id) { return savedIds.includes(Number(id)); }
+function updateSavedUI() {
+  const n = savedIds.length;
+  const c = document.getElementById("savedCount");
+  if (c) { c.textContent = n; c.hidden = !n; }
+  document.querySelectorAll("[data-save]").forEach((b) => {
+    const on = isSaved(b.dataset.save);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", on ? "شيل من المحفوظات" : "احفظ لبعدين");
+  });
+  const pm = document.getElementById("pmSave");
+  if (pm && typeof modalProduct !== "undefined" && modalProduct) {
+    const on = isSaved(modalProduct.id);
+    pm.classList.toggle("on", on);
+    pm.textContent = on ? "♥ محفوظ" : "♡ احفظ لبعدين";
+  }
+}
+function persistSaved() {
+  try { localStorage.setItem("kollo_saved", JSON.stringify(savedIds)); } catch (e) {}
+  window.dispatchEvent(new CustomEvent("kollo-saved", { detail: savedIds.slice() }));   // firebase-app.js بيرفعها على الحساب لو داخل
+}
+// بعد تسجيل الدخول: ندمج اللي على الحساب مع اللي على الجهاز (الاتنين بيفضلوا)
+window.kolloSavedMerge = function (remote) {
+  const merged = [...new Set([...(Array.isArray(remote) ? remote : []).map(Number).filter(Number.isFinite), ...savedIds])].slice(0, 100);
+  savedIds = merged;
+  try { localStorage.setItem("kollo_saved", JSON.stringify(savedIds)); } catch (e) {}
+  if (typeof renderProducts === "function" && view.type === "saved") renderProducts(); else updateSavedUI();
+  return merged;
+};
+function toggleSaved(id) {
+  id = Number(id);
+  savedIds = isSaved(id) ? savedIds.filter((x) => x !== id) : [...savedIds, id];
+  persistSaved();
+  if (view.type === "saved" && !searchTerm.trim()) renderProducts(); else updateSavedUI();
+}
+
 function cardHTML(p, badge) {
   const b = p._offer ? p.badge : badge || p.badge;   // شارة الخصم أهم من "الأكثر مبيعاً"
   return `
     <article class="card">
       ${b ? `<span class="badge">${b}</span>` : ""}
+      <button type="button" class="save-btn ${isSaved(p.id) ? "on" : ""}" data-save="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="احفظ لبعدين">♥</button>
       <div class="p-img ${p.image ? "has-photo" : ""}" data-open="${p.id}">${productImage(p)}</div>
       <div class="p-body">
         <h3 class="p-name" data-open="${p.id}">${p.name}</h3>
@@ -314,6 +355,11 @@ function renderProducts() {
       ? "منتجات عليها خصم دلوقتي — الأسعار محدّثة"
       : on ? `${OFFER_CFG.tagline} · العروض شغالة لحد ${offerEnd()}` : "العروض خلصت، تابعنا للعروض الجاية.";
     empty = "مفيش عروض شغالة دلوقتي.";
+  } else if (view.type === "saved") {
+    title = "المحفوظات";
+    sub = "المنتجات اللي حفظتها لبعدين";
+    list = byIds(savedIds);
+    empty = "لسه ما حفظتش حاجة. دوس على القلب في أي منتج.";
   } else if (view.type === "suggest") {
     title = "المقترحات";
     list = byIds(typeof SUGGESTED !== "undefined" ? SUGGESTED : []);
@@ -326,6 +372,7 @@ function renderProducts() {
   $("emptyMsg").hidden = list.length > 0;
   $("emptyMsg").textContent = empty;
   $("productsGrid").innerHTML = list.map((p) => cardHTML(p)).join("");
+  updateSavedUI();
   // قسم أكواد الخصم في صفحة العروض متوقف (عشان يرجع: شيل // من السطر اللي تحت)
   // renderCodes(!searching && view.type === "offers");
 }
@@ -546,7 +593,8 @@ function renderCoupon(t) {
 
 /* ---------- سلسلة الطلبات (ستريك) ---------- */
 // الإعدادات في آخر ملف products.js (STREAK)
-const STREAK_CFG = typeof STREAK !== "undefined" ? STREAK : null;
+const STREAK_CFG = typeof STREAK !== "undefined" && STORE.streakEnabled !== false ? STREAK : null;
+if (!STREAK_CFG) document.querySelectorAll('[data-info="streak"]').forEach((b) => { const li = b.closest("li"); if (li) li.style.display = "none"; });
 
 const pad = (n) => String(n).padStart(2, "0");
 const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -867,6 +915,7 @@ function openProduct(id) {
   $("pmAdd").textContent = p.inStock ? "أضف للسلة" : "غير متوفر حالياً";
 
   renderGallery();
+  updateSavedUI();
   $("productModal").hidden = false;
   $("productModal").querySelector(".modal-box").scrollTop = 0;
   document.body.style.overflow = "hidden";
@@ -1161,6 +1210,8 @@ function closeStreak() { $("streakModal").hidden = true; }
 
 /* ---------- الأحداث ---------- */
 document.addEventListener("click", (e) => {
+  const sv = e.target.closest("[data-save], #pmSave");
+  if (sv) { toggleSaved(sv.id === "pmSave" ? modalProduct && modalProduct.id : sv.dataset.save); return; }
   // فتح نافذة تفاصيل المنتج (من الصورة أو الاسم أو زرار "عرض التفاصيل")
   const opener = e.target.closest("[data-open]");
   if (opener) {

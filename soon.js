@@ -5,8 +5,56 @@
 // ============================================================
 (function () {
   "use strict";
-  if (typeof STORE === "undefined" || !STORE.comingSoon) return;
+  if (typeof STORE === "undefined") return;
   const $ = (id) => document.getElementById(id);
+  const KEY_LS = "kollo_key";
+  const hasDb = !!(window.firebase && firebase.firestore);
+
+  /* ---------- مفتاح الدخول: لو الجهاز عنده مفتاح متسجل، نتأكد إنه لسه شغال (المفاتيح بتتوقف من لوحة الطلبات) ---------- */
+  if (STORE.keyed && !STORE.comingSoon) {
+    if (hasDb) {
+      let k = ""; try { k = localStorage.getItem(KEY_LS) || ""; } catch (e) {}
+      if (k) firebase.firestore().collection("accessKeys").doc(k).get().then((d) => {
+        if (!d.exists || d.data().active !== true) { try { localStorage.removeItem(KEY_LS); } catch (e) {} location.reload(); }
+      }).catch(() => {});   // لو النت وقع نسيبه داخل
+    }
+    return;
+  }
+  if (!STORE.comingSoon) return;
+
+  /* ---------- واتساب وانضم كبراند ---------- */
+  const wa = STORE.whatsapp ? "https://wa.me/" + String(STORE.whatsapp).replace(/\D/g, "") : "";
+  if (wa && $("soonWa")) {
+    $("soonWa").href = wa + "?text=" + encodeURIComponent("أهلاً كلو بحسابو، عندي استفسار.");
+    $("soonBrandWa").href = wa + "?text=" + encodeURIComponent("أهلاً كلو بحسابو، أنا براند وعايز أشارك معاكم في الستور.");
+  } else {
+    if ($("soonWa")) $("soonWa").hidden = true;
+    if ($("soonBrandWa")) $("soonBrandWa").removeAttribute("href");
+  }
+
+  /* ---------- عندك مفتاح؟ ---------- */
+  if (hasDb && $("soonKeyLink")) {
+    $("soonKeyLink").hidden = false;
+    $("soonKeyLink").addEventListener("click", () => { $("soonKeyBox").hidden = !$("soonKeyBox").hidden; if (!$("soonKeyBox").hidden) $("soonKeyIn").focus(); });
+    const keyErr = (m) => { $("soonKeyErr").textContent = m; $("soonKeyErr").hidden = !m; };
+    $("soonKeyBox").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      keyErr("");
+      const k = $("soonKeyIn").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (k.length < 4) { keyErr("اكتب المفتاح"); return; }
+      $("soonKeyBtn").disabled = true;
+      try {
+        const d = await firebase.firestore().collection("accessKeys").doc(k).get();
+        if (d.exists && d.data().active === true) {
+          try { localStorage.setItem(KEY_LS, k); } catch (er) { keyErr("المتصفح مش مسمح يحفظ المفتاح"); $("soonKeyBtn").disabled = false; return; }
+          location.reload();
+          return;
+        }
+        keyErr("المفتاح غلط أو متوقف");
+      } catch (err) { keyErr("حصلت مشكلة، اتأكد من النت وجرب تاني"); }
+      $("soonKeyBtn").disabled = false;
+    });
+  }
   const coupon = () => (typeof SOON_OFFER !== "undefined" ? { code: SOON_OFFER.code, expires: SOON_OFFER.expires || "" } : null);
   const cp = coupon();
   const fmtDate = (s) => { const [y, m, d] = s.split("-").map(Number); return `${d}/${m}/${y}`; };
@@ -72,6 +120,7 @@
   $("soonSignup").addEventListener("submit", async (e) => {
     e.preventDefault();
     showErr("");
+    if (!$("soonConsent").checked) { showErr("لازم توافق على سياسة الخصوصية الأول"); return; }
     const email = $("soonEmail").value.trim(), pass = $("soonPass").value, name = $("soonName").value.trim();
     $("soonBtn").disabled = true;
     try {
@@ -87,6 +136,7 @@
   });
   $("soonGoogle").addEventListener("click", async () => {
     showErr("");
+    if (!$("soonConsent").checked) { showErr("لازم توافق على سياسة الخصوصية الأول"); return; }
     try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); } catch (err) { showErr(errText(err)); }
   });
   $("soonOut").addEventListener("click", () => auth.signOut().then(() => auth.signInAnonymously().catch(() => {})));

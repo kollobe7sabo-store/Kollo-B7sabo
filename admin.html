@@ -124,7 +124,7 @@
     .cp-row input[type=number], .cp-row input[type=date], .cp-row input[type=text] { width: 140px; }
     .cp-label { min-width: 190px; font-size: .9rem; }
     .cp-del { color: #e66; }
-    #catCoupon { margin-top: 28px; }
+    #catCoupon, #catKeys, #catMerch { margin-top: 28px; }
     .cat-hint { color: var(--muted); font-size: .85rem; line-height: 1.7; margin: 4px 0 14px; }
     .cat-row { display: grid; grid-template-columns: minmax(150px, 1.6fr) 110px 120px minmax(150px, 1fr) 130px 1.2fr; gap: 10px; align-items: center; background: var(--ink-2); border: 1px solid var(--line-dark); border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; }
     .cat-nm strong { display: block; font-size: .95rem; }
@@ -132,6 +132,10 @@
     .cat-f { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); font-weight: 700; }
     .cat-f input[type=number], .cat-f input[type=text] { font: inherit; font-size: .9rem; width: 100%; min-width: 0; background: var(--ink); color: var(--cream); border: 1px solid var(--line-dark); border-radius: 9px; padding: 6px 8px; }
     .cat-f input.pct { width: 58px; }
+    .cat-desc { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
+    .cat-desc summary { cursor: pointer; font-weight: 700; }
+    .cat-dl { display: block; margin-top: 8px; }
+    .cat-dl textarea { display: block; width: 100%; margin-top: 4px; font: inherit; background: var(--ink); color: var(--cream); border: 1px solid var(--line-dark); border-radius: 8px; padding: 8px; box-sizing: border-box; }
     .cat-f input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); }
     .cat-preview { font-size: .82rem; color: var(--muted); }
     .cat-preview.is-off { color: var(--accent-dark); font-weight: 800; }

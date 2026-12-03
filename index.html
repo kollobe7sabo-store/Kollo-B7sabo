@@ -7,7 +7,7 @@
   <meta name="description" content="كلو بحسابو (Kollo) ستور أونلاين في أسيوط: ملابس، عطور عناية وجمال ومنظفات والمزيد، اطلب من الموقع والتوصيل لأي مكان في أسيوط، والدفع كاش عند الاستلام أو محفظة إلكترونية أو InstaPay.">
   <meta name="keywords" content="كلو بحسابو, Kollo, ستور أسيوط, ملابس أسيوط, عطور أسيوط, كشاكيل, مذكرات, شنط, توصيل أسيوط, المدينة الجامعية">
   <meta name="robots" content="index, follow">
-  <meta name="google-site-verification" content="a0Yi7eQ5aCmi-03gDUXia_dPJbPR-srTIXlQgyUhvLE" />
+  <meta name="google-site-verification" content="NszdmMfyStyw5i0BzvvKDjhMnI-XgfA2iXF-kKJY6xw" />
   <meta name="theme-color" content="#26352F">
   <link rel="canonical" href="https://kollobe7sabo.kollo-company.workers.dev/">
   <meta property="og:type" content="website">
@@ -37,10 +37,10 @@
     "@type": "Store",
     "name": "كلو بحسابو | Kollo",
     "alternateName": "Kollo",
-    "description": "ستور أونلاين في أسيوط: ملابس، عطور، كشاكيل، مذكرات، شنط، عناية وجمال ومنظفات مع توصيل لحد البيت.",
+    "description": "ستور أونلاين في أسيوط: ملابس، عطور، عناية وجمال ومنظفات مع توصيل لحد البيت.",
     "url": "https://kollobe7sabo.kollo-company.workers.dev/",
     "image": "https://kollobe7sabo.kollo-company.workers.dev/images/og-cover.jpg",
-    "telephone": "+201151160642",
+    "telephone": "+201507656275",
     "currenciesAccepted": "EGP",
     "paymentAccepted": "Cash, Mobile Wallet, InstaPay",
     "openingHours": "Mo-Su 10:00-22:00",
@@ -110,11 +110,21 @@
           <input type="email" id="soonEmail" name="username" placeholder="الإيميل" autocomplete="username" required>
           <input type="password" id="soonPass" name="password" placeholder="باسورد (6 حروف على الأقل)" autocomplete="new-password" required>
           <p class="soon-err" id="soonErr" hidden></p>
+          <label class="soon-consent"><input type="checkbox" id="soonConsent"> <span>قرأت وموافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a> وعلى إني أستلم رسالة بميعاد الافتتاح وكود الخصم.</span></label>
           <button type="submit" class="soon-btn" id="soonBtn">سجّل واستلم كود الخصم</button>
           <button type="button" class="soon-google" id="soonGoogle">أو سجّل بحساب جوجل</button>
           <button type="button" class="soon-link" id="soonMode">عندي حساب بالفعل</button>
         </form>
       </div>
+
+      <a class="soon-wa" id="soonWa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5-1.6A9.9 9.9 0 1 0 12.04 2zm5.8 14.1c-.25.7-1.45 1.35-2 1.4-.5.05-1.15.07-1.85-.12a12.7 12.7 0 0 1-5.1-3.1c-1.7-1.8-2.4-3.5-2.5-3.7-.1-.2-.8-1.6-.7-2.7s.7-1.6 1-1.9c.3-.3.6-.3.8-.3h.6c.2 0 .45 0 .65.5s.85 2 .9 2.15c.1.15.1.35 0 .5-.1.2-.15.3-.3.5l-.45.5c-.15.15-.3.3-.15.6.15.3.7 1.15 1.5 1.85 1 .9 1.85 1.2 2.15 1.35.3.15.45.1.6-.1.2-.2.7-.8.9-1.1.2-.3.4-.25.65-.15l1.95.9c.3.15.5.2.55.3.1.1.1.6-.15 1.3z"/></svg>تواصل معانا على واتساب</a>
+      <button type="button" class="soon-keylink" id="soonKeyLink" hidden>عندك مفتاح؟</button>
+      <form class="soon-keybox" id="soonKeyBox" hidden novalidate>
+        <input type="text" id="soonKeyIn" placeholder="اكتب المفتاح" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40">
+        <button type="submit" id="soonKeyBtn">افتح</button>
+      </form>
+      <p class="soon-err" id="soonKeyErr" hidden></p>
+      <p class="soon-brand">لو انت براند، <a id="soonBrandWa" href="#" target="_blank" rel="noopener">شارك معانا</a></p>
 
       <div id="soonDone" hidden>
         <p class="soon-hi" id="soonHi"></p>
@@ -130,22 +140,14 @@
   <script src="products.js"></script>
   <script src="settings.js"></script>
   <script src="sections-data.js"></script>
+  <script>try { if (typeof STORE !== "undefined" && STORE.comingSoon && localStorage.getItem("kollo_key")) { STORE.comingSoon = false; STORE.keyed = true; } } catch (e) {}</script>
   <script>if (typeof STORE !== "undefined" && STORE.comingSoon) document.documentElement.classList.add("coming-soon");</script>
 
   <header class="header" id="siteHeader">
     <div class="container header-inner">
       <a href="#top" class="logo" aria-label="كلو بحسابو"><img src="images/logo-light.png" alt="كلو بحسابو - Kollo" id="logoImg" width="123" height="42"></a>
-      <nav class="nav-words" aria-label="الأقسام">
-        <button type="button" class="nav-link" data-view="offers">العروض</button>
-        <button type="button" class="nav-link" data-view="suggest">المقترحات</button>
-      </nav>
       <div class="head-actions">
-        <button type="button" class="icon-act" id="openAccount" aria-label="تسجيل الدخول"><svg class="ico"><use href="#i-user"/></svg></button>
         <button type="button" class="icon-act" id="openSearch" aria-label="بحث"><svg class="ico"><use href="#i-search"/></svg></button>
-        <button type="button" class="icon-act" id="openCart" aria-label="فتح السلة">
-          <svg class="ico"><use href="#i-cart"/></svg>
-          <span class="cart-count" id="cartCount">0</span>
-        </button>
       </div>
     </div>
     <div class="search-pop" id="searchPop" hidden>
@@ -155,6 +157,17 @@
       </div>
     </div>
   </header>
+
+    <nav class="float-bar" aria-label="القائمة">
+      <button type="button" class="fb-btn nav-link" data-view="offers"><svg class="ico"><use href="#i-tag"/></svg><span>العروض</span></button>
+      <button type="button" class="fb-btn nav-link" data-view="suggest"><svg class="ico"><use href="#i-sparkle"/></svg><span>المقترحات</span></button>
+      <button type="button" class="fb-btn nav-link" data-view="saved"><svg class="ico"><use href="#i-star"/></svg><span>المحفوظات</span><span class="cart-count" id="savedCount" hidden>0</span></button>
+      <button type="button" class="fb-btn icon-act" id="openAccount" aria-label="الحساب"><svg class="ico"><use href="#i-user"/></svg><span>الحساب</span></button>
+      <button type="button" class="fb-btn icon-act" id="openCart" aria-label="فتح السلة">
+        <svg class="ico"><use href="#i-cart"/></svg><span>السلة</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </nav>
 
   <main id="top">
     <h1 class="sr-only">كلو بحسابو - وقتك غالي... سيب علينا مشاويرك</h1>
@@ -237,7 +250,8 @@
         <h3>تسوق</h3>
         <button type="button" class="f-link" data-view="offers">العروض</button>
         <button type="button" class="f-link" data-view="suggest">المقترحات</button>
-        <a class="f-link" href="policy.html">سياسة الاسترجاع والاستبدال</a>
+        <a class="f-link" href="policy">سياسة الاسترجاع والاستبدال</a>
+        <a class="f-link" href="privacy">سياسة الخصوصية</a>
       </nav>
       <div class="f-col">
         <h3>تواصل</h3>
@@ -245,6 +259,7 @@
         <p>للطلب والاستفسار: <a id="footerWhats" href="#" target="_blank" rel="noopener">واتساب</a></p>
       </div>
     </div>
+    <div class="container f-legal" id="legalFooter" hidden></div>
     <div class="container f-base">
       <span>كلو بحسابو © 2026</span>
       <span>أسيوط، مصر</span>
@@ -354,6 +369,7 @@
               <button type="submit" class="btn-whats" id="wizSubmit" hidden>تأكيد الطلب</button>
             </div>
             <small class="hint">طلبك بيتسجل عندنا مباشرة بمجرد التأكيد، من غير واتساب ولا أي خطوة زيادة.</small>
+            <small class="hint consent-note">بتأكيد الطلب أنت موافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a> و<a href="policy" target="_blank" rel="noopener">سياسة الاسترجاع</a>. بنستخدم بياناتك لتوصيل طلبك والتواصل معاك بخصوصه بس.</small>
           </div>
         </form>
       </div>
@@ -392,6 +408,7 @@
               <button type="button" id="pmInc" aria-label="زيادة">+</button>
             </div>
             <button type="button" class="add-btn pm-add" id="pmAdd">أضف للسلة</button>
+            <button type="button" class="pm-save" id="pmSave">♡ احفظ لبعدين</button>
           </div>
         </div>
       </div>
@@ -443,10 +460,16 @@
           <label>الباسورد
             <input type="password" id="accPass" name="password" required minlength="6" autocomplete="current-password" dir="ltr">
           </label>
+          <div class="acc-opts">
+            <label class="acc-remember"><input type="checkbox" id="accRemember" checked> <span>تذكرني</span></label>
+            <button type="button" class="acc-forgot" id="accForgot">نسيت كلمة المرور؟</button>
+          </div>
+          <label class="consent" id="accConsentWrap" hidden><input type="checkbox" id="accConsent"> <span>قرأت وموافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a> وعلى استخدام بياناتي لتسجيل حسابي وطلباتي.</span></label>
           <p class="error" id="accError" hidden></p>
           <button type="submit" class="btn-whats" id="accLoginBtn">تسجيل الدخول</button>
         </form>
         <button type="button" class="acc-google" id="accGoogle">الدخول بحساب جوجل</button>
+        <p class="consent-note">بالدخول أنت موافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</p>
       </div>
 
       <!-- شاشة الحساب (بتظهر بعد الدخول) -->
@@ -505,6 +528,7 @@
   <script src="sections.js"></script>
   <script src="feedback.js"></script>
   <script src="nav.js"></script>
+  <script src="legal.js"></script>
   <script src="soon.js"></script>
 </body>
 </html>

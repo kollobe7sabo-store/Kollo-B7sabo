@@ -101,7 +101,9 @@
   function applyPrices() {
     if (typeof PRODUCTS === "undefined") return;
     PRODUCTS.forEach((p) => {
-      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "" };
+      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details };
+      p.details = p._base.details;
+      p.detailsEn = "";
       p.price = p._base.price;
       p.oldPrice = p._base.oldPrice;
       p.badge = p._base.badge;
@@ -113,6 +115,9 @@
     Object.keys(C.edits).forEach((k) => {
       const p = productOf(k), e = C.edits[k];
       if (!p || !e) return;
+      // وصف المنتج من اللوحة (عربي، والإنجليزي محفوظ لزرار اللغة)
+      if (e.details) p.details = e.details;
+      if (e.detailsEn) p.detailsEn = e.detailsEn;
       const price = Number(e.price) || 0;
       if (price > 0) {
         p.price = Math.round(price);
@@ -226,6 +231,8 @@
       if (Number(v.offerPercent) > 0) e.offerPercent = Number(v.offerPercent);
       if (typeof v.inOffers === "boolean") e.inOffers = v.inOffers;
       if (typeof v.inBest === "boolean") e.inBest = v.inBest;
+      if (typeof v.details === "string" && v.details.trim()) e.details = v.details.slice(0, 2000);
+      if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn.slice(0, 2000);
       edits[d.id] = e;
     });
     const banners = { kollo: [], malath: [] };

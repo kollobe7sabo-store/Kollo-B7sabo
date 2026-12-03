@@ -88,24 +88,46 @@
     try {
       const email = $("accEmail").value.trim();
       const pass = $("accPass").value;
+      await setRemember();
       if ($("accModeSignUp").checked) {
         const name = $("accRegName").value.trim();
         if (name.length < 2) throw { code: "kollo/no-name" };
+        if (!$("accConsent").checked) throw { code: "kollo/no-consent" };
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         await cred.user.updateProfile({ displayName: name });
       } else {
         await auth.signInWithEmailAndPassword(email, pass);
       }
     } catch (err) {
-      $("accError").textContent = err.code === "kollo/no-name" ? "اكتب اسمك" : errText(err);
+      $("accError").textContent = err.code === "kollo/no-name" ? "اكتب اسمك" : err.code === "kollo/no-consent" ? "لازم توافق على سياسة الخصوصية الأول" : errText(err);
       $("accError").hidden = false;
     }
     btn.disabled = false;
   }
 
+  // تذكرني: متحدد = الدخول يفضل على الجهاز، مش متحدد = يخلص لما المتصفح يتقفل
+  async function setRemember() {
+    try { await auth.setPersistence($("accRemember") && !$("accRemember").checked ? firebase.auth.Auth.Persistence.SESSION : firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
+  }
+
+  async function doForgot() {
+    const email = $("accEmail").value.trim();
+    const err = $("accError");
+    err.hidden = false; err.classList.remove("ok");
+    if (!email) { err.textContent = "اكتب الإيميل بتاعك فوق الأول وبعدين دوس نسيت كلمة المرور"; return; }
+    try {
+      await auth.sendPasswordResetEmail(email);
+      err.textContent = "لو الإيميل ده متسجل عندنا، بعتنا عليه لينك تغيير كلمة المرور. شوف صندوق الوارد والسبام.";
+      err.classList.add("ok");
+    } catch (e) {
+      err.textContent = e.code === "auth/invalid-email" ? "الإيميل مش صحيح" : e.code === "auth/network-request-failed" ? "مفيش نت، اتأكد من الاتصال" : e.code === "auth/too-many-requests" ? "محاولات كتير، استنى شوية وجرب تاني" : "حصلت مشكلة، جرب تاني";
+    }
+  }
+
   async function doGoogle() {
     $("accError").hidden = true;
     try {
+      await setRemember();
       await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
     } catch (err) {
       $("accError").textContent = errText(err);
@@ -271,6 +293,26 @@
     }
   }
 
+  /* ---------- المحفوظات على الحساب ---------- */
+  let savedReady = false;
+  async function syncSaved(uid) {
+    savedReady = false;
+    try {
+      const ref = db.collection("savedItems").doc(uid);
+      const snap = await ref.get();
+      const remote = snap.exists && Array.isArray(snap.data().ids) ? snap.data().ids : [];
+      const merged = window.kolloSavedMerge ? window.kolloSavedMerge(remote) : remote;
+      const same = merged.length === remote.length && merged.every((x) => remote.includes(x));
+      if (!same || !snap.exists) await ref.set({ ids: merged, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      savedReady = true;
+    } catch (e) { console.warn("Kollo: المحفوظات على الحساب", e.code || e); }
+  }
+  window.addEventListener("kollo-saved", (ev) => {
+    const u = auth.currentUser;
+    if (!u || u.isAnonymous || !savedReady) return;
+    db.collection("savedItems").doc(u.uid).set({ ids: ev.detail.slice(0, 100), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch((e) => console.warn("Kollo: حفظ المحفوظات", e.code || e));
+  });
+
   /* ---------- متابعة حالة الدخول ---------- */
   auth.onAuthStateChanged((u) => {
     KOLLO.user = u;
@@ -282,6 +324,7 @@
       btn.setAttribute("aria-label", realUser ? "حسابي" : "تسجيل الدخول");
     }
     if (realUser && $("accountModal") && !$("accountModal").hidden) renderAccount();
+    if (realUser) syncSaved(realUser.uid);
     window.dispatchEvent(new Event("kollo-auth"));   // checkout.js بيسمعها عشان البيانات المحفوظة
   });
 
@@ -292,12 +335,15 @@
     $("accountModal").addEventListener("click", (e) => { if (e.target.id === "accountModal") closeAccount(); });
     $("accForm").addEventListener("submit", doLogin);
     $("accGoogle").addEventListener("click", doGoogle);
+    $("accForgot").addEventListener("click", doForgot);
     $("accLogout").addEventListener("click", doLogout);
     // التنقل بين "دخول" و"إنشاء حساب" بيظهر/يخفي خانة الاسم
     document.querySelectorAll('input[name="accMode"]').forEach((r) =>
       r.addEventListener("change", () => {
         const signingUp = $("accModeSignUp").checked;
         $("accNameWrap").hidden = !signingUp;
+        $("accConsentWrap").hidden = !signingUp;
+        $("accForgot").hidden = signingUp;
         $("accPass").autocomplete = signingUp ? "new-password" : "current-password";
         $("accLoginBtn").textContent = signingUp ? "إنشاء الحساب" : "تسجيل الدخول";
       })

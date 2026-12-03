@@ -180,6 +180,19 @@ service cloud.firestore {
     }
 
     // بيانات التوصيل المحفوظة: كل عميل يقرأ ويكتب بياناته هو بس، وبنفس حدود الحقول
+    // ---------- المحفوظات على الحساب (احفظ لبعدين) ----------
+    // كل عميل بحساب حقيقي (مش المجهول) يقرأ ويكتب قايمته هو بس: أرقام منتجات، حد أقصى 100.
+    match /savedItems/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId
+        && request.auth.token.firebase.sign_in_provider != "anonymous";
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && request.auth.token.firebase.sign_in_provider != "anonymous"
+        && request.resource.data.keys().hasOnly(["ids", "updatedAt"])
+        && request.resource.data.ids is list
+        && request.resource.data.ids.size() <= 100;
+      allow delete: if false;
+    }
+
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if request.auth != null
@@ -304,6 +317,18 @@ service cloud.firestore {
     // الكل يقرأ (الموقع بيعرض ويحسب)، والأدمن بس يضيف ويعدّل ويحذف. القواعد بتستخدمها تحدد أقصى خصم مسموح في الطلب.
     // get بالاسم مفتوح (العميل بيكتب الكود). list (عرض الكل) للأدمن، وللعميل بس الأكواد اللي معلّمة "عام" (public).
     // يعني الأكواد الخاصة (زي OPENING) مش بتتسرّب لو حد قرا القايمة. (كل الأكواد بتتخمّن بالاسم، فالحماية الحقيقية هي حدودها.)
+    // بيانات التجار القانونية (بتتعرض للعامة في الفوتر وصفحات السياسة): قراءة للكل، كتابة للأدمن
+    match /merchants/{id} {
+      allow read: if true;
+      allow write: if isAdmin() && id in ["kollo", "malath", "dorra"];
+    }
+
+    // مفاتيح الدخول وقت "قريباً": الموقع بيجيب المفتاح بالاسم بس (get)، والقايمة والتعديل للأدمن بس
+    match /accessKeys/{key} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
     match /coupons/{code} {
       allow get: if true;
       allow list: if isAdmin() || resource.data.get("public", false) == true;

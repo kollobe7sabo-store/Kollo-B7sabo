@@ -61,7 +61,9 @@
       oldPrice: typeof e.oldPrice === "number" ? e.oldPrice : null,
       offerPercent: Number(e.offerPercent) > 0 ? Number(e.offerPercent) : seedPct || 10,
       inOffers: inOffers,
-      inBest: inBest
+      inBest: inBest,
+      details: typeof e.details === "string" ? e.details : "",
+      detailsEn: typeof e.detailsEn === "string" ? e.detailsEn : ""
     };
   }
 
@@ -109,6 +111,8 @@
     paintRows();
     renderBanners();
     renderCoupons();
+    renderKeys();
+    renderMerchants();
   }
 
   function paintRows() {
@@ -173,6 +177,19 @@
       f3.appendChild(el("span", "", "الأكثر مبيعاً"));
       row.appendChild(f3);
 
+      const dw = el("details", "cat-desc");
+      dw.appendChild(el("summary", "", "وصف المنتج (عربي / English)"));
+      [["details", "الوصف بالعربي (فاضي = زي الكود)", p.details || p.desc || "", "rtl"], ["detailsEn", "Description in English (اختياري، هيظهر مع زرار اللغة)", "", "ltr"]].forEach(([k, lab, ph, dir]) => {
+        const l = el("label", "cat-dl");
+        l.appendChild(el("span", "", lab));
+        const ta = el("textarea");
+        ta.rows = 4; ta.maxLength = 2000; ta.dir = dir; ta.dataset.f = k; ta.value = st[k] || ""; ta.placeholder = ph;
+        ta.addEventListener("input", () => setField(p.id, k, ta.value));
+        l.appendChild(ta);
+        dw.appendChild(l);
+      });
+      row.appendChild(dw);
+
       const prev = el("span", "cat-preview");
       prev.dataset.preview = "";
       row.appendChild(prev);
@@ -224,6 +241,8 @@
           offerPercent: st.inOffers ? st.offerPercent : 0,
           inOffers: !!st.inOffers,
           inBest: !!st.inBest,
+          details: st.details && st.details.trim() ? st.details.trim().slice(0, 2000) : firebase.firestore.FieldValue.delete(),
+          detailsEn: st.detailsEn && st.detailsEn.trim() ? st.detailsEn.trim().slice(0, 2000) : firebase.firestore.FieldValue.delete(),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
       }));
@@ -521,6 +540,103 @@
     box.appendChild(add);
   }
 
+  /* ---------- مفاتيح الدخول وقت "قريباً" (accessKeys/{المفتاح}) ---------- */
+  let keys = null;
+  async function loadKeys() {
+    keys = [];
+    try {
+      const snap = await db.collection("accessKeys").get();
+      snap.forEach((d) => keys.push({ id: d.id, ...(d.data() || {}) }));
+      keys.sort((a, b) => String(a.label || "").localeCompare(String(b.label || "")) || a.id.localeCompare(b.id));
+    } catch (e) { console.warn("keys load", e); keys = null; }
+  }
+  function genKey() {
+    const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const b = new Uint8Array(10); crypto.getRandomValues(b);
+    return "K-" + Array.from(b, (x) => A[x % A.length]).join("");
+  }
+  async function renderKeys() {
+    let box = $("catKeys");
+    if (box) box.remove();
+    box = el("div");
+    box.id = "catKeys";
+    view.appendChild(box);
+    if (!keys) await loadKeys();
+    box.textContent = "";
+    box.appendChild(el("div", "sec-title", "مفاتيح الدخول (وقت صفحة قريباً)"));
+    box.appendChild(el("p", "cat-hint", "اللي معاه مفتاح شغال بيدوس \"عندك مفتاح؟\" في صفحة قريباً ويدخل الستور. التعطيل بيطبق في ثواني لأن الموقع بيتأكد من المفتاح كل مرة بيفتح. تنبيه: ده بيخبّي الستور عن الزوار العاديين بس مش حماية قوية ضد شخص تقني، فاستخدمه للفريق والمقربين."));
+    if (keys === null) { box.appendChild(el("div", "empty", "مقدرناش نحمّل المفاتيح. اتأكد إن قواعد Firestore الجديدة (accessKeys) متنشورة.")); return; }
+    keys.forEach((k) => {
+      const card = el("div", "cp-card");
+      const r = el("div", "cp-row");
+      const code = el("strong", "", k.id); code.style.direction = "ltr"; code.style.letterSpacing = "1px";
+      const label = el("input"); label.type = "text"; label.value = k.label || ""; label.placeholder = "اسم صاحب المفتاح"; label.maxLength = 40;
+      const st = el("span", "", k.active === true ? "شغال" : "متوقف"); st.style.fontWeight = "800"; st.style.color = k.active === true ? "#5c5" : "#e66";
+      const msg = el("small", "");
+      const save = el("button", "", "حفظ الاسم"); save.type = "button";
+      const tog = el("button", "", k.active === true ? "إيقاف" : "تشغيل"); tog.type = "button";
+      const copy = el("button", "", "نسخ"); copy.type = "button";
+      const del = el("button", "cp-del", "حذف"); del.type = "button";
+      copy.addEventListener("click", () => { if (navigator.clipboard) navigator.clipboard.writeText(k.id).then(() => { msg.textContent = "اتنسخ"; }, () => {}); });
+      save.addEventListener("click", async () => { try { await db.collection("accessKeys").doc(k.id).set({ label: label.value.trim().slice(0, 40) }, { merge: true }); msg.textContent = "اتحفظ"; } catch (e) { msg.textContent = "مقدرناش نحفظ"; } });
+      tog.addEventListener("click", async () => { try { await db.collection("accessKeys").doc(k.id).set({ active: k.active !== true }, { merge: true }); await loadKeys(); renderKeys(); } catch (e) { msg.textContent = "مقدرناش نحفظ"; } });
+      del.addEventListener("click", async () => { if (!confirm("حذف المفتاح " + k.id + "؟")) return; try { await db.collection("accessKeys").doc(k.id).delete(); await loadKeys(); renderKeys(); } catch (e) { msg.textContent = "مقدرناش نحذف"; } });
+      r.append(code, label, st, save, tog, copy, del, msg);
+      card.appendChild(r);
+      box.appendChild(card);
+    });
+    const nr = el("div", "cp-row");
+    const nl = el("input"); nl.type = "text"; nl.placeholder = "اسم صاحب المفتاح الجديد"; nl.maxLength = 40;
+    const add = el("button", "", "+ مفتاح جديد"); add.type = "button";
+    const nmsg = el("small", "");
+    add.addEventListener("click", async () => {
+      const id = genKey();
+      try { await db.collection("accessKeys").doc(id).set({ label: nl.value.trim().slice(0, 40), active: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); await loadKeys(); renderKeys(); }
+      catch (e) { nmsg.textContent = "مقدرناش ننشئ. اتأكد إن قواعد Firestore الجديدة متنشورة."; }
+    });
+    nr.append(nl, add, nmsg);
+    box.appendChild(nr);
+  }
+
+  /* ---------- بيانات التجار القانونية (merchants/{kollo|malath|dorra}) ---------- */
+  const MERCH = [["kollo", "كلو بحسابو"], ["malath", "ملاذ"], ["dorra", "درة"]];
+  const MFIELDS = [["legalName", "الاسم القانوني"], ["address", "العنوان"], ["phone", "التليفون"], ["email", "البريد الإلكتروني"], ["commercialRegister", "رقم السجل التجاري"], ["taxCard", "رقم البطاقة الضريبية"]];
+  async function renderMerchants() {
+    let box = $("catMerch");
+    if (box) box.remove();
+    box = el("div");
+    box.id = "catMerch";
+    view.appendChild(box);
+    box.appendChild(el("div", "sec-title", "بيانات البائعين القانونية"));
+    box.appendChild(el("p", "cat-hint", "الاسم القانوني والعنوان والسجل التجاري والبطاقة الضريبية. اللي بتكتبه هنا بيظهر لأي زائر في أسفل الموقع وصفحتي الخصوصية والاسترجاع، فاكتب بس اللي عايز يبقى معلن (ما تكتبش رقم قومي ولا بيانات شخصية). الخانة الفاضية مش بتظهر."));
+    let snap = null;
+    try { snap = await db.collection("merchants").get(); } catch (e) { box.appendChild(el("div", "empty", "مقدرناش نحمّل البيانات. اتأكد إن قواعد Firestore الجديدة (merchants) متنشورة.")); return; }
+    MERCH.forEach(([id, nm]) => {
+      const d = snap.docs.find((x) => x.id === id);
+      const v = d ? d.data() || {} : {};
+      const card = el("div", "cp-card");
+      card.appendChild(el("strong", "", nm));
+      const inputs = {};
+      MFIELDS.forEach(([k, l]) => {
+        const r = el("div", "cp-row");
+        const lab = el("span", "cp-label", l);
+        const inp = el("input"); inp.type = "text"; inp.value = v[k] || ""; inp.maxLength = 200; inp.style.width = "min(420px, 100%)";
+        if (k === "phone" || k === "email" || k === "commercialRegister" || k === "taxCard") inp.dir = "ltr";
+        inputs[k] = inp; r.append(lab, inp); card.appendChild(r);
+      });
+      const bar = el("div", "cp-row");
+      const save = el("button", "", "حفظ"); save.type = "button";
+      const msg = el("small", "");
+      save.addEventListener("click", async () => {
+        const data = { updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+        MFIELDS.forEach(([k]) => { data[k] = inputs[k].value.trim().slice(0, 200); });
+        try { await db.collection("merchants").doc(id).set(data); msg.textContent = "اتحفظ ✓"; } catch (e) { msg.textContent = "مقدرناش نحفظ. اتأكد إن القواعد الجديدة متنشورة."; }
+      });
+      bar.append(save, msg); card.appendChild(bar);
+      box.appendChild(card);
+    });
+  }
+
   /* ---------- التحميل ---------- */
   async function load() {
     try {
@@ -537,6 +653,8 @@
         if (Number(v.offerPercent) > 0) e.offerPercent = Number(v.offerPercent);
         if (typeof v.inOffers === "boolean") e.inOffers = v.inOffers;
         if (typeof v.inBest === "boolean") e.inBest = v.inBest;
+        if (typeof v.details === "string" && v.details.trim()) e.details = v.details;
+        if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn;
         edits[d.id] = e;
       });
       banners = [];
