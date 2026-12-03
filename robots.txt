@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kollobe7sabo.pages.dev/sitemap.xml
+Sitemap: https://kollobe7sabo.kollo-company.workers.dev/sitemap.xml

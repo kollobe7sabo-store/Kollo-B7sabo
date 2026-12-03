@@ -1,0 +1,8 @@
+wrangler.jsonc
+.assetsignore
+firebase-guide.md
+firestore.rules.txt
+*.zip
+New Text Document.txt
+.git
+node_modules
