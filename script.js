@@ -1113,8 +1113,7 @@ function submitOrder(e) {
 function finalizeOrder(data) {
 
   const t = getTotals();   // نحسبها قبل ما نفضّي السلة
-  const url = `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(buildMessage(data))}`;
-  window.open(url, "_blank", "noopener");
+  // (واتساب الطلب اتشال: الطلب بيتسجل في النظام بس، والنسخة الفعلية في checkout.js)
 
   // حفظ الطلب في قاعدة بيانات Firebase (بيشتغل بس لو العميل مسجل دخول)
   // التفاصيل في firebase-app.js — ولو حصلت أي مشكلة، الطلب واصل واتساب أصلاً

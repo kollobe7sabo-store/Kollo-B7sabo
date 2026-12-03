@@ -202,13 +202,11 @@
   }
 
   /* ---------- إرسال الطلب: التسجيل المباشر في النظام ---------- */
-  // بنحتفظ بالنسخة القديمة (واتساب) كاحتياطي لو Firebase لسه مش متظبط
-  const whatsappFinalize = window.finalizeOrder;
-
   window.finalizeOrder = async function (data) {
-    // لو Firebase مش متظبط لسه: النظام القديم (واتساب) زي ما هو
+    // الطلب بيتسجل في النظام بس (مفيش واتساب). لو الاتصال مش جاهز نوقف ونقول للعميل، والسلة تفضل زي ما هي
     if (!(window.KOLLO && KOLLO.enabled && KOLLO.user)) {
-      whatsappFinalize(data);
+      $("formError").textContent = "الاتصال بالنظام مش جاهز دلوقتي. اتأكد من النت وجرب تاني بعد ثواني.";
+      $("formError").hidden = false;
       return;
     }
 
@@ -287,12 +285,6 @@
         wizNext();
       }
     });
-    // لو Firebase لسه مش متظبط، الطلب بينبعت واتساب زي الأول — نعدّل الجملة اللي تحت الزرار
-    if (!(window.KOLLO && KOLLO.enabled)) {
-      const hint = document.querySelector("#wizard .hint");
-      if (hint) hint.textContent = "هتتحول لواتساب برسالة جاهزة، دوس إرسال لتأكيد الطلب.";
-      $("wizSubmit").textContent = "إرسال الطلب على واتساب";
-    }
     // نعيد حساب العرض أول ما السلة تتفتح ولو حالة الدخول اتغيرت
     $("openCart").addEventListener("click", () => setTimeout(decideView, 50));
     window.addEventListener("kollo-auth", refreshProfile);
