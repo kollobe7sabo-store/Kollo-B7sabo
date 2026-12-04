@@ -1110,3 +1110,9 @@ body.on-extra .float-whats { bottom: 98px !important; }
 #listView .add-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 #listView .add-btn:disabled { background: transparent; border-color: var(--line); color: var(--muted); }
 @media (max-width: 520px) { #listView { padding-inline: 0; border-radius: 0; } }
+
+/* منتجات صفحة دُرة: نص الكارت بلون الصفحة */
+.dorra .card { background: #fff; border: 1px solid var(--d-accent, #B76E79); border-radius: 14px; padding: 12px 10px 14px; }
+.dorra .card .p-name, .dorra .card .price, .dorra .card .p-vendor, .dorra .card .p-cat { color: var(--d-text, #4A2C2A); }
+.dorra .card .old-price { color: #8a8f9c; }
+.dorra #dorra-products .container { padding: 0 12px; }

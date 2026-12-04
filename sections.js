@@ -199,13 +199,15 @@
   function renderDorra() {
     const t = DORRA.theme || {};
     const style = `--d-bg:${esc(t.bg)};--d-text:${esc(t.text)};--d-accent:${esc(t.accent)};` + (t.font ? `font-family:${esc(t.font)};` : "");
+    const dorraItems = PRODUCTS.filter((p) => p.vendor === DORRA.name);
     host.innerHTML = `<div class="dorra" style="${style}">
       <div class="dorra-head">
         <button type="button" class="back-btn dorra-back" data-xback="home">→ الرئيسية</button>
         ${DORRA.logo ? `<img class="dorra-logo" src="${esc(DORRA.logo)}" alt="${esc(DORRA.name)}">` : `<h2 class="dorra-title">${esc(DORRA.name)}</h2>`}
         ${DORRA.tagline ? `<p class="dorra-tag">${esc(DORRA.tagline)}</p>` : ""}
       </div>
-      ${DORRA.sections.map((s) => `
+      ${dorraItems.length ? `<section class="dorra-block" id="dorra-products"><h3 class="dorra-sec">منتجات ${esc(DORRA.name)}</h3><div class="container"><div class="grid">${dorraItems.map((p) => cardHTML(p)).join("")}</div></div></section>` : ""}
+      ${DORRA.sections.filter((s) => (s.images || []).some(Boolean)).map((s) => `
         <section class="dorra-block" id="dorra-${esc(s.id)}">
           <h3 class="dorra-sec">${esc(s.title)}</h3>
           <div class="slider" data-slider>
