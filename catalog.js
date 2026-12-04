@@ -11,6 +11,8 @@
   const C = {
     ready: false,
     edits: {},                                  // "12" -> { price, offerPercent, inOffers, inBest }
+    customRaw: [],
+    custom: [],                                  // منتجات اتضافت من اللوحة
     banners: { kollo: [], malath: [] },          // بانرات من اللوحة
     fetched: {},                                 // أكواد اتجابت بالاسم (مش عامة)
     fetchCoupon: fetchCoupon,
@@ -97,12 +99,50 @@
     return {};
   }
 
+
+  /* ---------- منتجات مضافة من اللوحة (catalog/{رقم} فيها custom: true) ---------- */
+  function customFromDoc(id, v) {
+    const cl = (s, n) => String(s == null ? "" : s).replace(/[<>"`\\]/g, "").replace(/'/g, "\u2019").trim().slice(0, n);
+    const okImg = (u) => typeof u === "string" && u.length < 400000 && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u) || /^images\/[A-Za-z0-9_.\-]+$/.test(u));
+    const num = Number(id);
+    const price = Math.round(Number(v.price) || 0);
+    const name = cl(v.name, 80);
+    if (!(num > 0) || !name || !(price > 0)) return null;
+    const imgs = (Array.isArray(v.images) ? v.images : []).filter(okImg).slice(0, 4);
+    const colors = cl(v.colors, 80);
+    const sizes = (Array.isArray(v.sizes) ? v.sizes : []).map((x) => cl(x, 12)).filter(Boolean).slice(0, 12);
+    const features = (Array.isArray(v.features) ? v.features : []).map((x) => cl(x, 60)).filter(Boolean).slice(0, 8);
+    const p = {
+      id: num, store: "kollo", category: cl(v.category, 30) || "clothes", name: name, price: price, oldPrice: 0,
+      emoji: cl(v.emoji, 4) || "\uD83D\uDECD\uFE0F", image: imgs[0] || "", images: imgs, badge: cl(v.badge, 20),
+      inStock: v.inStock !== false, desc: cl(v.desc, 160), details: cl(v.details, 2000), features: features,
+      specs: colors ? [["\u0627\u0644\u0623\u0644\u0648\u0627\u0646", colors]] : [], _custom: true
+    };
+    const vendor = cl(v.vendor, 40);
+    if (vendor) p.vendor = vendor;
+    if (sizes.length) p.sizes = sizes;
+    return p;
+  }
+  // يضيف المنتجات المضافة لـ PRODUCTS ويشيل اللي اتمسح
+  function syncCustom(list) {
+    if (typeof PRODUCTS === "undefined") return;
+    const keep = {};
+    (list || []).forEach((c) => {
+      keep[String(c.id)] = true;
+      const ex = PRODUCTS.find((p) => String(p.id) === String(c.id));
+      if (!ex) PRODUCTS.push(c);
+      else if (ex._custom) { Object.assign(ex, c); delete ex._base; }
+    });
+    for (let i = PRODUCTS.length - 1; i >= 0; i--) if (PRODUCTS[i]._custom && !keep[String(PRODUCTS[i].id)]) PRODUCTS.splice(i, 1);
+  }
+
   /* ---------- تطبيق الأسعار والخصومات على PRODUCTS ---------- */
   function applyPrices() {
     if (typeof PRODUCTS === "undefined") return;
     PRODUCTS.forEach((p) => {
-      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details };
+      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details, sizes: p.sizes };
       p.details = p._base.details;
+      p.sizes = p._base.sizes;
       p.detailsEn = "";
       p.price = p._base.price;
       p.oldPrice = p._base.oldPrice;
@@ -118,6 +158,7 @@
       // وصف المنتج من اللوحة (عربي، والإنجليزي محفوظ لزرار اللغة)
       if (e.details) p.details = e.details;
       if (e.detailsEn) p.detailsEn = e.detailsEn;
+      if (Array.isArray(e.sizes) && e.sizes.length) p.sizes = e.sizes.slice();   // مقاسات من اللوحة بتغلب مقاسات الكود
       const price = Number(e.price) || 0;
       if (price > 0) {
         p.price = Math.round(price);
@@ -194,10 +235,19 @@
   /* ---------- كاش المتصفح ---------- */
   function saveCache() {
     try { localStorage.setItem(LS, JSON.stringify({ edits: C.edits, banners: C.banners, coupons: C.couponList })); } catch (e) {}
+    try {
+      const j = JSON.stringify(C.customRaw || []);
+      if (j.length < 1500000) localStorage.setItem(LS + "_custom", j); else localStorage.removeItem(LS + "_custom");
+    } catch (e) {}
   }
   function loadCache() {
     try {
       const raw = JSON.parse(localStorage.getItem(LS) || "null");
+      try {
+        const cu = JSON.parse(localStorage.getItem(LS + "_custom") || "[]");
+        if (Array.isArray(cu)) { C.customRaw = cu; C.custom = cu.map((x) => customFromDoc(x && x.id, x || {})).filter(Boolean); }
+      } catch (e2) {}
+      syncCustom(C.custom);
       if (!raw) return false;
       if (raw.edits && typeof raw.edits === "object") C.edits = raw.edits;
       if (raw.banners && typeof raw.banners === "object") C.banners = { kollo: raw.banners.kollo || [], malath: raw.banners.malath || [] };
@@ -223,8 +273,11 @@
       cpSnap.forEach((d) => coupons.push(couponFromDoc(d.id, d.data() || {})));
     }
     const edits = {};
+    const custom = [];
+    const customRaw = [];
     catSnap.forEach((d) => {
       const v = d.data() || {};
+      if (v.custom === true) { const c = customFromDoc(d.id, v); if (c) { custom.push(c); customRaw.push(Object.assign({ id: d.id }, v, { updatedAt: null, createdAt: null })); } }
       const e = {};
       if (Number(v.price) > 0) e.price = Number(v.price);
       if (typeof v.oldPrice === "number" && v.oldPrice >= 0) e.oldPrice = v.oldPrice;
@@ -233,6 +286,10 @@
       if (typeof v.inBest === "boolean") e.inBest = v.inBest;
       if (typeof v.details === "string" && v.details.trim()) e.details = v.details.slice(0, 2000);
       if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn.slice(0, 2000);
+      if (Array.isArray(v.sizes)) {
+        const sz = v.sizes.map((x) => String(x).replace(/[<>"'&`\\]/g, "").trim().slice(0, 12)).filter(Boolean).slice(0, 12);
+        if (sz.length) e.sizes = sz;
+      }
       edits[d.id] = e;
     });
     const banners = { kollo: [], malath: [] };
@@ -241,10 +298,13 @@
       if (v.active === false) return;
       const st = v.store === "malath" ? "malath" : "kollo";
       const safeUrl = (u) => { u = String(u || "").trim(); return /^(https?:\/\/|\/|#|[A-Za-z0-9_.\-]+(\.html)?(\?|#|$))/.test(u) && !/^\s*(javascript|data|vbscript):/i.test(u) ? esc(u) : ""; };
-      banners[st].push({ id: d.id, title: esc(v.title), text: esc(v.text), cta: esc(v.cta), image: safeUrl(v.image), link: safeUrl(v.link), icon: esc(v.icon), order: Number(v.order) || 0 });
+      const safeColor = (c) => { const t = String(c || "").trim(); return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(t) ? t : ""; };
+      banners[st].push({ id: d.id, title: esc(v.title), text: esc(v.text), cta: esc(v.cta), image: safeUrl(v.image), link: safeUrl(v.link), icon: esc(v.icon), style: esc(v.style), color: safeColor(v.color), order: Number(v.order) || 0 });
     });
     Object.keys(banners).forEach((st) => banners[st].sort((a, b) => a.order - b.order));
     C.edits = edits;
+    C.custom = custom;
+    C.customRaw = customRaw;
     C.banners = banners;
     if (coupons) C.couponList = coupons;
     C.ready = true;
@@ -257,6 +317,7 @@
     if (!fsReady()) return;
     pull().then((ok) => {
       if (!ok) return;
+      syncCustom(C.custom);
       applyPrices();
       applyCoupons();
       try {

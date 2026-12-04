@@ -35,10 +35,9 @@
   const db = firebase.firestore();
   KOLLO.enabled = true;
 
-  // دخول مجهول تلقائي لكل زائر: عشان طلب الضيف (من غير حساب) يتسجل
-  // في النظام برضه. مش بيطلب من العميل أي حاجة ولا بيظهر في الواجهة.
-  // محتاج تفعيل مزود Anonymous من لوحة Firebase (الخطوة 2 في الدليل).
-  auth.signInAnonymously().catch((e) => console.warn("Kollo: الدخول المجهول مش متفعّل لسه", e.code));
+  // ثبات الجلسة: بنحفظ الدخول على الجهاز نفسه (LOCAL) مش على التاب،
+  // عشان العميل يفضل مسجل دخول لحد ما يدوس "تسجيل خروج" بنفسه.
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
   const $ = (id) => document.getElementById(id);
 
@@ -105,9 +104,9 @@
     btn.disabled = false;
   }
 
-  // تذكرني: متحدد = الدخول يفضل على الجهاز، مش متحدد = يخلص لما المتصفح يتقفل
+  // الدخول بيفضل محفوظ على الجهاز لحد ما العميل يدوس "تسجيل خروج" بنفسه.
   async function setRemember() {
-    try { await auth.setPersistence($("accRemember") && !$("accRemember").checked ? firebase.auth.Auth.Persistence.SESSION : firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
+    try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
   }
 
   async function doForgot() {
@@ -315,6 +314,10 @@
 
   /* ---------- متابعة حالة الدخول ---------- */
   auth.onAuthStateChanged((u) => {
+    // دخول مجهول للزوار بس (عشان طلب الضيف يتسجل في النظام).
+    // لو فيه حساب مسجل دخول مبنلمسوش خالص: النداء القديم كان بيعمل جلسة
+    // مجهولة مع كل فتحة صفحة، فبيطرد العميل من حسابه كل ما يرجع للموقع.
+    if (!u) auth.signInAnonymously().catch((e) => console.warn("Kollo: الدخول المجهول مش متفعّل لسه", e.code));
     KOLLO.user = u;
     const realUser = u && !u.isAnonymous ? u : null;
     KOLLO.isAdmin = !!realUser && Array.isArray(ADMIN_UIDS) && ADMIN_UIDS.includes(realUser.uid);

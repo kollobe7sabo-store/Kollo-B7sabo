@@ -146,6 +146,18 @@ function startBest() {
 /* ---------- البانرز ---------- */
 let bannerIdx = 0, bannerTimer = null;
 
+// لون البانر المخصص من اللوحة: نتأكد إنه هيكس صح، ولون الكتابة يتحدد حسب إضاءة اللون
+function bannerHex(c) {
+  const v = String(c || "").trim();
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) ? v : "";
+}
+function bannerInk(hex) {
+  let h = hex.replace("#", "");
+  if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#26352F" : "#F7F5F0";
+}
+
 // بانر العروض بيتضاف أول بانر طول ما العرض شغال، وبعدها البانرز العادية من BANNERS
 function bannerList() {
   const dyn = (window.KOLLO_CATALOG && KOLLO_CATALOG.bannersFor) ? KOLLO_CATALOG.bannersFor("kollo") : [];
@@ -166,12 +178,17 @@ function renderBanners() {
   box.innerHTML = `
     <div class="b-track" id="bTrack">
       ${list
-        .map(
-          (b, i) => `<div class="b-slide ${b.style === "orange" ? "b-orange" : "b-navy"}" ${b.image ? `style="background-image:url('${b.image}')"` : ""} data-go="${i}" role="button" tabindex="0">
+        .map((b, i) => {
+          const hex = bannerHex(b.color);
+          const cls = hex ? "b-custom" : b.style === "orange" ? "b-orange" : "b-navy";
+          const sty = b.image
+            ? `style="background-image:url('${b.image}')"`
+            : hex ? `style="background-color:${hex};--b-ink:${bannerInk(hex)};--b-bg:${hex}"` : "";
+          return `<div class="b-slide ${cls}" ${sty} data-go="${i}" role="button" tabindex="0">
             ${b.image ? "" : `<span class="b-icon">${ico(b.icon || "gift")}</span>
             <div class="b-text"><h3>${b.title}</h3><p>${b.text || ""}</p>${b.cta ? `<span class="b-cta">${b.cta}</span>` : ""}</div>`}
-          </div>`
-        )
+          </div>`;
+        })
         .join("")}
     </div>
     ${list.length > 1 ? `<div class="b-dots">${list.map((_, i) => `<button class="b-dot" data-dot="${i}" aria-label="بانر ${i + 1}"></button>`).join("")}</div>` : ""}`;
@@ -255,6 +272,9 @@ function productImage(p) {
 }
 
 /* ---------- المحفوظات (احفظ لبعدين) ---------- */
+// قلب SVG بدل الرمز ♥: الرمز بيتعرض إيموجي أحمر على أندرويد ومش بيتأثر باللون،
+// فالمحفوظ وغير المحفوظ كانوا بيبانوا زي بعض. الـ SVG بياخد لونه من الـ CSS.
+const HEART_SVG = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.4c-.4 0-.8-.15-1.1-.42C6.6 16.3 3 13.1 3 9.6 3 6.9 5.1 4.8 7.7 4.8c1.6 0 3.1.8 4.3 2.2 1.2-1.4 2.7-2.2 4.3-2.2C18.9 4.8 21 6.9 21 9.6c0 3.5-3.6 6.7-7.9 10.4-.3.27-.7.4-1.1.4z"/></svg>';
 let savedIds = [];
 try { savedIds = JSON.parse(localStorage.getItem("kollo_saved") || "[]").filter(Number.isFinite); } catch (e) { savedIds = []; }
 function isSaved(id) { return savedIds.includes(Number(id)); }
@@ -272,7 +292,7 @@ function updateSavedUI() {
   if (pm && typeof modalProduct !== "undefined" && modalProduct) {
     const on = isSaved(modalProduct.id);
     pm.classList.toggle("on", on);
-    pm.textContent = on ? "♥ محفوظ" : "♡ احفظ لبعدين";
+    pm.innerHTML = `${HEART_SVG}<span>${on ? "محفوظ" : "احفظ لبعدين"}</span>`;
   }
 }
 function persistSaved() {
@@ -299,7 +319,7 @@ function cardHTML(p, badge) {
   return `
     <article class="card">
       ${b ? `<span class="badge">${b}</span>` : ""}
-      <button type="button" class="save-btn ${isSaved(p.id) ? "on" : ""}" data-save="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="احفظ لبعدين">♥</button>
+      <button type="button" class="save-btn ${isSaved(p.id) ? "on" : ""}" data-save="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="احفظ لبعدين">${HEART_SVG}</button>
       <div class="p-img ${p.image ? "has-photo" : ""}" data-open="${p.id}">${productImage(p)}</div>
       <div class="p-body">
         <h3 class="p-name" data-open="${p.id}">${p.name}</h3>

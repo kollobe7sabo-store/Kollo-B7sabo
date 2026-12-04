@@ -208,6 +208,10 @@ body.is-home .scroll-hint { display: flex; }
   font-weight: 800; padding: 8px 18px; border-radius: 999px; font-size: .9rem;
 }
 .b-orange .b-cta { background: var(--ink); color: var(--cream); }
+/* لون بانر مخصص من لوحة الطلبات */
+.b-slide.b-custom { background-image: none; color: var(--b-ink, #F7F5F0); }
+.b-custom .b-icon { background: rgba(127,127,127,.16); color: var(--b-ink, #F7F5F0); border-color: rgba(127,127,127,.34); }
+.b-custom .b-cta { background: var(--b-ink, #F7F5F0); color: var(--b-bg, #26352F); }
 .b-dots { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
 .b-dot { width: 8px; height: 8px; border-radius: 99px; border: 0; padding: 0; background: rgba(247,245,240,.4); transition: width .25s, background .25s; }
 .b-dot.on { width: 24px; background: var(--cream); }
@@ -1053,7 +1057,7 @@ body { padding-bottom: 96px; }
 body.on-malath .float-bar { background: #12285A; box-shadow: 0 8px 24px rgba(0,0,0,.28), 0 0 0 1px rgba(201,162,39,.7); }
 
 
-.save-btn { position: absolute; top: 4px; inset-inline-end: 4px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #1F4D3A; color: var(--ink); font-size: 1.15rem; line-height: 1; display: grid; place-items: center; box-shadow: 0 1px 6px rgba(0,0,0,.2); cursor: pointer; transition: transform .15s, color .15s; }
+.save-btn { position: absolute; top: 4px; inset-inline-end: 4px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #1F4D3A; color: rgba(247,245,240,.82); font-size: 1.15rem; line-height: 1; display: grid; place-items: center; box-shadow: 0 1px 6px rgba(0,0,0,.2); cursor: pointer; transition: transform .15s, color .15s; }
 .save-btn.on { color: #FFF6DC; }
 .malath .save-btn:not(.on), .m-hscroll .save-btn:not(.on) { color: #fff; }
 .malath .save-btn { background: #12285A; }
@@ -1071,3 +1075,38 @@ body.on-malath .float-bar { background: #12285A; }
 body.on-extra .float-whats { bottom: 98px !important; }
 .coming-soon .float-bar { display: none; }
 .float-feedback { bottom: 166px !important; }
+
+/* ===== ديسمبر 2026: القلب بقى SVG (خط = مش محفوظ، مالي = محفوظ) ===== */
+.save-btn .heart { width: 18px; height: 18px; display: block; pointer-events: none; }
+.save-btn .heart path { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linejoin: round; }
+.save-btn.on .heart path { fill: currentColor; }
+.pm-save { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pm-save .heart { width: 17px; height: 17px; }
+.pm-save .heart path { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linejoin: round; }
+.pm-save.on .heart path { fill: currentColor; }
+
+/* ===== ديسمبر 2026: صف "الأكثر مبيعاً" على خلفية الصفحة (شيلنا الصندوق الغامق) ===== */
+.showroom { background: transparent; border-radius: 0; padding: 0; margin-top: 0; color: var(--text); }
+.showroom .sec-title { color: var(--text); border-bottom: 2px solid var(--accent); }
+.showroom .sec-title .ico { color: var(--accent); }
+.showroom .card::before { color: var(--muted); }
+.showroom .p-name, .showroom .price { color: var(--text); }
+.showroom .old-price { color: var(--muted); }
+.showroom .add-btn { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+.showroom .add-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.showroom .add-btn:disabled { background: transparent; border-color: var(--line); color: var(--muted); }
+@media (max-width: 520px) { .showroom { padding-inline: 0; border-radius: 0; } }
+
+/* ===== ديسمبر 2026: صفحات القوائم (تصنيف / عروض / بحث) على خلفية الصفحة من غير الصندوق الغامق ===== */
+#listView { background: transparent; border-radius: 0; color: var(--text); padding: 20px 0 34px; }
+#listView .list-head h2 { color: var(--text); }
+#listView .back-btn { color: var(--text); border-color: var(--line); background: transparent; }
+#listView .back-btn:hover { border-color: var(--accent); background: rgba(244,123,53,.1); }
+#listView .empty { color: var(--muted); }
+#listView .card::before { color: var(--muted); }
+#listView .p-name, #listView .price { color: var(--text); }
+#listView .old-price { color: var(--muted); }
+#listView .add-btn { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+#listView .add-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+#listView .add-btn:disabled { background: transparent; border-color: var(--line); color: var(--muted); }
+@media (max-width: 520px) { #listView { padding-inline: 0; border-radius: 0; } }

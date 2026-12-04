@@ -19,6 +19,8 @@
   // App Check (اختياري): بيشتغل لما تحط APP_CHECK_SITE_KEY في firebase-config.js
   try { if (typeof APP_CHECK_SITE_KEY === "string" && APP_CHECK_SITE_KEY && firebase.appCheck) firebase.appCheck().activate(APP_CHECK_SITE_KEY, true); } catch (e) { console.warn("App Check", e); }
   const auth = firebase.auth();
+  // الجلسة بتتحفظ على الجهاز (مش على التاب) عشان اللوحة متطلبش الدخول مع كل تحديث
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch((e) => console.warn("Kollo admin: ثبات الجلسة", e && e.code));
   const db = firebase.firestore();
 
   const STATUS_AR = { new: "جديد", confirmed: "اتأكد", shipping: "في التوصيل", delivered: "اتسلّم", canceled: "ملغي" };

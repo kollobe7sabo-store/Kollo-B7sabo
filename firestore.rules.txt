@@ -334,5 +334,24 @@ service cloud.firestore {
       allow list: if isAdmin() || resource.data.get("public", false) == true;
       allow write: if isAdmin();
     }
+
+    // ============================================================
+    // صفحة حسابات كلو (لعمرو وأحمد بس)
+    // لو كنت لزقت النسخة القديمة: امسحها والزق دي مكانها (فيها مجموعة جديدة acctTransfers).
+    // الصقها جوه  match /databases/{database}/documents { ... }  قبل القوس الأخير.
+    // بتستخدم دالة isAdmin() الموجودة عندك.
+    // ============================================================
+    match /acctPartners/{id}  { allow read, write: if isAdmin(); }
+    match /acctSales/{id}     { allow read, write: if isAdmin(); }
+    match /acctExpenses/{id}  { allow read, write: if isAdmin(); }
+    match /acctDues/{id}      { allow read, write: if isAdmin(); }
+    match /acctTransfers/{id} { allow read, write: if isAdmin(); }
+    match /acctSettings/{id}  { allow read, write: if isAdmin(); }
+    // السجل: الأدمن يقرا ويضيف بس. ممنوع التعديل والحذف.
+    match /acctLog/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
   }
 }

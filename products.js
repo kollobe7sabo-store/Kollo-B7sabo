@@ -559,6 +559,143 @@ const PRODUCTS = [
     details: "وصف مؤقت للمنتج، هيتبدل لما تبعت الصور والأسعار.",
     features: [],
     specs: []
+  },
+  // ---- ملابس دُرة وiCon: اتضافت ديسمبر 2026 (ID من 1001). مفيش مقاسات متسجلة لسه، أضف sizes: ["M","L"] لو عايز اختيار مقاس ----,
+  {
+    id: 1001, category: "clothes", vendor: "دُرة", name: "جيليه جينز أزرق",
+    price: 950, oldPrice: 0, emoji: "👗", image: "images/dorra-denim-vest-blue.jpg", images: ["images/dorra-denim-vest-blue.jpg", "images/dorra-denim-vest-blue-2.jpg"], badge: "", inStock: true,
+    desc: "جيليه جينز أزرق طويل بقصة واسعة وجيوب كبيرة.",
+    details: "جيليه جينز بلون أزرق فاتح بطول لحد الفخذ، من غير كمام، بياقة قميص وصف أزرار معدن قدام وجيبين كبار. قصة واسعة مريحة وبيتلبس فوق قميص أو تيشيرت.",
+    features: ["ياقة قميص", "أزرار معدن فضي", "جيبين كبار قدام", "حاشية مخيطة"],
+    specs: [["اللون", "أزرق فاتح"], ["النوع", "جيليه جينز"]]
+  },
+  {
+    id: 1002, category: "clothes", vendor: "دُرة", name: "جيليه جينز أسود",
+    price: 950, oldPrice: 0, emoji: "👗", image: "images/dorra-denim-vest-black.jpg", images: ["images/dorra-denim-vest-black.jpg"], badge: "", inStock: true,
+    desc: "جيليه جينز بلون أسود غسلة باهتة بنفس القصة الواسعة.",
+    details: "جيليه جينز رمادي غامق قريب من الأسود بغسلة باهتة، بنفس تصميم الجيليه الأزرق: طويل وبدون كمام بياقة قميص وأزرار معدن وجيبين كبار.",
+    features: ["ياقة قميص", "أزرار معدن فضي", "جيبين كبار قدام", "غسلة باهتة"],
+    specs: [["اللون", "أسود"], ["النوع", "جيليه جينز"]]
+  },
+  {
+    id: 1003, category: "clothes", vendor: "دُرة", name: "عباية سويد بأزرار",
+    price: 1290, oldPrice: 0, emoji: "👗", image: "images/dorra-abaya-buttons.jpg", images: ["images/dorra-abaya-buttons.jpg"], badge: "", inStock: true,
+    desc: "عباية طويلة بقماش سويد ناعم وقصة كلوش وأزرار على الوسط.",
+    details: "عباية طويلة واسعة بقماش شبه سويد ناعم، بخطوط منحنية على الصدر وصف أزرار مغطاة بنفس القماش، وحزام صغير بأزرار من فوق. فيها جيوب جنب وكم طويل بأستيك في الكف.",
+    features: ["قماش سويد ناعم", "قصة كلوش واسعة", "جيوب جنب", "كم بأستيك"],
+    specs: [["الألوان", "بترولي، بيج"], ["النوع", "عباية"]]
+  },
+  {
+    id: 1004, category: "clothes", vendor: "دُرة", name: "عباية سويد بكابوشون",
+    price: 1350, oldPrice: 0, emoji: "👗", image: "images/dorra-abaya-hood-1.jpg", images: ["images/dorra-abaya-hood-1.jpg", "images/dorra-abaya-hood-2.jpg", "images/dorra-abaya-hood-3.jpg"], badge: "", inStock: true,
+    desc: "عباية بيج بقماش سويد وكابوشون وصف أزرار سودا مائل.",
+    details: "عباية طويلة بلون بيج فاتح بقماش شبه سويد ناعم، بكابوشون وصف أزرار سودا بشكل مائل على الصدر. الكم واسع بأستيك في الكف وزرار على الكم، وفيها فتحات جنب.",
+    features: ["كابوشون", "صف أزرار مائل", "كم واسع بأستيك", "فتحات جنب"],
+    specs: [["اللون", "بيج"], ["النوع", "عباية"]]
+  },
+  {
+    id: 1005, category: "clothes", vendor: "دُرة", name: "فستان هودي طويل",
+    price: 1250, oldPrice: 0, emoji: "👗", image: "images/dorra-hoodie-dress.jpg", images: ["images/dorra-hoodie-dress.jpg"], badge: "", inStock: true,
+    desc: "فستان سويت شيرت طويل بلون بترولي بكابوشون وجيب كنغر.",
+    details: "فستان طويل بخامة سويت شيرت مبطنة ودافية، بكابوشون وجيب كنغر كبير قدام وفتحات جنب وحواف ضلع. قصة واسعة ومريحة.",
+    features: ["كابوشون", "جيب كنغر", "فتحات جنب", "خامة دافية"],
+    specs: [["اللون", "بترولي"], ["النوع", "فستان"]]
+  },
+  {
+    id: 1006, category: "clothes", vendor: "دُرة", name: "فستان رمادي بتفاصيل جينز",
+    price: 1650, oldPrice: 0, emoji: "👗", image: "images/dorra-grey-denim-dress.jpg", images: ["images/dorra-grey-denim-dress.jpg"], badge: "", inStock: true,
+    desc: "فستان طويل رمادي فاتح بياقة وأكمام جينز منفوخة.",
+    details: "فستان طويل بلون رمادي فاتح بخامة ميلتون سميكة ودافية، بياقة وصدر بأزرار من الجينز الأزرق وكم جينز منفوخ بأستيك. فيه جيوب جنب وقصة واسعة كلوش.",
+    features: ["ياقة وصدر جينز", "كم منفوخ بأستيك", "جيوب جنب", "قصة كلوش"],
+    specs: [["اللون", "رمادي فاتح مع أزرق جينز"], ["النوع", "فستان"]]
+  },
+  {
+    id: 1007, category: "clothes", vendor: "دُرة", name: "فستان سويت شيرت بترولي",
+    price: 1320, oldPrice: 0, emoji: "👗", image: "images/dorra-crew-dress.jpg", images: ["images/dorra-crew-dress.jpg"], badge: "", inStock: true,
+    desc: "فستان طويل بلون بترولي برقبة دائرية وكم واسع.",
+    details: "فستان طويل بخامة سويت شيرت ناعمة ودافية، برقبة دائرية وكم واسع بأستيك في الكف وفتحات جنب صغيرة وحاشية ضلع.",
+    features: ["رقبة دائرية", "كم بأستيك", "فتحات جنب", "خامة دافية"],
+    specs: [["اللون", "بترولي"], ["النوع", "فستان"]]
+  },
+  {
+    id: 1008, category: "clothes", vendor: "دُرة", name: "فستان بيج بأزرار",
+    price: 1500, oldPrice: 0, emoji: "👗", image: "images/dorra-beige-button-dress.jpg", images: ["images/dorra-beige-button-dress.jpg"], badge: "", inStock: true,
+    desc: "فستان طويل بيج بصف أزرار وكم منفوخ بطيات.",
+    details: "فستان طويل بلون بيج بقماش شبه سويد، بياقة قميص وصف أزرار مغطاة بالقماش من الصدر للحاشية، ووسط مكسر وكم منفوخ بتفاصيل طيات وأستيك. قصة كلوش واسعة.",
+    features: ["ياقة قميص", "صف أزرار كامل", "كم منفوخ بطيات", "قصة كلوش"],
+    specs: [["اللون", "بيج"], ["النوع", "فستان"]]
+  },
+  {
+    id: 1009, category: "clothes", vendor: "دُرة", name: "فستان قطيفة مضلع بحزام",
+    price: 1450, oldPrice: 0, emoji: "👗", image: "images/dorra-velvet-brown.jpg", images: ["images/dorra-velvet-brown.jpg", "images/dorra-velvet-burgundy.jpg"], badge: "", inStock: true,
+    desc: "فستان طويل بقماش قطيفة مضلع ناعم وحزام على الوسط.",
+    details: "فستان طويل بقماش قطيفة مضلع ناعم ودافي، برقبة عالية وكم واسع بأستيك في الكف وحزام قماش بيتربط على الوسط. فيه جيوب جنب وقصة كلوش.",
+    features: ["قطيفة مضلع", "رقبة عالية", "حزام قماش", "جيوب جنب"],
+    specs: [["الألوان", "أسود، بوردو"], ["النوع", "فستان"]]
+  },
+  {
+    id: 1010, category: "clothes", vendor: "iCon", name: "طقم رياضي أسود نص سوستة",
+    price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-black-halfzip.jpg", images: ["images/icon-set-black-halfzip.jpg"], badge: "", inStock: true,
+    desc: "طقم رياضي أسود بياقة عالية ونص سوستة وخطين أبيض.",
+    details: "طقم رجالي أسود: سويت شيرت بياقة عالية ونص سوستة وخطين أبيض على الكمين، وبنطلون جوجر بخطين أبيض على الجنب وأستيك في الرجل.",
+    features: ["ياقة عالية بنص سوستة", "خطين أبيض على الكمين", "بنطلون جوجر", "أستيك في الرجل"],
+    specs: [["اللون", "أسود"], ["النوع", "طقم رجالي"]]
+  },
+  {
+    id: 1011, category: "clothes", vendor: "iCon", name: "طقم رياضي زيتي",
+    price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-olive.jpg", images: ["images/icon-set-olive.jpg"], badge: "", inStock: true,
+    desc: "طقم رياضي زيتي بقصة واسعة وحواف بيضا رفيعة.",
+    details: "طقم رجالي زيتي: جاكيت نص سوستة بقصة واسعة وحواف بيضا رفيعة على الكتف والكم، وبنطلون واسع بخيط رباط وحافة بيضا على الجنب.",
+    features: ["جاكيت نص سوستة", "حواف بيضا رفيعة", "بنطلون واسع بخيط رباط", "قصة واسعة"],
+    specs: [["اللون", "زيتي"], ["النوع", "طقم رجالي"]]
+  },
+  {
+    id: 1012, category: "clothes", vendor: "iCon", name: "طقم جاكيت بأزرار أسود",
+    price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-black-button.jpg", images: ["images/icon-set-black-button.jpg"], badge: "", inStock: true,
+    desc: "طقم أسود: جاكيت قصير بأزرار وبنطلون واسع بحواف بيضا.",
+    details: "طقم رجالي أسود: جاكيت قصير بياقة وصف أزرار قدام وتطريز صغير على الصدر، وبنطلون واسع جداً بخيط رباط وحواف بيضا وتطريز على الجنب.",
+    features: ["جاكيت قصير بأزرار", "بنطلون واسع جداً", "حواف بيضا", "تطريز صغير"],
+    specs: [["اللون", "أسود"], ["النوع", "طقم رجالي"]]
+  },
+  {
+    id: 1013, category: "clothes", vendor: "iCon", name: "طقم جاكيت بأزرار رمادي",
+    price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-grey-button.jpg", images: ["images/icon-set-grey-button.jpg"], badge: "", inStock: true,
+    desc: "طقم رمادي: جاكيت بأزرار وبنطلون واسع بحواف سودا.",
+    details: "طقم رجالي رمادي ملانج بخامة ميلتون سميكة ودافية: جاكيت بياقة وأزرار قدام وخط أسود رفيع على الصدر، وبنطلون واسع جداً بحواف سودا رفيعة.",
+    features: ["جاكيت بأزرار", "بنطلون واسع جداً", "حواف سودا رفيعة", "ميلتون دافي"],
+    specs: [["الألوان", "رمادي، أسود"], ["النوع", "طقم رجالي"]]
+  },
+  {
+    id: 1014, category: "clothes", vendor: "iCon", name: "بنطلون سويت واسع رمادي",
+    price: 650, oldPrice: 0, emoji: "👗", image: "images/icon-pants-grey.jpg", images: ["images/icon-pants-grey.jpg"], badge: "", inStock: true,
+    desc: "بنطلون رياضي رمادي بقصة واسعة مستقيمة.",
+    details: "بنطلون رياضي رمادي ملانج بقصة واسعة مستقيمة، بخياطة بارزة على الرجل وجيوب جنب ووسط بأستيك. خامة ميلتون دافية.",
+    features: ["قصة واسعة مستقيمة", "جيوب جنب", "وسط بأستيك", "ميلتون دافي"],
+    specs: [["اللون", "رمادي"], ["النوع", "بنطلون رجالي"]]
+  },
+  {
+    id: 1015, category: "clothes", vendor: "iCon", name: "بلوفر وافل بيج",
+    price: 350, oldPrice: 0, emoji: "👗", image: "images/icon-waffle-sweater.jpg", images: ["images/icon-waffle-sweater.jpg"], badge: "", inStock: true,
+    desc: "بلوفر بيج بخامة وافل ناعمة ورقبة دائرية.",
+    details: "بلوفر رجالي بيج برقبة دائرية وكم طويل بأستيك، بخامة وافل محببة وناعمة وقصة واسعة مريحة.",
+    features: ["خامة وافل", "رقبة دائرية", "كم طويل بأستيك", "قصة واسعة"],
+    specs: [["الألوان", "بيج، أبيض"], ["النوع", "بلوفر رجالي"]]
+  },
+  {
+    id: 1016, category: "clothes", name: "طقم هودي مضلع رمادي",
+    price: 840, oldPrice: 0, emoji: "👗", image: "images/set-ribbed-hoodie-grey.jpg", images: ["images/set-ribbed-hoodie-grey.jpg"], badge: "", inStock: true,
+    desc: "طقم رمادي غامق بخامة مضلعة: هودي وبنطلون جوجر.",
+    details: "طقم رجالي رمادي غامق بقماش مضلع ناعم: هودي بصدر أزرار وبنطلون جوجر بأستيك في الرجل.",
+    features: ["هودي بصدر أزرار", "بنطلون جوجر", "قماش مضلع ناعم"],
+    specs: [["اللون", "رمادي غامق"], ["النوع", "طقم رجالي"]]
+  },
+  {
+    id: 1017, category: "clothes", name: "طقم هودي سوستة أسود",
+    price: 1200, oldPrice: 0, emoji: "👗", image: "images/set-zip-hoodie-black.jpg", images: ["images/set-zip-hoodie-black.jpg"], badge: "", inStock: true,
+    desc: "طقم أسود: هودي بسوستة وبنطلون رياضي.",
+    details: "طقم رجالي أسود: هودي بسوستة وكابوشون وخيط، وبنطلون رياضي بأستيك وخيط رباط، بطبعة شبه أديداس على الصدر والبنطلون. خامة ميلتون دافية.",
+    features: ["هودي بسوستة وكابوشون", "بنطلون بخيط رباط", "ميلتون دافي"],
+    specs: [["اللون", "أسود"], ["النوع", "طقم رجالي"]]
   }
 ];
 
@@ -619,7 +756,7 @@ const FREE_SLOTS = {
 // ============================================================
 const BANNERS = [
   { title: "عطور My Way", text: "برفانات My Way بأسعار تبدأ من 140 ج", cta: "تسوق العطور", icon: "perfume", style: "navy", go: { cat: "perfumes" } },
-  { title: "كل يوم توصيل أرخص", text: "اطلب كل يوم والتوصيل يوصل لمجاني", cta: "اعرف أكتر", icon: "bolt", style: "orange", go: { info: "streak" } },
+  { title: "كل يوم توصيل أرخص (قريباً)", text: "اطلب كل يوم والتوصيل يوصل لمجاني", cta: "", icon: "bolt", style: "orange", go: {} },
 ];
 
 // ============================================================
