@@ -4,6 +4,8 @@
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `${n.toLocaleString("en-US")} ج`;
+// تحويل أي نص لـ HTML آمن (أي كود متخبّي في اسم منتج أو ملاحظة ميتنفذش)
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // أيقونة من مجموعة الأيقونات الموحدة (الأسماء في أول index.html)
 const ico = (name, cls = "") => `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
@@ -43,15 +45,66 @@ function loadCart() {
     // نتأكد إن المنتجات لسه موجودة في القائمة وإن المقاس (لو مطلوب) لسه صحيح
     return saved.filter((i) => {
       const p = PRODUCTS.find((x) => x.id === i.id);
-      return p && p.inStock && !catHidden(p.category) && (!hasSizes(p) || p.sizes.includes(i.size));
+      const o = p ? sizeOf(p, i.size) : null;
+      return p && p.inStock && !catHidden(p.category) && (!hasSizes(p) || (o && o.inStock !== false));
     });
   } catch (e) {
     return [];
   }
 }
-// المنتج ليه مقاسات لو عنده sizes في products.js
-function hasSizes(p) {
-  return Array.isArray(p.sizes) && p.sizes.length > 0;
+// أحجام المنتج:
+//   variants: [{ label:"1 كجم", price:40, oldPrice:0, image:"", inStock:true }]  ← البقالة (سعر لكل حجم)
+//   sizes:    ["M","L","XL"]                                                      ← الملابس (سعر واحد للمنتج)
+// الدالة دي بتوحّد الاتنين في شكل واحد، والباقي في الموقع بيتعامل مع sizeOptions بس.
+function sizeOptions(p) {
+  if (!p) return [];
+  if (Array.isArray(p.variants) && p.variants.length) {
+    return p.variants
+      .filter((v) => v && v.label)
+      .map((v) => ({
+        label: String(v.label),
+        price: Number(v.price) || 0,
+        oldPrice: Number(v.oldPrice) || 0,
+        image: v.image || "",
+        inStock: v.inStock !== false
+      }));
+  }
+  if (Array.isArray(p.sizes) && p.sizes.length) {
+    return p.sizes.map((x) => ({
+      label: String(x),
+      price: Number(p.price) || 0,
+      oldPrice: Number(p.oldPrice) || 0,
+      image: "",
+      inStock: true
+    }));
+  }
+  return [];
+}
+function hasSizes(p) { return sizeOptions(p).length > 0; }
+function sizeOf(p, size) {
+  const opts = sizeOptions(p);
+  if (!opts.length) return null;
+  return opts.find((o) => o.label === String(size || "")) || null;
+}
+// سعر البيع الفعلي: سعر الحجم لو المنتج بالحجم، وإلا سعر المنتج
+function sizePrice(p, size) {
+  const o = sizeOf(p, size);
+  return o ? o.price : Number(p && p.price) || 0;
+}
+function sizeOldPrice(p, size) {
+  const o = sizeOf(p, size);
+  return o ? o.oldPrice : Number(p && p.oldPrice) || 0;
+}
+// أقل سعر (بيتعرض على الكارت لكلام "من ... ج")
+function priceFrom(p) {
+  const opts = sizeOptions(p);
+  if (!opts.length) return Number(p && p.price) || 0;
+  return Math.min.apply(null, opts.map((o) => o.price));
+}
+// اسم الحجم في الواجهة: بقالة = الحجم، ملابس = المقاس
+function sizeWord(p) {
+  if (p && p.variantWord) return p.variantWord;
+  return p && Array.isArray(p.variants) && p.variants.length ? "الحجم" : "المقاس";
 }
 function saveCart() {
   try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {}
@@ -111,17 +164,42 @@ function renderHome() {
   const brands = (typeof BRANDS !== "undefined" ? BRANDS : []).filter((b) =>
     b.external || b.page || PRODUCTS.some((p) => brandOf(p) === b.name && !catHidden(p.category))   // ملاذ ودُرة بيظهروا من غير منتجات
   );
-  $("brandRow").innerHTML = brands
+  $("brandRow").innerHTML = brandTilesHTML(brands);
+  $("brandRow").previousElementSibling.hidden = $("brandRow").hidden = !brands.length;
+
+  renderBanners();
+}
+
+function brandTilesHTML(brands) {
+  return brands
     .map(
       (b) => `<button class="brand-tile" data-brand="${b.name}">
-        <span class="brand-logo">${b.logo ? `<img src="${b.logo}" alt="${b.name}" loading="lazy">` : ico(b.icon || "star")}</span>
+        <span class="brand-logo${b.fill ? " fill" : ""}">${b.logo ? `<img src="${b.logo}" alt="${b.name}" loading="lazy">` : ico(b.icon || "star")}</span>
         <span class="brand-name">${b.name}</span>
       </button>`
     )
     .join("");
-  $("brandRow").previousElementSibling.hidden = $("brandRow").hidden = !brands.length;
-
-  renderBanners();
+}
+// براندات البقالة: بتظهر فوق منتجات البقالة (اللي ليها لوجو الأول)
+function groceryBrands() {
+  const names = new Set(PRODUCTS.filter((p) => p.category === "grocery" && !catHidden(p.category)).map(brandOf).filter(Boolean));
+  const list = BRANDS.filter((b) => names.has(b.name));
+  return list.filter((b) => b.logo).concat(list.filter((b) => !b.logo));
+}
+function renderBrandBits() {
+  const strip = $("catBrands"), hero = $("brandHero");
+  const searching = !!searchTerm.trim();
+  const showStrip = !searching && view.type === "cat" && view.id === "grocery";
+  const gb = showStrip ? groceryBrands() : [];
+  strip.hidden = !gb.length;
+  strip.innerHTML = gb.length ? brandTilesHTML(gb) : "";
+  const b = !searching && view.type === "brand" ? BRANDS.find((x) => x.name === view.name) : null;
+  if (b) {
+    const n = PRODUCTS.filter((p) => brandOf(p) === b.name && !catHidden(p.category)).length;
+    hero.innerHTML = `<span class="brand-logo big${b.fill ? " fill" : ""}">${b.logo ? `<img src="${b.logo}" alt="${esc(b.name)}">` : ico(b.icon || "star")}</span>
+      <div><h3>${esc(b.name)}</h3><p>${n} منتج · اختار الحجم أو النكهة وضيف للسلة</p></div>`;
+  }
+  hero.hidden = !b;
 }
 
 /* ---------- الأكثر مبيعاً: بيتحرك لوحده وبيقف لما العميل يلمسه ---------- */
@@ -318,17 +396,17 @@ function cardHTML(p, badge) {
   const b = p._offer ? p.badge : badge || p.badge;   // شارة الخصم أهم من "الأكثر مبيعاً"
   return `
     <article class="card">
-      ${b ? `<span class="badge">${b}</span>` : ""}
+      ${b ? `<span class="badge">${esc(b)}</span>` : ""}
       <button type="button" class="save-btn ${isSaved(p.id) ? "on" : ""}" data-save="${p.id}" aria-pressed="${isSaved(p.id)}" aria-label="احفظ لبعدين">${HEART_SVG}</button>
       <div class="p-img ${p.image ? "has-photo" : ""}" data-open="${p.id}">${productImage(p)}</div>
       <div class="p-body">
-        <h3 class="p-name" data-open="${p.id}">${p.name}</h3>
+        <h3 class="p-name" data-open="${p.id}">${esc(p.name)}</h3>
         <div class="price-row">
-          <span class="price">${money(p.price)}</span>
-          ${p.oldPrice ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
+          <span class="price">${hasSizes(p) && sizeOptions(p).length > 1 ? "من " : ""}${money(priceFrom(p))}</span>
+          ${(p.oldPrice || sizeOldPrice(p, "")) && !hasSizes(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
         </div>
         <button class="add-btn" data-add="${p.id}" ${p.inStock ? "" : "disabled"}>
-          ${!p.inStock ? "غير متوفر حالياً" : hasSizes(p) ? "اختار المقاس" : "أضف للسلة"}
+          ${!p.inStock ? "غير متوفر حالياً" : hasSizes(p) ? "اختار " + sizeWord(p) : "أضف للسلة"}
         </button>
       </div>
     </article>`;
@@ -392,6 +470,9 @@ function renderProducts() {
   $("emptyMsg").hidden = list.length > 0;
   $("emptyMsg").textContent = empty;
   $("productsGrid").innerHTML = list.map((p) => cardHTML(p)).join("");
+  $("productsGrid").classList.toggle("solo", view.type === "brand" && !searching && list.length === 1);
+  $("productsGrid").classList.toggle("few", view.type === "brand" && !searching && list.length > 1 && list.length <= 3);
+  renderBrandBits();
   updateSavedUI();
   // قسم أكواد الخصم في صفحة العروض متوقف (عشان يرجع: شيل // من السطر اللي تحت)
   // renderCodes(!searching && view.type === "offers");
@@ -503,6 +584,10 @@ function checkCoupon(input, soft) {
   if (!code) return { error: "اكتب كود الخصم الأول" };
   const c = COUPON_LIST.find((x) => x.active !== false && normalizeCode(x.code) === code);
   if (!c) return { error: "الكود ده مش صحيح" };
+  // كود جايزة صاحبك: بيتستخدم من صاحب الحساب بس
+  if (c.ownerUid && !soft && window.KOLLO && KOLLO.user && KOLLO.user.uid && KOLLO.user.uid !== c.ownerUid) {
+    return { error: "الكود ده بتاع حساب تاني، مينفعش يشتغل على حسابك" };
+  }
   if (c.expires && new Date() > new Date(c.expires + "T23:59:59")) return { error: "الكود ده انتهت صلاحيته" };
   // كود لمرة واحدة لكل حساب: لازم حساب مسجل (مش زائر). soft = عند فتح الصفحة قبل ما الحساب يتحمّل
   if (c.oncePerAccount && !soft && !(window.KOLLO && KOLLO.user && !KOLLO.user.isAnonymous)) {
@@ -525,21 +610,46 @@ function couponRateFor(c, p) {
   return Number(c.defaultRate != null ? c.defaultRate : c.value) || 0;
 }
 
+// لو الكود مقيّد بأقسام معيّنة (كود جايزة): إجمالي المنتجات اللي من الأقسام دي بس
+// بترجع null لو الكود مش مقيّد بقسم
+function couponCatSubtotal(c) {
+  const r = c.rates || {};
+  const cats = Object.keys(r).filter((k) => k.indexOf("cat:") === 0 && Number(r[k]) > 0).map((k) => k.slice(4));
+  if (!cats.length) return null;
+  if (Number(c.defaultRate != null ? c.defaultRate : c.value) > 0) return null;   // فيه نسبة عامة = مش مقيّد
+  return cart.reduce((s, i) => {
+    const p = PRODUCTS.find((x) => x.id === i.id);
+    return p && cats.indexOf(p.category) >= 0 ? s + sizePrice(p, i.size) * i.qty : s;
+  }, 0);
+}
+
+function couponCatNames(c) {
+  const r = c.rates || {};
+  const list = typeof CATEGORIES !== "undefined" ? CATEGORIES : [];
+  return Object.keys(r).filter((k) => k.indexOf("cat:") === 0 && Number(r[k]) > 0).map((k) => {
+    const id = k.slice(4);
+    const f = list.find((x) => x.id === id);
+    return f ? f.name : id;
+  });
+}
+
 function couponDiscount(subtotal) {
   const c = appliedCoupon;
   if (!c || subtotal < (c.minOrder || 0)) return 0;
+  const eligible = couponCatSubtotal(c);   // إجمالي المنتجات المسموحة بالكود (null = الكود مش مقيّد بقسم)
   let d;
   if (c.type === "percent") {
     // خصم كل منتج بنسبته، وبعدين نجمع
     d = Math.round(cart.reduce((sum, i) => {
       const p = PRODUCTS.find((x) => x.id === i.id);
-      return p ? sum + (p.price * i.qty * couponRateFor(c, p)) / 100 : sum;
+      return p ? sum + (sizePrice(p, i.size) * i.qty * couponRateFor(c, p)) / 100 : sum;
     }, 0));
   } else {
-    d = c.type === "percent" ? Math.round((subtotal * c.value) / 100) : c.value;
+    // مبلغ ثابت: مينفعش يزيد عن قيمة المنتجات المسموحة بالكود
+    d = Math.min(c.value, eligible != null ? eligible : subtotal);
   }
   if (c.maxDiscount > 0) d = Math.min(d, c.maxDiscount);   // الحد الأقصى للخصم
-  return Math.min(d, subtotal);   // الخصم عمره ما يزيد عن إجمالي المنتجات
+  return Math.min(d, eligible != null ? eligible : subtotal);   // الخصم عمره ما يزيد عن المنتجات المسموحة
 }
 
 function saveCoupon() {
@@ -607,8 +717,12 @@ function renderCoupon(t) {
 
   input.value = appliedCoupon.code;
   const min = appliedCoupon.minOrder || 0;
+  const cats = couponCatNames(appliedCoupon);
+  const catNote = cats.length ? `الكود ده على ${cats.join(" و ")} بس` : "";
+  const eligible = couponCatSubtotal(appliedCoupon);
   if (t.subtotal < min) showCouponMsg(`الكود هيشتغل لما المنتجات توصل ${money(min)} (ناقص ${money(min - t.subtotal)})`, "warn");
-  else showCouponMsg(`تم تطبيق الكود، وفّرت ${money(t.discount)}`, "ok");
+  else if (eligible === 0) showCouponMsg(`${catNote}، ومفيش حاجة منهم في سلتك دلوقتي`, "warn");
+  else showCouponMsg(`تم تطبيق الكود${catNote ? "، " + catNote : ""}، وفّرت ${money(t.discount)}`, "ok");
 }
 
 /* ---------- سلسلة الطلبات (ستريك) ---------- */
@@ -756,7 +870,7 @@ function renderSlots() {
 function getTotals() {
   const subtotal = cart.reduce((sum, i) => {
     const p = PRODUCTS.find((x) => x.id === i.id);
-    return sum + p.price * i.qty;
+    return sum + sizePrice(p, i.size) * i.qty;
   }, 0);
   const discount = couponDiscount(subtotal);
   const hasItems = cart.length > 0;
@@ -786,7 +900,10 @@ function getTotals() {
   else if (reason === "streak") note = delivery === 0 ? "التوصيل مجاني بسبب سلسلة طلباتك" : `خصم السلسلة: التوصيل ${money(delivery)} بدل ${money(base)}`;
   else if (hasItems && STORE.freeDeliveryFrom > 0) note = `ضيف ${money(STORE.freeDeliveryFrom - subtotal)} كمان والتوصيل يبقى مجاني`;
 
-  return { subtotal, discount, delivery, total: subtotal - discount + delivery, free: hasItems && delivery === 0, note, streak: st, slotText };
+  const out = { subtotal, discount, delivery, total: subtotal - discount + delivery, free: hasItems && delivery === 0, note, streak: st, slotText };
+  // هدايا حملة الإحالة (ترحيب / صندوق مفاجأة): referral.js بيعدّل الخصم والتوصيل هنا،
+  // فالسلة وشاشة الدفع والطلب المسجل كلهم بيشوفوا نفس الأرقام بالظبط.
+  return typeof window.REF_ADJUST === "function" ? window.REF_ADJUST(out) : out;
 }
 
 function renderCart() {
@@ -804,9 +921,9 @@ function renderCart() {
       <div class="cart-item">
         <div class="ci-img">${productImage(p)}</div>
         <div>
-          <div class="ci-name">${p.name}</div>
-          ${i.size ? `<div class="ci-size">المقاس: <b>${i.size}</b></div>` : ""}
-          <div class="ci-price">${money(p.price)} × ${i.qty} = <b>${money(p.price * i.qty)}</b></div>
+          <div class="ci-name">${esc(p.name)}</div>
+          ${i.size ? `<div class="ci-size">${sizeWord(p)}: <b>${esc(i.size)}</b></div>` : ""}
+          <div class="ci-price">${money(sizePrice(p, i.size))} × ${i.qty} = <b>${money(sizePrice(p, i.size) * i.qty)}</b></div>
           <div class="qty">
             <button data-dec="${p.id}" data-size="${i.size || ""}" aria-label="تقليل">−</button>
             <span>${i.qty}</span>
@@ -822,7 +939,7 @@ function renderCart() {
   $("sumSubtotal").textContent = money(t.subtotal);
   $("sumDelivery").textContent = t.free ? "مجاني" : money(t.delivery);
   $("discountRow").hidden = !(t.discount > 0);
-  $("discountCode").textContent = appliedCoupon ? appliedCoupon.code : "";
+  $("discountCode").textContent = appliedCoupon ? appliedCoupon.code : (t.discountLabel || "");
   $("sumDiscount").textContent = money(t.discount);
   $("sumTotal").textContent = money(t.total);
   renderCoupon(t);
@@ -855,18 +972,54 @@ let modalSize = "";
 // شرائح اختيار المقاس (بتظهر بس لو المنتج عنده sizes)
 function renderSizes() {
   const p = modalProduct;
-  $("pmSizesWrap").hidden = !hasSizes(p);
+  const opts = sizeOptions(p);
+  $("pmSizesWrap").hidden = !opts.length;
   $("pmSizeError").hidden = true;
-  $("pmSizes").innerHTML = hasSizes(p)
-    ? p.sizes
-        .map((s) => `<button type="button" class="size-chip ${s === modalSize ? "active" : ""}" data-pick-size="${s}">${s}</button>`)
-        .join("")
-    : "";
+  const isVar = !!(p && Array.isArray(p.variants) && p.variants.length);
+  $("pmSizeError").textContent = isVar ? "اختار " + sizeWord(p) + " الأول" : "اختار المقاس الأول";
+  const title = $("pmSizesTitle");
+  if (title) title.textContent = opts.length && isVar ? "اختار " + sizeWord(p) : "المقاس";
+  $("pmSizes").innerHTML = opts
+    .map((o) => {
+      const cls = "size-chip" + (o.label === modalSize ? " active" : "") + (o.inStock ? "" : " out");
+      const price = opts.length && isVar ? `<small>${money(o.price)}</small>` : "";
+      return `<button type="button" class="${cls}" data-pick-size="${o.label}" ${o.inStock ? "" : "disabled"}>${o.label}${price}</button>`;
+    })
+    .join("");
+}
+
+// سعر الحجم المختار بيتعرض في النافذة، وصورته لو ليها صورة
+function renderModalPrice() {
+  const p = modalProduct;
+  if (!p) return;
+  const opts = sizeOptions(p);
+  if (!opts.length) {
+    $("pmPrice").textContent = money(p.price);
+    $("pmOldPrice").textContent = p.oldPrice ? money(p.oldPrice) : "";
+    return;
+  }
+  if (!modalSize) {
+    $("pmPrice").textContent = opts.length > 1 ? `من ${money(priceFrom(p))}` : money(opts[0].price);
+    $("pmOldPrice").textContent = "";
+    return;
+  }
+  $("pmPrice").textContent = money(sizePrice(p, modalSize));
+  const oldP = sizeOldPrice(p, modalSize);
+  $("pmOldPrice").textContent = oldP && oldP > sizePrice(p, modalSize) ? money(oldP) : "";
 }
 
 function pickSize(s) {
   modalSize = s;
   renderSizes();
+  renderModalPrice();
+  // لو الحجم ليه صورة مخصوصة، نعرضها
+  const o = sizeOf(modalProduct, s);
+  if (o && o.image) {
+    const imgs = productGallery(modalProduct);
+    const idx = imgs.indexOf(o.image);
+    modalImg = idx >= 0 ? idx : modalImg;
+    renderGallery();
+  }
 }
 
 // صور المعرض: images لو موجودة، وإلا image، وإلا يظهر الإيموجي
@@ -880,7 +1033,7 @@ function renderGallery() {
   const imgs = productGallery(p);
 
   $("pmMain").classList.toggle("has-photo", imgs.length > 0);
-  $("pmMain").innerHTML = imgs.length ? `<img src="${imgs[modalImg]}" alt="${p.name}">` : p.emoji;
+  $("pmMain").innerHTML = imgs.length ? `<img src="${esc(imgs[modalImg])}" alt="${esc(p.name)}">` : p.emoji;
 
   if (imgs.length > 1) {
     $("pmMain").insertAdjacentHTML(
@@ -913,8 +1066,7 @@ function openProduct(id) {
   const catText = cat ? cat.name : "";
   $("pmCat").textContent = p.vendor ? `${catText} · من ${p.vendor}` : catText;
   $("pmName").textContent = p.name;
-  $("pmPrice").textContent = money(p.price);
-  $("pmOldPrice").textContent = p.oldPrice ? money(p.oldPrice) : "";
+  renderModalPrice();
 
   const stock = $("pmStock");
   stock.textContent = p.inStock ? "متوفر" : "غير متوفر حالياً";
@@ -926,8 +1078,8 @@ function openProduct(id) {
   // مسامحين مع أخطاء الكتابة في products.js: أي مواصفة مش [اسم, قيمة] بتتجاهل بدل ما الموقع يقع
   const features = Array.isArray(p.features) ? p.features.filter(Boolean) : [];
   const specs = Array.isArray(p.specs) ? p.specs.filter((x) => Array.isArray(x) && x.length >= 2) : [];
-  $("pmFeatures").innerHTML = features.map((f) => `<li>${f}</li>`).join("");
-  $("pmSpecs").innerHTML = specs.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("");
+  $("pmFeatures").innerHTML = features.map((f) => `<li>${esc(f)}</li>`).join("");
+  $("pmSpecs").innerHTML = specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
   $("pmSpecs").hidden = !specs.length;
 
   $("pmQty").textContent = modalQty;
@@ -966,6 +1118,12 @@ function addFromModal() {
   if (hasSizes(modalProduct) && !modalSize) {
     $("pmSizeError").hidden = false;
     $("pmSizesWrap").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  const picked = sizeOf(modalProduct, modalSize);
+  if (picked && picked.inStock === false) {
+    $("pmSizeError").textContent = "الحجم ده مش متوفر دلوقتي، اختار حجم تاني";
+    $("pmSizeError").hidden = false;
     return;
   }
 
@@ -1030,9 +1188,9 @@ function buildMessage(d) {
   const t = getTotals();
   const lines = cart.map((i) => {
     const p = PRODUCTS.find((x) => x.id === i.id);
-    const size = i.size ? ` (المقاس: ${i.size})` : "";
+    const size = i.size ? ` (${sizeWord(p)}: ${i.size})` : "";
     const vendor = p.vendor ? ` — المورّد: ${p.vendor}` : "";
-    return `• ${p.name}${size} × ${i.qty} = ${money(p.price * i.qty)}${vendor}`;
+    return `• ${p.name}${size} × ${i.qty} = ${money(sizePrice(p, i.size) * i.qty)}${vendor}`;
   });
 
   return [
@@ -1143,11 +1301,14 @@ function finalizeOrder(data) {
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
         const p = PRODUCTS.find((x) => x.id === i.id);
-        return { id: i.id, name: p.name, size: i.size || "", qty: i.qty, price: p.price, vendor: p.vendor || "" };
+        return { id: i.id, name: p.name, size: i.size || "", qty: i.qty, price: sizePrice(p, i.size), vendor: p.vendor || "" };
       }),
       subtotal: t.subtotal, discount: t.discount,
-      coupon: t.discount > 0 && appliedCoupon ? appliedCoupon.code : "",
+      coupon: appliedCoupon && !t.giftId ? appliedCoupon.code : "",
       delivery: t.delivery, deliveryFree: t.free, total: t.total,
+      giftId: t.giftId || "", refFrom: !!(window.KOLLO_REF && KOLLO_REF.claim && KOLLO_REF.claim.uid),
+      marketerCode: window.KOLLO_MARKETER ? KOLLO_MARKETER.code : "",
+      marketerId: window.KOLLO_MARKETER ? KOLLO_MARKETER.code : "",
       slotText: t.slotText || "", payLabel: PAY_LABELS[selectedPay()]
     });
   }
@@ -1334,3 +1495,38 @@ renderProducts();
 renderCart();
 renderPayInfo();
 renderSlots();
+
+
+/* ---------- شريط زينة في السلة والطلب: لوجوهات براندات البقالة بتتبدّل لوحدها (للزينة بس) ---------- */
+(function () {
+  let idx = 0;
+  function items() {
+    return (typeof BRANDS !== "undefined" ? BRANDS : []).filter((b) => b.logo);
+  }
+  function paint() {
+    const box = document.getElementById("decoStrip");
+    const ck = document.getElementById("checkout");
+    if (!box || !ck || ck.hidden) return;
+    const list = items();
+    if (list.length < 2) { box.hidden = true; return; }
+    box.hidden = false;
+    const n = Math.min(5, list.length);
+    const set = [];
+    for (let i = 0; i < n; i++) set.push(list[(idx + i) % list.length]);
+    box.innerHTML = set.map((b) => `<span class="ds-item${b.fill ? " fill" : ""}"><img src="${b.logo}" alt=""></span>`).join("");
+    box.classList.remove("swap");
+  }
+  function tick() {
+    const box = document.getElementById("decoStrip");
+    const ck = document.getElementById("checkout");
+    if (!box || !ck || ck.hidden) return;
+    if (document.hidden) return;
+    if (!box.children.length) { paint(); return; }
+    box.classList.add("swap");
+    setTimeout(() => { idx = (idx + n()) % Math.max(1, items().length); paint(); }, 600);
+  }
+  function n() { return Math.min(5, items().length); }
+  setInterval(tick, 3500);
+  document.addEventListener("click", () => setTimeout(paint, 80));
+  window.addEventListener("load", () => setTimeout(paint, 400));
+})();

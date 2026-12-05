@@ -149,9 +149,50 @@
     } catch (e) { return false; }
   };
 
+  // تنفيذ الطلب في قاعدة البيانات: الطلب + كود الخصم + الهدية + المخزون في عملية واحدة (كلها أو ولا حاجة)
+  async function commitOrder(order) {
+    const once = order.coupon ? onceCoupon(order.coupon) : null;
+    const need = {};
+    (order.items || []).forEach((i) => { need[String(i.id)] = (need[String(i.id)] || 0) + (Number(i.qty) || 0); });
+    const tracked = Object.keys(need).filter((pid) => KOLLO.stock && typeof KOLLO.stock[pid] === "number");
+    const ref = db.collection("orders").doc();
+    const batch = db.batch();
+    batch.set(ref, {
+      ...order,
+      uid: KOLLO.user.uid,
+      email: KOLLO.user.email || "",
+      guest: !!KOLLO.user.isAnonymous,
+      status: "new",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    if (once) {
+      batch.set(db.collection("couponUses").doc(useDocId(order.coupon)), {
+        uid: KOLLO.user.uid,
+        code: String(order.coupon).toUpperCase(),
+        orderId: ref.id,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    if (order.giftId) {
+      batch.update(db.collection("gifts").doc(order.giftId), { status: "used", usedOrderId: ref.id });
+    }
+    if (order.refFrom) {
+      batch.update(db.collection("refFriends").doc(KOLLO.user.uid), { rewarded: true, rewardedOrderId: ref.id });
+    }
+    tracked.forEach((pid) => {
+      batch.update(db.collection("stock").doc(pid), {
+        count: firebase.firestore.FieldValue.increment(-need[pid]),
+        lastOrderId: ref.id
+      });
+    });
+    await batch.commit();
+    return ref.id;
+  }
+
   KOLLO.saveOrder = async function (order) {
     if (!KOLLO.user) return false;              // لسه مفيش جلسة حتى مجهولة
     KOLLO.lastError = "";
+    KOLLO.marketerDropped = false;
     try {
       const once = order.coupon ? onceCoupon(order.coupon) : null;
       if (once) {
@@ -166,38 +207,31 @@
         KOLLO.lastError = "stock";
         return false;
       }
-      // الطلب + تنقيص المخزون بيتسجلوا مع بعض: يا الاتنين يا ولا واحد
-      const ref = db.collection("orders").doc();
-      const batch = db.batch();
-      batch.set(ref, {
-        ...order,
-        uid: KOLLO.user.uid,
-        email: KOLLO.user.email || "",
-        guest: !!KOLLO.user.isAnonymous,
-        status: "new",
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      if (once) {
-        batch.set(db.collection("couponUses").doc(useDocId(order.coupon)), {
-          uid: KOLLO.user.uid,
-          code: String(order.coupon).toUpperCase(),
-          orderId: ref.id,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+
+      let orderId;
+      try {
+        orderId = await commitOrder(order);
+      } catch (err) {
+        // كود المسوّق اللي في اللينك مش موجود أو اتوقف: منضيّعش الطلب —
+        // بنسجّله تاني من غير كود المسوّق، والعميل بيكمّل عادي.
+        if (err && err.code === "permission-denied" && order.marketerCode) {
+          orderId = await commitOrder(Object.assign({}, order, { marketerCode: "", marketerId: "" }));
+          KOLLO.marketerDropped = true;
+        } else {
+          throw err;
+        }
       }
-      tracked.forEach((pid) => {
-        batch.update(db.collection("stock").doc(pid), {
-          count: firebase.firestore.FieldValue.increment(-need[pid]),
-          lastOrderId: ref.id
-        });
-      });
-      await batch.commit();
-      return ref.id;
+      // تثبيت المسوّق على حساب العميل (مرة واحدة بس — القواعد بترفض التغيير بعد كده)
+      if (order.marketerCode && !KOLLO.marketerDropped && window.KOLLO_MARKETER) {
+        try { await window.KOLLO_MARKETER.attribute(); } catch (e) {}
+      }
+      return orderId;
     } catch (err) {
       console.warn("Kollo: حفظ الطلب فشل", err);
       // لو فيه منتجات متتبّعة، الغالب إن حد تاني خلّص آخر قطعة قبلك
       if (err && err.code === "permission-denied") {
-        if (order.coupon) KOLLO.lastError = "coupon-invalid";      // غالباً الكود اتغيّر أو اتقفل أو الخصم زاد عن المسموح
+        if (order.giftId) KOLLO.lastError = "gift-invalid";        // الهدية اتستخدمت أو خلصت أو الخصم مش مطابق
+        else if (order.coupon) KOLLO.lastError = "coupon-invalid";  // غالباً الكود اتغيّر أو اتقفل أو الخصم زاد عن المسموح
         else if (KOLLO.stock && Object.keys(KOLLO.stock).length) KOLLO.lastError = "stock";
       }
       return false;

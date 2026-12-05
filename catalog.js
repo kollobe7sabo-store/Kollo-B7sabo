@@ -140,9 +140,10 @@
   function applyPrices() {
     if (typeof PRODUCTS === "undefined") return;
     PRODUCTS.forEach((p) => {
-      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details, sizes: p.sizes };
+      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details, sizes: p.sizes, variants: p.variants };
       p.details = p._base.details;
       p.sizes = p._base.sizes;
+      p.variants = p._base.variants;
       p.detailsEn = "";
       p.price = p._base.price;
       p.oldPrice = p._base.oldPrice;
@@ -159,11 +160,25 @@
       if (e.details) p.details = e.details;
       if (e.detailsEn) p.detailsEn = e.detailsEn;
       if (Array.isArray(e.sizes) && e.sizes.length) p.sizes = e.sizes.slice();   // مقاسات من اللوحة بتغلب مقاسات الكود
+      // أحجام البقالة من اللوحة (كل حجم بسعره) — بتغلب اللي في الكود
+      if (Array.isArray(e.variants) && e.variants.length) {
+        p.variants = e.variants.map((v) => ({
+          label: String(v.label || "").slice(0, 20),
+          price: Math.max(0, Math.round(Number(v.price) || 0)),
+          oldPrice: Math.max(0, Math.round(Number(v.oldPrice) || 0)),
+          image: typeof v.image === "string" ? v.image : "",
+          inStock: v.inStock !== false
+        })).filter((v) => v.label && v.price > 0);
+      }
       const price = Number(e.price) || 0;
       if (price > 0) {
         p.price = Math.round(price);
         p.oldPrice = p._base.price > p.price ? p._base.price : 0;
         p._adminPrice = true;
+      }
+      if (Array.isArray(p.variants) && p.variants.length) {
+        p.price = Math.min.apply(null, p.variants.map((v) => Number(v.price) || 0));
+        p.oldPrice = 0;
       }
       // السعر القديم (المشطوب) من اللوحة: رقم أكبر من السعر الحالي = بيظهر مشطوب مع شارة "خصم". صفر = من غير شطب.
       if (typeof e.oldPrice === "number") {
@@ -180,8 +195,17 @@
         if (!p) return;
         p._offer = true;
         p._adminDiscount = percent;
-        p.oldPrice = p.price;
-        p.price = Math.max(1, Math.round((p.price * (100 - percent)) / 100));
+        if (Array.isArray(p.variants) && p.variants.length) {
+          p.variants = p.variants.map((v) => {
+            const before = Number(v.price) || 0;
+            return Object.assign({}, v, { oldPrice: before, price: Math.max(1, Math.round((before * (100 - percent)) / 100)) });
+          });
+          p.oldPrice = 0;
+          p.price = Math.min.apply(null, p.variants.map((v) => Number(v.price) || 0));
+        } else {
+          p.oldPrice = p.price;
+          p.price = Math.max(1, Math.round((p.price * (100 - percent)) / 100));
+        }
         p.badge = `خصم ${percent}%`;
       });
     });
@@ -194,7 +218,9 @@
       public: v.public === true, oncePerAccount: v.oncePerAccount === true,
       defaultRate: v.defaultRate != null ? Number(v.defaultRate) : Number(v.value) || 0,
       rates: v.rates && typeof v.rates === "object" ? v.rates : {},
-      maxDiscount: Number(v.maxDiscount) || 0
+      maxDiscount: Number(v.maxDiscount) || 0,
+      ownerUid: String(v.ownerUid || ""),     // كود جايزة: صاحبه بس اللي يستخدمه
+      prize: v.prize === true
     };
   }
   // كود مش عام (مش في القائمة): بنجيبه بالاسم بس. مفيش طريقة لعرض كل الأكواد الخاصة.
@@ -286,6 +312,14 @@
       if (typeof v.inBest === "boolean") e.inBest = v.inBest;
       if (typeof v.details === "string" && v.details.trim()) e.details = v.details.slice(0, 2000);
       if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn.slice(0, 2000);
+      if (Array.isArray(v.variants)) {
+        const vr = v.variants.map((x) => ({
+          label: String((x && x.label) || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 20),
+          price: Math.max(0, Math.round(Number(x && x.price) || 0)),
+          inStock: !(x && x.inStock === false)
+        })).filter((x) => x.label && x.price > 0).slice(0, 20);
+        if (vr.length) e.variants = vr;
+      }
       if (Array.isArray(v.sizes)) {
         const sz = v.sizes.map((x) => String(x).replace(/[<>"'&`\\]/g, "").trim().slice(0, 12)).filter(Boolean).slice(0, 12);
         if (sz.length) e.sizes = sz;

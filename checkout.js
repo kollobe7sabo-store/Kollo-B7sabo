@@ -220,17 +220,24 @@
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
         const p = PRODUCTS.find((x) => x.id === i.id);
-        return { id: i.id, name: p.name, size: i.size || "", qty: i.qty, price: p.price, vendor: p.vendor || "" };
+        return { id: i.id, name: p.name, size: i.size || "", qty: i.qty, price: (typeof sizePrice === "function" ? sizePrice(p, i.size) : p.price), vendor: p.vendor || "" };
       }),
       subtotal: t.subtotal, discount: t.discount,
-      coupon: t.discount > 0 && appliedCoupon ? appliedCoupon.code : "",
+      coupon: appliedCoupon && !t.giftId ? appliedCoupon.code : "",
       delivery: t.delivery, deliveryFree: t.free, total: t.total,
+      giftId: t.giftId || "", refFrom: !!(window.KOLLO_REF && KOLLO_REF.claim && KOLLO_REF.claim.uid),
+      marketerCode: window.KOLLO_MARKETER ? KOLLO_MARKETER.code : "",
+      marketerId: window.KOLLO_MARKETER ? KOLLO_MARKETER.code : "",
       slotText: t.slotText || "", payLabel: PAY_LABELS[selectedPay()]
     });
 
     if (!orderId) {
       submitBtns.forEach((b) => { b.disabled = false; b.textContent = "تأكيد الطلب"; });
-      $("formError").textContent = KOLLO.lastError === "coupon-used"
+      $("formError").textContent = KOLLO.lastError === "gift-invalid"
+        ? "الهدية اللي على السلة مبقاش ينفع تستخدمها (اتستخدمت قبل كده أو انتهت). شيلها من السلة وكمّل الطلب."
+        : KOLLO.lastError === "ref-invalid"
+        ? "هدية الترحيب اتستخدمت قبل كده أو الحملة خلصت. شيلها وكمّل الطلب عادي."
+        : KOLLO.lastError === "coupon-used"
         ? "كود الخصم ده استخدمته قبل كده على حسابك. شيل الكود وكمّل الطلب."
         : KOLLO.lastError === "coupon-invalid"
         ? "كود الخصم مبقاش صالح دلوقتي (اتغيّر أو انتهى). شيله من السلة وكمّل الطلب، أو اطلب كود تاني."

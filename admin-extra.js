@@ -33,11 +33,20 @@
     $("statsView").hidden = name !== "stats";
     $("stockView").hidden = name !== "stock";
     if ($("catalogView")) $("catalogView").hidden = name !== "catalog";
+    if ($("offersView")) $("offersView").hidden = name !== "offers";
+    if ($("pricingView")) $("pricingView").hidden = name !== "pricing";
     if ($("commissionView")) $("commissionView").hidden = name !== "commission";
+    if ($("feedbackView")) $("feedbackView").hidden = name !== "feedback";
+    if ($("backupView")) $("backupView").hidden = name !== "backup";
+    if ($("marketersView")) $("marketersView").hidden = name !== "marketers";
     $("tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
     if (name === "stats") loadStats();
     if (name === "stock") renderStock();
+    if (name === "backup") renderBackup();
+    if (name === "marketers" && window.KOLLO_ADMIN_MARKETERS) window.KOLLO_ADMIN_MARKETERS.show();
     if (name === "catalog" && window.KOLLO_ADMIN_CATALOG) window.KOLLO_ADMIN_CATALOG.show();
+    if (name === "pricing" && window.KOLLO_ADMIN_CATALOG && window.KOLLO_ADMIN_CATALOG.showPricing) window.KOLLO_ADMIN_CATALOG.showPricing();
+    if (name === "offers" && window.KOLLO_ADMIN_CATALOG && window.KOLLO_ADMIN_CATALOG.showOffers) window.KOLLO_ADMIN_CATALOG.showOffers();
   }
   $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
@@ -280,6 +289,121 @@
       });
     }
     renderRows();
+  }
+
+
+  /* ---------- نسخة احتياطية: تصدير الطلبات والمنتجات كملف ---------- */
+  // Firestore على الخطة المجانية ماعندهاش نسخ احتياطي تلقائي، فالزرار ده بينزّل
+  // كل حاجة على جهازك كملف واحد تقدر ترجّع منه لو حصل أي مشكلة.
+  const BK_CAP = 5000;
+
+  function bkDate(v) {
+    try {
+      if (!v) return "";
+      if (typeof v.toDate === "function") return v.toDate().toISOString();
+      if (v instanceof Date) return v.toISOString();
+      return String(v);
+    } catch (e) { return ""; }
+  }
+
+  async function bkFetchAll(name) {
+    const out = [];
+    let last = null;
+    while (out.length < BK_CAP) {
+      let q = db.collection(name).limit(300);
+      if (last) q = q.startAfter(last);
+      const snap = await q.get();
+      snap.forEach((d) => out.push(Object.assign({ _id: d.id }, d.data())));
+      if (snap.size < 300) break;
+      last = snap.docs[snap.size - 1];
+    }
+    return out;
+  }
+
+  function bkCell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+
+  function bkItems(o) {
+    const list = Array.isArray(o.items) ? o.items : [];
+    return list.map((i) => `${i.name || ""}${i.size ? " (" + i.size + ")" : ""} ×${i.qty || 1} @${i.price || 0}`).join(" | ");
+  }
+
+  function bkDownload(file, text, type) {
+    const blob = new Blob([text], { type: type || "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = file;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 5000);
+  }
+
+  function bkStamp() {
+    const d = new Date();
+    const z = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;
+  }
+
+  async function bkRun(kind, btn, st) {
+    btn.disabled = true;
+    st.className = "bk-status";
+    st.textContent = "بنجمّع البيانات... استنى شوية";
+    try {
+      const orders = await bkFetchAll("orders");
+      if (kind === "csv") {
+        const head = ["رقم الطلب", "التاريخ", "الاسم", "الموبايل", "واتساب", "المنطقة", "العنوان", "ملاحظات", "المنتجات", "المجموع", "الخصم", "التوصيل", "الإجمالي", "الحالة", "المتجر", "كود الخصم"];
+        const rows = orders.map((o) => [
+          o._id, bkDate(o.createdAt), o.name, o.phone, o.whatsapp, o.area, o.address, o.notes,
+          bkItems(o), o.subtotal, o.discount, o.delivery, o.total, o.status, o.store, o.coupon
+        ].map(bkCell).join(","));
+        bkDownload(`kollo-orders-${bkStamp()}.csv`, "\uFEFF" + head.map(bkCell).join(",") + "\n" + rows.join("\n"), "text/csv;charset=utf-8");
+        st.textContent = `تم. نزّلنا ${orders.length} طلب في ملف CSV.`;
+      } else {
+        const [catalog, coupons, stock, campaigns] = await Promise.all([
+          bkFetchAll("catalog").catch(() => []),
+          bkFetchAll("coupons").catch(() => []),
+          bkFetchAll("stock").catch(() => []),
+          bkFetchAll("campaigns").catch(() => [])
+        ]);
+        const data = {
+          exportedAt: new Date().toISOString(),
+          counts: { orders: orders.length, catalog: catalog.length, coupons: coupons.length, stock: stock.length, campaigns: campaigns.length },
+          orders, catalog, coupons, stock, campaigns
+        };
+        bkDownload(`kollo-backup-${bkStamp()}.json`, JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+        st.textContent = `تم. نسخة كاملة: ${orders.length} طلب، ${catalog.length} تعديل منتج، ${coupons.length} كود، ${stock.length} مخزون.`;
+      }
+    } catch (e) {
+      console.warn("backup", e);
+      st.className = "bk-status err";
+      st.textContent = "مقدرناش نجمّع البيانات. اتأكد إنك داخل بحساب أدمن وجرب تاني.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  let bkReady = false;
+  function renderBackup() {
+    const box = $("backupView");
+    if (!box) return;
+    if (bkReady) return;
+    bkReady = true;
+    box.textContent = "";
+    const card = el("div", "bk-card");
+    card.appendChild(el("h3", "", "نسخة احتياطية"));
+    card.appendChild(el("p", "bk-hint", "نزّل بيانات المتجر على جهازك كملف. خزّن الملف في مكان آمن — ده اللي يرجّعك لو حصل أي مشكلة في قاعدة البيانات."));
+    const row = el("div", "bk-row");
+    const b1 = el("button", "bk-btn", "تحميل نسخة كاملة (JSON)");
+    const b2 = el("button", "bk-btn alt", "تحميل الطلبات (CSV للإكسل)");
+    const st = el("p", "bk-status", "");
+    b1.type = "button"; b2.type = "button";
+    b1.addEventListener("click", () => bkRun("json", b1, st));
+    b2.addEventListener("click", () => bkRun("csv", b2, st));
+    row.appendChild(b1); row.appendChild(b2);
+    card.appendChild(row);
+    card.appendChild(st);
+    card.appendChild(el("p", "bk-hint", "النسخة بتشمل الطلبات والمنتجات والأكواد والمخزون. بيانات حسابات العملاء مش بتتصدّر من هنا لأن القواعد بتمنع قراءتها من المتصفح."));
+    box.appendChild(card);
   }
 
   /* ---------- نبدأ لما الأدمن يدخل ---------- */

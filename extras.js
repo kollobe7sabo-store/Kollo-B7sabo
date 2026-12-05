@@ -4,7 +4,7 @@
 //   1) المخزون: كل منتج ليه عدد في قاعدة البيانات. كل طلب بينقّص العدد،
 //      ولما العدد يوصل صفر المنتج بيظهر "غير متوفر حالياً" لحد ما تزوّد العدد
 //      من لوحة الأدمن (تبويب المخزون).
-//   2) تقييم المنتجات بالنجوم (1 لـ 5) من العملاء اللي عندهم حساب.
+//   2) تقييم المنتجات بالنجوم (1 لـ 5) — متاح بس للي اشترى المنتج واستلم طلبه.
 //  مفيش حاجة هنا محتاجة تتعدل. لو Firebase مش متظبط الملف بيسكت.
 // ============================================================
 
@@ -97,6 +97,7 @@
   let curRatingPid = null;
   let myRating = 0;
   let rateMsg = "";
+  const ACCESS = {};         // { "11": true/false } العميل ده اشترى المنتج واستلمه ولا لأ (بيتعرف من قاعدة البيانات)
 
   function ensureRatingBlock() {
     let box = $("pmRating");
@@ -121,22 +122,31 @@
     line.textContent = r ? `★ ${starText(r.avg)} من 5 (${r.count} تقييم)` : "لسه مفيش تقييمات للمنتج ده";
     box.appendChild(line);
 
-    const row = document.createElement("div");
-    row.className = "rt-row";
-    const lab = document.createElement("span");
-    lab.className = "rt-lab";
-    lab.textContent = myRating ? "تقييمك:" : "قيّم المنتج:";
-    row.appendChild(lab);
-    for (let i = 1; i <= 5; i++) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "rt-star" + (i <= myRating ? " on" : "");
-      b.textContent = "★";
-      b.setAttribute("aria-label", i + " من 5");
-      b.addEventListener("click", () => submitRating(pid, i));
-      row.appendChild(b);
+    if (ACCESS[pid]) {
+      const row = document.createElement("div");
+      row.className = "rt-row";
+      const lab = document.createElement("span");
+      lab.className = "rt-lab";
+      lab.textContent = myRating ? "تقييمك:" : "قيّم المنتج:";
+      row.appendChild(lab);
+      for (let i = 1; i <= 5; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "rt-star" + (i <= myRating ? " on" : "");
+        b.textContent = "★";
+        b.setAttribute("aria-label", i + " من 5");
+        b.addEventListener("click", () => submitRating(pid, i));
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    } else {
+      const lock = document.createElement("div");
+      lock.className = "rt-lock";
+      lock.textContent = ACCESS[pid] === undefined
+        ? "بنراجع إمكانية التقييم..."
+        : "التقييم متاح للي اشتروا المنتج ده، وبيظهر بعد استلام الطلب.";
+      box.appendChild(lock);
     }
-    box.appendChild(row);
     const msg = document.createElement("div");
     msg.className = "rt-msg";
     msg.textContent = rateMsg;
@@ -145,7 +155,7 @@
 
   async function loadMyRating(pid) {
     myRating = 0;
-    if (!isRealUser()) return;
+    if (!KOLLO.user) return;
     try {
       const d = await db.collection("ratings").doc(pid + "_" + KOLLO.user.uid).get();
       if (d.exists && curRatingPid === pid) {
@@ -155,24 +165,45 @@
     } catch (e) { /* مش مشكلة */ }
   }
 
-  async function submitRating(pid, stars) {
-    if (!isRealUser()) {
-      rateMsg = "سجّل دخول من زر (حسابي) الأول عشان تقيّم.";
-      renderRatingBlock(pid);
-      return;
-    }
+  // هل يقدر يقيّم؟ لازم يكون عنده مستند إثبات شراء purchases/{uid}/items/{pid}
+  // (بيتسجّل أوتوماتيك من لوحة الأدمن أول ما الطلب يتعلّم "اتسلّم")
+  async function loadAccess(pid) {
+    if (!KOLLO.user) return;
+    let ok = false;
+    try {
+      const d = await db.collection("purchases").doc(KOLLO.user.uid).collection("items").doc(pid).get();
+      ok = d.exists;
+    } catch (e) { ok = false; }
+    ACCESS[pid] = ok;
+    if (curRatingPid === pid) renderRatingBlock(pid);
+  }
+
+  // كتابة التقييم نفسه: التقييم + المتوسط + علامة "اتقيّم" على مستند الشراء — كله في عملية واحدة
+  async function writeRating(pid, stars) {
     const uid = KOLLO.user.uid;
     const rRef = db.collection("ratings").doc(pid + "_" + uid);
     const aRef = db.collection("ratingAgg").doc(pid);
+    const pRef = db.collection("purchases").doc(uid).collection("items").doc(pid);
+    await db.runTransaction(async (tx) => {
+      const r = await tx.get(rRef);
+      const a = await tx.get(aRef);
+      const old = r.exists ? Number(r.data().stars) || 0 : 0;
+      const ag = a.exists ? a.data() : { sum: 0, count: 0 };
+      tx.set(rRef, { pid: pid, uid: uid, stars: stars, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      tx.set(aRef, { sum: ag.sum - old + stars, count: ag.count + (r.exists ? 0 : 1) });
+      tx.set(pRef, { rated: true }, { merge: true });
+    });
+    ACCESS[pid] = true;
+  }
+
+  async function submitRating(pid, stars) {
+    if (!KOLLO.user || !ACCESS[pid]) {
+      rateMsg = "التقييم متاح بعد ما تستلم المنتج ده في طلب.";
+      renderRatingBlock(pid);
+      return;
+    }
     try {
-      await db.runTransaction(async (tx) => {
-        const r = await tx.get(rRef);
-        const a = await tx.get(aRef);
-        const old = r.exists ? Number(r.data().stars) || 0 : 0;
-        const ag = a.exists ? a.data() : { sum: 0, count: 0 };
-        tx.set(rRef, { pid: pid, uid: uid, stars: stars, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-        tx.set(aRef, { sum: ag.sum - old + stars, count: ag.count + (r.exists ? 0 : 1) });
-      });
+      await writeRating(pid, stars);
       myRating = stars;
       rateMsg = "شكراً على تقييمك ✓";
     } catch (e) {
@@ -192,6 +223,7 @@
       rateMsg = "";
       renderRatingBlock(pid);
       loadMyRating(pid);
+      loadAccess(pid);
     };
   }
   const origCloseProduct = window.closeProduct;
@@ -199,10 +231,107 @@
     window.closeProduct = function () { curRatingPid = null; origCloseProduct(); };
   }
 
-  window.addEventListener("kollo-auth", () => { if (curRatingPid) { rateMsg = ""; loadMyRating(curRatingPid); renderRatingBlock(curRatingPid); } });
+  window.addEventListener("kollo-auth", () => {
+    Object.keys(ACCESS).forEach((k) => delete ACCESS[k]);
+    if (curRatingPid) { rateMsg = ""; loadMyRating(curRatingPid); loadAccess(curRatingPid); renderRatingBlock(curRatingPid); }
+    setTimeout(maybeRatePrompt, 1500);
+  });
+
+  /* ---------- رسالة "تحب تقيّم المنتج ده؟" بعد الاستلام ----------
+     أول ما العميل يفتح الموقع بنشوف لو عنده منتج اتسلّم ولسه متقيّمش ولا قفل رسالته،
+     ونظهرله كارت صغير يقيّم منه على طول. مرة واحدة لكل منتج (بيتفتكر على الجهاز + في قاعدة البيانات). */
+  const PROMPT_LS = "kollo_rate_prompt_done";
+  const promptDoneMap = () => { try { return JSON.parse(localStorage.getItem(PROMPT_LS)) || {}; } catch (e) { return {}; } };
+  const markPromptDone = (pid) => { const d = promptDoneMap(); d[pid] = 1; try { localStorage.setItem(PROMPT_LS, JSON.stringify(d)); } catch (e) {} };
+  let promptShown = false;
+  const productById = (pid) => (typeof PRODUCTS !== "undefined" ? PRODUCTS : []).find((p) => String(p.id) === String(pid));
+
+  async function maybeRatePrompt() {
+    if (promptShown || !KOLLO.user) return;
+    if (document.documentElement.classList.contains("coming-soon")) return;
+    let items = [];
+    try {
+      const snap = await db.collection("purchases").doc(KOLLO.user.uid).collection("items").limit(50).get();
+      snap.forEach((d) => items.push(d.data()));
+    } catch (e) { return; }
+    const done = promptDoneMap();
+    const next = items.find((it) => it && it.pid && it.rated !== true && !done[String(it.pid)] && productById(it.pid));
+    if (!next) return;
+    promptShown = true;
+    showRatePrompt(String(next.pid));
+  }
+
+  function showRatePrompt(pid) {
+    const p = productById(pid);
+    if (!p) return;
+    const old = $("ratePrompt");
+    if (old) old.remove();
+    const card = document.createElement("div");
+    card.id = "ratePrompt";
+    card.className = "rate-prompt";
+
+    const title = document.createElement("div");
+    title.className = "rp-title";
+    title.textContent = "تحب تقيّم المنتج ده؟";
+    card.appendChild(title);
+
+    const nm = document.createElement("div");
+    nm.className = "rp-name";
+    nm.textContent = p.name;
+    card.appendChild(nm);
+
+    const hint = document.createElement("span");
+    hint.className = "rp-hint";
+
+    const row = document.createElement("div");
+    row.className = "rp-stars";
+    let picked = 0;
+    const paintRow = () => row.querySelectorAll("button").forEach((b) => b.classList.toggle("on", Number(b.dataset.s) <= picked));
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.s = i;
+      b.textContent = "★";
+      b.setAttribute("aria-label", i + " من 5");
+      b.addEventListener("click", async () => {
+        picked = i;
+        paintRow();
+        row.querySelectorAll("button").forEach((x) => (x.disabled = true));
+        try {
+          await writeRating(pid, i);
+          markPromptDone(pid);
+          card.textContent = "";
+          const th = document.createElement("div");
+          th.className = "rp-title";
+          th.textContent = "شكراً على تقييمك ✓";
+          card.appendChild(th);
+          setTimeout(() => { const c = $("ratePrompt"); if (c) c.remove(); }, 1800);
+        } catch (e) {
+          console.warn("Kollo: التقييم فشل", e);
+          row.querySelectorAll("button").forEach((x) => (x.disabled = false));
+          hint.textContent = "معرفناش نسجّل التقييم، جرب تاني.";
+        }
+      });
+      row.appendChild(b);
+    }
+    card.appendChild(row);
+
+    const foot = document.createElement("div");
+    foot.className = "rp-foot";
+    const later = document.createElement("button");
+    later.type = "button";
+    later.className = "rp-later";
+    later.textContent = "مش دلوقتي";
+    later.addEventListener("click", () => { markPromptDone(pid); card.remove(); });
+    foot.appendChild(later);
+    foot.appendChild(hint);
+    card.appendChild(foot);
+
+    document.body.appendChild(card);
+  }
 
   /* ---------- تشغيل ---------- */
-  function boot() { applyStock(); startStock(); startRatings(); }
+  function boot() { applyStock(); startStock(); startRatings(); setTimeout(maybeRatePrompt, 2500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 0));
   else setTimeout(boot, 0);
 })();

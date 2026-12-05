@@ -287,10 +287,33 @@
       setTimeout(() => { off(); res(""); }, 6000);
     });
   }
+  // هل العميل طلب من أكل الطباخ ده واستلم طلبه؟ (مستند purchases/{uid}/cooks/{اسم الطباخ})
+  const COOK_ACCESS = {};      // cookId -> true/false
+  async function loadCookAccess(cook) {
+    if (!fsReady()) return;
+    const uid = await currentUid();
+    let ok = false;
+    if (uid) {
+      try {
+        const d = await firebase.firestore().collection("purchases").doc(uid).collection("cooks").doc(cook.name).get();
+        ok = d.exists;
+      } catch (e) { ok = false; }
+    }
+    COOK_ACCESS[cook.id] = ok;
+    const form = document.getElementById("cmtForm");
+    const lock = document.getElementById("cmtLock");
+    if (form && view.type === "cook" && view.id === cook.id) {
+      form.hidden = !ok;
+      if (lock) lock.hidden = ok;
+    }
+  }
+
   // بيرجع نص خطأ بالعربي أو "" لو اتحفظ
   async function saveReview(cookId, name, text, stars) {
     const uid = await currentUid();
     if (!uid) return "مش قادرين نتصل دلوقتي، جرب كمان شوية.";
+    if (COOK_ACCESS[cookId] === false) return "التقييم متاح للي طلبوا من أكل الطباخ ده واستلموا طلبهم.";
+    const cookObj = COOKS.find((x) => x.id === cookId);
     const db = firebase.firestore();
     const rRef = db.collection("cookReviews").doc(cookId + "_" + uid);
     const aRef = db.collection("cookAgg").doc(cookId);
@@ -299,7 +322,7 @@
       const prev = await aRef.get();
       const ts = firebase.firestore.FieldValue.serverTimestamp();
       const batch = db.batch();
-      batch.set(rRef, { cookId, uid, name, text, stars, createdAt: ts });
+      batch.set(rRef, { cookId, uid, name, text, stars, vendor: cookObj ? cookObj.name : "", createdAt: ts });
       batch.set(aRef, prev.exists
         ? { sum: (prev.data().sum || 0) + stars, count: (prev.data().count || 0) + 1 }
         : { sum: stars, count: 1 });
@@ -330,7 +353,17 @@
     if (c) el.outerHTML = ratingLine(c);
   });
   const topBadge = (cook) => (COOK_TOP.id && COOK_TOP.id === cook.id ? `<span class="cook-badge">🏆 ${esc(COOK_TOP.label)}</span>` : "");
-  const dishCard = (d) => `<div class="dish">${pic(d.image, d.name, "dish-img")}<strong>${esc(d.name)}</strong>${d.price ? `<span>${esc(d.price)} ج</span>` : ""}</div>`;
+  // أطباق الطباخ: لو اتضافت كمنتجات في الكتالوج (المورّد = اسم الطباخ حرف بحرف) بتظهر من الكتالوج
+  // ومعاها زرار "أضف للسلة". لو مفيش منتجات ليه لسه، بنعرض القائمة الثابتة تحت من غير زرار.
+  const dishProducts = (c) => (typeof PRODUCTS !== "undefined" ? PRODUCTS : []).filter((p) => p.vendor === c.name);
+  const dishCard = (d, pid) => `<div class="dish">${pic(d.image, d.name, "dish-img")}<strong>${esc(d.name)}</strong>${d.price ? `<span>${esc(d.price)} ج</span>` : ""}${pid ? `<button type="button" class="dish-add" data-add="${pid}">أضف للسلة</button>` : ""}</div>`;
+  const dishCardsOf = (c) => {
+    const ps = dishProducts(c);
+    return ps.length
+      ? ps.map((p) => dishCard({ name: p.name, image: p.image, price: p.price }, p.id)).join("")
+      : c.dishes.map((d) => dishCard(d, null)).join("");
+  };
+  const bindDishAdds = () => host.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => { if (typeof addToCart === "function") addToCart(Number(b.dataset.add)); }));
 
   /* ---------- قائمة الطباخين ---------- */
   function renderCooks() {
@@ -348,11 +381,12 @@
               <p class="cook-bio">${esc(c.bio)}</p>
             </div>
           </div>
-          <div class="dish-row" data-autoscroll>${c.dishes.map(dishCard).join("")}</div>
+          <div class="dish-row" data-autoscroll>${dishCardsOf(c)}</div>
         </article>`).join("")}
     </div>`;
     host.querySelectorAll(".cook-info").forEach((el) => el.addEventListener("keydown", (e) => { if (e.key === "Enter") openList({ type: "cook", id: el.dataset.cookOpen }); }));
     host.querySelectorAll("[data-autoscroll]").forEach(autoScroll);
+    bindDishAdds();
     fetchAggs().then(() => { if (view.type === "cooks") paintRates(); });
   }
   // صف الأطباق بيتحرك لوحده وبيقف لما العميل يلمسه (زي "الأكثر مبيعاً")
@@ -385,18 +419,20 @@
         </div>
       </div>
       <h3 class="x-sec">كل أطباق ${esc(c.name)}</h3>
-      <div class="dish-grid">${c.dishes.map(dishCard).join("")}</div>
+      <div class="dish-grid">${dishCardsOf(c)}</div>
       <h3 class="x-sec">آراء الزوار في أكل ${esc(c.name)}</h3>
-      <form class="cmt-form" id="cmtForm" autocomplete="off">
+      <form class="cmt-form" id="cmtForm" autocomplete="off" hidden>
         <div class="cmt-stars" id="cmtStars" role="radiogroup" aria-label="تقييمك">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-s="${i}" aria-label="${i} نجوم">★</button>`).join("")}</div>
         <input type="text" name="cmtName" id="cmtName" placeholder="اسمك (اختياري)" maxlength="40" autocomplete="name">
         <textarea name="cmtText" id="cmtText" rows="3" maxlength="400" placeholder="اكتب رأيك في الأكل..." required></textarea>
-        <input type="text" id="cmtHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
+        <input type="text" id="cmtHp" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp-field">
         <button type="submit" class="cmt-send" id="cmtSend">انشر رأيك</button>
       </form>
+      <p class="cmt-lock" id="cmtLock" hidden>التقييم والآراء متاحين للي طلبوا من أكل ${esc(c.name)} واستلموا طلبهم.</p>
       <p class="cmt-msg" id="cmtMsg" hidden></p>
       <div id="cmtList"></div>
     </div>`;
+    bindDishAdds();
     let stars = 0;
     const paint = () => host.querySelectorAll("#cmtStars button").forEach((b) => b.classList.toggle("on", Number(b.dataset.s) <= stars));
     host.querySelectorAll("#cmtStars button").forEach((b) => b.addEventListener("click", () => { stars = Number(b.dataset.s); paint(); }));
@@ -411,9 +447,9 @@
         : `<p class="empty">كن أول من يكتب رأيه.</p>`;
     };
     if (!fsReady()) {
-      $("cmtForm").hidden = true;
       msg("الآراء هتشتغل أول ما الاتصال يرجع.");
     }
+    loadCookAccess(c);
     $("cmtForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if ($("cmtHp").value) return;                                   // خانة مخفية للروبوتات

@@ -38,7 +38,7 @@
         <input type="text" id="fbName" name="fbName" maxlength="${MAX_NAME}" placeholder="اسمك (اختياري)" autocomplete="name">
         <input type="tel" id="fbPhone" name="fbPhone" inputmode="numeric" maxlength="11" placeholder="رقم موبايلك لو عايزنا نتواصل معاك (اختياري)" autocomplete="tel">
         <small class="fb-priv">رقمك واسمك بيظهروا لفريق كلو بحسابو بس، مش لباقي العملاء.</small>
-        <input type="text" id="fbHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
+        <input type="text" id="fbHp" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp-field">
         <p class="fb-msg" id="fbMsg" hidden></p>
         <button type="submit" class="btn-whats" id="fbSend">ابعت</button>
       </form>

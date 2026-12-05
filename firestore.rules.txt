@@ -5,6 +5,12 @@
 //
 //  القواعد دي كمان بتتأكد إن كل طلب جاي بحقول سليمة: نوع وطول
 //  وشكل الرقم — أي طلب ناقص أو فيه حاجة مش مظبوطة بيترفض.
+//
+//  تحديث v38 (أمان): منع أي < أو > في الأسماء والعناوين والملاحظات
+//  والآراء والشكاوي، وشرط إن مجموع الطلب مش أقل من جنيه عن كل سطر.
+//
+//  تحديث v39 (المسوّقين): مجموعة marketers (أدمن بس) + marketerSettings + marketerPayouts،
+//  والطلب بقى بيحمل marketerCode/marketerId، وكود المسوّق بيتثبت على حساب العميل مرة واحدة.
 // ============================================================
 rules_version = '2';
 service cloud.firestore {
@@ -19,6 +25,7 @@ service cloud.firestore {
     function couponOk(o) {
       let cp = get(/databases/$(database)/documents/coupons/$(o.coupon)).data;
       return cp.active == true
+        && (cp.get("ownerUid", "") == "" || cp.get("ownerUid", "") == request.auth.uid)
         && (cp.get("expiresAt", null) == null || request.time <= cp.get("expiresAt", null))
         && o.subtotal >= cp.minOrder
         && o.discount <= o.subtotal * cp.limitPct / 100 + 1
@@ -26,6 +33,119 @@ service cloud.firestore {
         && (cp.get("oncePerAccount", false) != true
             || (request.auth.token.firebase.sign_in_provider != "anonymous"
                 && existsAfter(/databases/$(database)/documents/couponUses/$(request.auth.uid + "_" + o.coupon))));
+    }
+
+    // ---------- حملة الإحالة (لينك المشاركة + صندوق المفاجأة) ----------
+    // الإعدادات كلها في مستند واحد campaigns/referral بيكتبه الأدمن بس، والموقع بيقراه عشان يعرض العرض.
+    function campaignLive() {
+      let c = get(/databases/$(database)/documents/campaigns/referral).data;
+      return c.active == true
+        && (c.get("startsAt", null) == null || request.time >= c.get("startsAt", null))
+        && (c.get("endsAt", null) == null || request.time <= c.get("endsAt", null));
+    }
+
+    // كود جايزة القسم: بياخده اللي دخل بكود صاحب (مش صاحب اللينك)، وكل قيمه لازم تطابق
+    // إعدادات الأدمن في campaigns/referral.prize — فمحدش يقدر يخترع كود بنسبة أو قسم من عنده.
+    // الكود بيتقفل على صاحبه (ownerUid) وبيتستخدم مرة واحدة (oncePerAccount).
+    function prizeOk(code, d) {
+      let p = get(/databases/$(database)/documents/campaigns/referral).data.get("prize", null);
+      let rc = d.get("refCode", "");
+      return p != null
+        && p.get("on", false) == true
+        && request.auth.token.firebase.sign_in_provider != "anonymous"
+        && d.get("prize", false) == true
+        && d.get("ownerUid", "") == request.auth.uid
+        && code == "PZ" + rc
+        && rc.matches("^[A-Z0-9]{6}$")
+        && exists(/databases/$(database)/documents/refFriends/$(request.auth.uid))
+        && get(/databases/$(database)/documents/refFriends/$(request.auth.uid)).data.get("code", "") == rc
+        && get(/databases/$(database)/documents/refCodes/$(rc)).data.get("usedBy", "") == request.auth.uid
+        && d.get("active", false) == true
+        && d.get("public", true) == false
+        && d.get("oncePerAccount", false) == true
+        && d.get("type", "") == p.get("type", "")
+        && d.get("value", -1) == p.get("value", -2)
+        && d.get("minOrder", -1) == p.get("minOrder", -2)
+        && d.get("maxDiscount", -1) == p.get("maxDiscount", -2)
+        && d.get("limitPct", -1) == (p.get("type", "") == "fixed" ? 100 : p.get("value", -2))
+        && d.get("limitAmt", -1) == (p.get("type", "") == "fixed"
+              ? p.get("value", -2)
+              : (p.get("maxDiscount", 0) > 0 ? p.get("maxDiscount", 0) : 99999999))
+        && d.get("defaultRate", -1) == 0
+        && (p.get("type", "") == "fixed"
+            ? d.get("rates", {}).keys().hasOnly([])
+            : d.get("rates", {}).keys().hasOnly(["cat:" + p.get("cat", "")]))
+        && (d.get("expiresAt", null) == null || d.get("expiresAt", null) <= request.time + duration.value(p.get("validDays", 30) + 2, 'd'));
+    }
+
+    // هل العميل وصل لتارجت فتح لينكات الدعوة؟ التارجت بيتحدد من الأدمن في campaigns/referral.unlock:
+    //   { type: "orders", value: 2 }   = عدد الطلبات اللي اتسلّمت
+    //   { type: "amount", value: 500 } = إجمالي قيمة الطلبات اللي اتسلّمت
+    // العدادات دي بتتكتب من لوحة الأدمن بس أول ما الطلب يتعلّم "اتسلّم"، فمحدش يقدر يزوّرها من المتصفح.
+    // تارجت الجولة الحالية وعدد لينكاتها بيتكتبوا على مستند العميل (refs/{uid}):
+    //   targetCount = التارجت، baseCount = عدد طلباته المتسلّمة وقت بداية الجولة.
+    // الأدمن هو اللي بيرفع التارجت بعد ما لينكات الجولة تتستخدم كلها، فمحدش يقدر يفتح لينكات زيادة من عنده.
+    function refTarget(uid) {
+      return exists(/databases/$(database)/documents/refs/$(uid))
+        ? get(/databases/$(database)/documents/refs/$(uid)).data.get("targetCount", 0)
+        : get(/databases/$(database)/documents/campaigns/referral).data.get("unlock", {}).get("orders", 0);
+    }
+    function refBase(uid) {
+      return exists(/databases/$(database)/documents/refs/$(uid))
+        ? get(/databases/$(database)/documents/refs/$(uid)).data.get("baseCount", 0)
+        : 0;
+    }
+    function unlocked(uid) {
+      let t = refTarget(uid);
+      return t <= 0
+        || (exists(/databases/$(database)/documents/users/$(uid))
+            && get(/databases/$(database)/documents/users/$(uid)).data.get("deliveredCount", 0) - refBase(uid) >= t);
+    }
+
+    // فحص هدية الصندوق على الطلب. الهدية بتتكتب من لوحة الأدمن بس (مفيش طريقة للعميل يزوّرها)،
+    // والطلب لازم يستهلكها في نفس العملية (status = used) عشان متتستخدمش مرتين.
+    function giftOk(o) {
+      let g = get(/databases/$(database)/documents/gifts/$(o.giftId)).data;
+      return g.uid == request.auth.uid
+        && g.status == "active"
+        && (g.get("expiresAt", null) == null || request.time <= g.get("expiresAt", null))
+        && o.coupon == ""
+        && (g.kind == "freeDelivery"
+            ? (o.delivery == 0 && o.deliveryFree == true && o.discount == 0)
+            : (g.kind == "percent"
+                ? (o.discount >= o.subtotal * g.value / 100 - 1 && o.discount <= o.subtotal * g.value / 100 + 1)
+                : (g.kind == "fixed"
+                    ? (o.discount == g.value || (o.discount == o.subtotal && o.discount < g.value))
+                    : (g.kind == "freeProduct"
+                        ? (o.items.size() == 1 && o.items[0].id == g.productId && o.items[0].qty == 1 && o.discount == o.subtotal)
+                        : (g.kind == "productPercent"
+                            ? (o.items.size() == 1 && o.items[0].id == g.productId && o.items[0].qty == 1
+                                && o.discount >= o.subtotal * g.value / 100 - 1 && o.discount <= o.subtotal * g.value / 100 + 1)
+                            : false)))))
+        && existsAfter(/databases/$(database)/documents/gifts/$(o.giftId))
+        && getAfter(/databases/$(database)/documents/gifts/$(o.giftId)).data.status == "used"
+        // الطلب اللي الهدية اتستهلكت فيه هو الطلب اللي بيتسجل دلوقتي بالظبط (نفس لحظة الإنشاء)
+        && existsAfter(/databases/$(database)/documents/orders/$(getAfter(/databases/$(database)/documents/gifts/$(o.giftId)).data.usedOrderId))
+        && getAfter(/databases/$(database)/documents/orders/$(getAfter(/databases/$(database)/documents/gifts/$(o.giftId)).data.usedOrderId)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(getAfter(/databases/$(database)/documents/gifts/$(o.giftId)).data.usedOrderId)).data.get("giftId", "") == o.giftId
+        && getAfter(/databases/$(database)/documents/orders/$(getAfter(/databases/$(database)/documents/gifts/$(o.giftId)).data.usedOrderId)).data.createdAt == request.time;
+    }
+
+
+    // ---------- المسوّقين (نظام العمولة الجديد) ----------
+    // كل مسوّق مستند في marketers/{CODE} — رقم الوثيقة هو الكود نفسه، فمحدش يقدر يعمل كودين بنفس الاسم.
+    // الأدمن بس يقرا ويكتب. العميل مابيقراش المجموعة خالص؛ القواعد بتقراها نيابة عنه وقت الطلب.
+    // الطلب بيحمل marketerCode (الكود) و marketerId (نفس الكود — ثابت ومينفعش يتغير).
+    function marketerOk(o) {
+      let m = get(/databases/$(database)/documents/marketers/$(o.marketerCode)).data;
+      return o.marketerCode is string
+        && o.marketerCode.size() >= 4
+        && o.marketerCode.size() <= 10
+        && o.marketerId == o.marketerCode
+        && m.active == true
+        // مفيش عمولة لو المسوّق هو العميل نفسه (بنفس الحساب أو بنفس الموبايل)
+        && m.get("phone", "") != o.phone
+        && (m.get("uid", "") == "" || m.get("uid", "") != request.auth.uid);
     }
 
     // موظف ملاذ (حساب منفصل): يشوف ويعدّل حالة طلبات ملاذ بس. حط الـ UID بتاعه مكان PASTE_MALAZ_STAFF_UID_HERE
@@ -50,6 +170,12 @@ service cloud.firestore {
       return v is string && v.matches("^01[0-9]{9}$");
     }
 
+    // نص من غير أقواس HTML: حماية إضافية من أي كود متخبّي في بيانات العميل
+    // (الأسماء والعناوين والملاحظات عمرها ما بتحتاج < أو >، فأي طلب فيهم كود بيترفض)
+    function noTags(v) {
+      return v is string && !v.matches(".*[<>].*");
+    }
+
     match /orders/{orderId} {
       // أي عميل مسجل دخول (حتى زائر) ينشئ طلب باسمه بس، حالته "جديد"،
       // وبحقول مظبوطة: نوع وطول وحد أقصى لكل حقل
@@ -60,7 +186,8 @@ service cloud.firestore {
           "name", "phone", "whatsapp", "area", "address", "notes", "items",
           "subtotal", "discount", "coupon", "delivery", "deliveryFree",
           "total", "slotText", "payLabel",
-          "uid", "email", "guest", "status", "createdAt", "store"
+          "uid", "email", "guest", "status", "createdAt", "store",
+          "giftId", "refWelcome", "refFrom", "marketerCode", "marketerId"
         ])
         && isStr(request.resource.data.name, 60)
         && request.resource.data.name.size() >= 2
@@ -71,6 +198,12 @@ service cloud.firestore {
         && isStr(request.resource.data.notes, 500)
         && isStr(request.resource.data.slotText, 100)
         && isStr(request.resource.data.payLabel, 40)
+        && noTags(request.resource.data.name)
+        && noTags(request.resource.data.area)
+        && noTags(request.resource.data.address)
+        && noTags(request.resource.data.notes)
+        && noTags(request.resource.data.slotText)
+        && noTags(request.resource.data.payLabel)
         && isStr(request.resource.data.coupon, 40)
         && isStr(request.resource.data.email, 120)
         && (!("store" in request.resource.data) || request.resource.data.store in ["kollo", "malaz", "mixed"])
@@ -83,12 +216,27 @@ service cloud.firestore {
         && request.resource.data.items is list
         && request.resource.data.items.size() >= 1
         && request.resource.data.items.size() <= 50
+        // المجموع لازم يكون على الأقل جنيه عن كل سطر (القواعد مش بتعرف تجمع الأسعار،
+        // فده أقل حد بيمنع طلب بمجموع صفر؛ المراجعة النهائية للسعر على الأدمن)
+        && request.resource.data.subtotal >= request.resource.data.items.size()
         && request.resource.data.createdAt == request.time
         // الخصم: من غير كود = صفر. ومعاه كود = الكود لازم يكون موجود ومفعّل وماانتهاش، والخصم في حدود نسبته وسقفه،
         // وحد أدنى الطلب متحقق، والكود لمرة واحدة لكل حساب لو معلّم كده. والإجمالي = المنتجات - الخصم + التوصيل.
-        && (request.resource.data.coupon == ""
-            ? request.resource.data.discount == 0
-            : couponOk(request.resource.data))
+        // الخصم ممكن ييجي من حاجتين (واحد بس في المرة): هدية الصندوق، أو كود خصم.
+        // (هدية الترحيب القديمة اتشالت: اللي دخل بكود صاحبه بياخد كود خصم على قسم معيّن بدالها.)
+        // لو مفيش حاجة: الخصم صفر. لو فيه أكتر من حاجة مع بعض: الطلب بيترفض.
+        && (request.resource.data.get("giftId", "") != ""
+            ? giftOk(request.resource.data)
+            : (request.resource.data.coupon == ""
+                ? request.resource.data.discount == 0
+                : couponOk(request.resource.data)))
+        // كود المسوّق: فاضي = طلب عادي. مش فاضي = لازم يكون موجود ومفعّل ومش هو العميل نفسه.
+        && (request.resource.data.get("marketerCode", "") == ""
+            ? request.resource.data.get("marketerId", "") == ""
+            : marketerOk(request.resource.data))
+        // علامة إن الطلب جاي من حساب دخل بكود صاحب (اللوحة بتستخدمها لصندوق صاحب اللينك)
+        && (request.resource.data.get("refFrom", false) == false
+            || exists(/databases/$(database)/documents/refFriends/$(request.auth.uid)))
         && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery;
       // العميل يشوف طلباته هو بس، والأدمن يشوف الكل
       allow read: if request.auth != null
@@ -129,13 +277,38 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.uid == request.auth.uid;
     }
 
+    // ---------- إثبات الشراء (فتح التقييم) ----------
+    // مستند لكل منتج العميل استلمه فعلاً: purchases/{uid}/items/{رقم المنتج}.
+    // ومستند لكل مورّد/طباخ العميل طلب منه واستلم: purchases/{uid}/cooks/{اسم المورّد}.
+    // بيتكتبوا أوتوماتيك من لوحة الأدمن أول ما الطلب يتعلّم "اتسلّم".
+    // العميل يقرأ بتاعته بس، والكتابة للأدمن بس — باستثناء علامة rated على المنتج:
+    // العميل بيحطها true لما يقيّم، وبس مع تقييم بيتسجل في نفس العملية
+    // (عشان رسالة "تحب تقيّم؟" متظهرش تاني لنفس المنتج).
+    match /purchases/{uid}/items/{pid} {
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || isAdmin());
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["rated"])
+            && request.resource.data.rated == true
+            && getAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.updatedAt == request.time);
+    }
+    match /purchases/{uid}/cooks/{cid} {
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
     // ---------- تقييمات النجوم ----------
-    // تقييم واحد لكل عميل لكل منتج (رقم الوثيقة = رقم المنتج + _ + رقم العميل)،
-    // من حساب حقيقي بس، من 1 لـ 5.
+    // تقييم واحد لكل عميل لكل منتج (رقم الوثيقة = رقم المنتج + _ + رقم العميل)، من 1 لـ 5.
+    // الشرط: العميل لازم يكون اشترى المنتج وطلبه اتعلّم "اتسلّم" (مستند purchases موجود) — حتى لو طلب كزائر.
     match /ratings/{rid} {
       allow read: if request.auth != null
         && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if isRealUser()
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/purchases/$(request.auth.uid)/items/$(request.resource.data.pid))
         && request.resource.data.keys().hasOnly(["pid", "uid", "stars", "updatedAt"])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.pid is string
@@ -143,7 +316,8 @@ service cloud.firestore {
         && request.resource.data.stars is int
         && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
         && request.resource.data.updatedAt == request.time;
-      allow update: if isRealUser()
+      allow update: if request.auth != null
+        && exists(/databases/$(database)/documents/purchases/$(request.auth.uid)/items/$(request.resource.data.pid))
         && resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(["pid", "uid", "stars", "updatedAt"])
         && request.resource.data.uid == request.auth.uid
@@ -160,7 +334,7 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
       // أول تقييم للمنتج: المجموع = نجوم التقييم اللي بيتكتب في نفس العملية، والعدد 1
-      allow create: if isRealUser()
+      allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(["sum", "count"])
         && request.resource.data.count == 1
         && !exists(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid))
@@ -168,7 +342,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.updatedAt == request.time;
       // بعد كده: المجموع بيتغيّر بالظبط بفرق نجوم تقييم العميل نفسه (جديد - القديم)، والعدد +1 لو أول تقييم منه وإلا زي ما هو.
       // مينفعش يكرر التعديل ويزوّد المتوسط من غير تقييم حقيقي.
-      allow update: if isRealUser()
+      allow update: if request.auth != null
         && request.resource.data.keys().hasOnly(["sum", "count"])
         && getAfter(/databases/$(database)/documents/ratings/$(pid + "_" + request.auth.uid)).data.updatedAt == request.time
         && request.resource.data.count == resource.data.count
@@ -195,33 +369,61 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
+      // الأدمن بس: يزوّد عدّاد الطلبات المسلّمة وقيمتها (بتستخدمه قواعد حملة الإحالة في فتح لينكات الدعوة)
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["deliveredCount", "deliveredTotal", "deliveredAt"]);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(["deliveredCount", "deliveredTotal", "deliveredAt"]);
       allow write: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
           "name", "phone", "whatsapp", "area", "address", "notes", "slotText", "updatedAt"
         ])
         && isStr(request.resource.data.name, 60)
+        && noTags(request.resource.data.name)
         && isPhone(request.resource.data.phone)
         && isPhone(request.resource.data.whatsapp)
         && isStr(request.resource.data.area, 60)
+        && noTags(request.resource.data.area)
         && isStr(request.resource.data.address, 240)
+        && noTags(request.resource.data.address)
         && isStr(request.resource.data.notes, 500)
-        && isStr(request.resource.data.slotText, 100);
+        && noTags(request.resource.data.notes)
+        && isStr(request.resource.data.slotText, 100)
+        && noTags(request.resource.data.slotText);
+
+      // كود المسوّق على حساب العميل: بيتكتب مرة واحدة بس (أول كود يستخدمه)، ومينفعش يتغيّر ولا يتمسح بعد كده.
+      // ده اللي بيثبّت العميل على مسوّقه مهما دخل من لينكات تانية.
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["firstMarketerId", "firstMarketerCode", "firstMarketerAt"])
+        && resource.data.get("firstMarketerId", "") == ""
+        && request.resource.data.firstMarketerCode is string
+        && request.resource.data.firstMarketerCode.size() >= 4
+        && request.resource.data.firstMarketerCode.size() <= 10
+        && request.resource.data.firstMarketerId == request.resource.data.firstMarketerCode
+        && request.resource.data.firstMarketerAt == request.time
+        && exists(/databases/$(database)/documents/marketers/$(request.resource.data.firstMarketerCode))
+        && get(/databases/$(database)/documents/marketers/$(request.resource.data.firstMarketerCode)).data.active == true;
     }
 
     // ---------- آراء وتقييمات الطباخين (الأطعمة الجاهزة) ----------
-    // الكل يقرأ. أي حساب (حتى المجهول التلقائي) يكتب رأي واحد لكل طباخ (رقم الوثيقة = رقم الطباخ + _ + رقم العميل).
+    // الكل يقرأ. كتابة رأي بس للي طلب من أكل الطباخ ده واستلم طلبه (مستند purchases/.../cooks موجود)، رأي واحد لكل طباخ (رقم الوثيقة = رقم الطباخ + _ + رقم العميل).
     // حدود: الاسم 40 حرف، الرأي من 2 لـ 400، النجوم 1 لـ 5 بس، من غير لينكات. مفيش تعديل ولا مسح من العميل (الأدمن بس).
     match /cookReviews/{rid} {
       allow read: if true;
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(["cookId", "uid", "name", "text", "stars", "createdAt"])
+        && request.resource.data.keys().hasOnly(["cookId", "uid", "name", "text", "stars", "vendor", "createdAt"])
+        && isStr(request.resource.data.vendor, 60)
+        && exists(/databases/$(database)/documents/purchases/$(request.auth.uid)/cooks/$(request.resource.data.vendor))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.cookId is string
         && request.resource.data.cookId.matches("^[a-z0-9-]{1,40}$")
         && rid == request.resource.data.cookId + "_" + request.auth.uid
         && isStr(request.resource.data.name, 40)
+        && noTags(request.resource.data.name)
         && request.resource.data.text is string
+        && noTags(request.resource.data.text)
         && request.resource.data.text.size() >= 2
         && request.resource.data.text.size() <= 400
         && !request.resource.data.text.lower().matches(".*(http|www\\.|\\.com).*")
@@ -268,6 +470,8 @@ service cloud.firestore {
         && request.resource.data.text.size() >= 3
         && request.resource.data.text.size() <= 600
         && isStr(request.resource.data.name, 40)
+        && noTags(request.resource.data.name)
+        && noTags(request.resource.data.text)
         && request.resource.data.phone is string
         && (request.resource.data.phone == "" || isPhone(request.resource.data.phone))
         && !request.resource.data.text.lower().matches(".*(http|www\\.).*")
@@ -297,6 +501,144 @@ service cloud.firestore {
     match /siteBanners/{bid} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // ---------- حملة الإحالة: إعدادات الحملة (الأدمن بس يكتب، الكل يقرأ) ----------
+    match /campaigns/{id} {
+      allow read: if true;
+      allow write: if isAdmin() && id == "referral";
+    }
+
+    // لينكات المشاركة بتاعة كل حساب: مستند واحد فيه كودين (فرصتين) — الكود الواحد بيشتغل لصاحب واحد بس.
+    // العميل بينشئ مستنده هو بس (كودين 6 حروف/أرقام). مفيش تعديل بعد كده، فمحدش يقدر يزوّد لينكات.
+    match /refs/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && isRealUser()
+        && request.resource.data.keys().hasOnly(["uid", "codes", "createdAt", "round", "targetCount", "baseCount", "links"])
+        && request.resource.data.uid == uid
+        && request.resource.data.codes is list
+        && request.resource.data.round == 0
+        && request.resource.data.baseCount == 0
+        && request.resource.data.targetCount == get(/databases/$(database)/documents/campaigns/referral).data.get("unlock", {}).get("orders", 0)
+        && request.resource.data.links == get(/databases/$(database)/documents/campaigns/referral).data.get("unlock", {}).get("links", 2)
+        && request.resource.data.codes.size() == request.resource.data.links
+        && (request.resource.data.codes.size() == 2 || request.resource.data.codes.size() == 4)
+        && request.resource.data.codes[0].matches("^[A-Z0-9]{6}$")
+        && request.resource.data.codes[1].matches("^[A-Z0-9]{6}$")
+        && (request.resource.data.codes.size() == 2
+            || (request.resource.data.codes[2].matches("^[A-Z0-9]{6}$")
+                && request.resource.data.codes[3].matches("^[A-Z0-9]{6}$")))
+        && request.resource.data.codes.toSet().size() == request.resource.data.codes.size()
+        && request.resource.data.createdAt == request.time
+        && unlocked(uid);
+      // العميل بيعمل حاجة واحدة بس: يملأ أكواد الجولة الجديدة بعد ما الأدمن يفضّيها.
+      // مينفعش يغيّر التارجت ولا عدد اللينكات ولا يزوّد أكواد على جولة شغالة.
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.uid == uid
+            && resource.data.get("codes", []).size() == 0
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["codes", "codesAt"])
+            && request.resource.data.codes.size() == resource.data.get("links", 2)
+            && (request.resource.data.codes.size() == 2 || request.resource.data.codes.size() == 4)
+            && request.resource.data.codes[0].matches("^[A-Z0-9]{6}$")
+            && request.resource.data.codes[1].matches("^[A-Z0-9]{6}$")
+            && (request.resource.data.codes.size() == 2
+                || (request.resource.data.codes[2].matches("^[A-Z0-9]{6}$")
+                    && request.resource.data.codes[3].matches("^[A-Z0-9]{6}$")))
+            && request.resource.data.codes.toSet().size() == request.resource.data.codes.size());
+      allow delete: if isAdmin();
+    }
+
+    // كود المشاركة ← صاحب الحساب + هل اتستخدم ولا لأ.
+    // الكل بيقرأ بالكود بس (get) عشان يعرف مين صاحب اللينك، وصاحب الحساب بيشوف كوده هو، والقايمة الكاملة للأدمن.
+    // الكود بيتقفل (used = true) مرة واحدة بس، ومع نفس اللحظة اللي بيتسجل فيها صاحب جديد (refFriends).
+    // ده اللي بيخلي اللينك "لصاحب واحد بس": أي محاولة تانية بتلاقي used = true والطلب بيترفض.
+    match /refCodes/{code} {
+      allow get: if true;
+      allow list: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.uid
+        && !exists(/databases/$(database)/documents/refCodes/$(code))
+        && request.resource.data.keys().hasOnly(["uid", "used", "usedBy", "createdAt", "usedAt"])
+        && request.resource.data.used == false
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/refs/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/refs/$(request.auth.uid)).data.codes.hasAny([code])
+        && unlocked(request.auth.uid);
+      allow update: if request.auth != null
+        && (isAdmin()
+            || (isRealUser()
+                && resource.data.used == false
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["used", "usedBy", "usedAt"])
+                && request.resource.data.used == true
+                && request.resource.data.usedBy == request.auth.uid
+                && resource.data.uid != request.auth.uid
+                && request.resource.data.usedAt == request.time
+                && campaignLive()
+                && existsAfter(/databases/$(database)/documents/refFriends/$(request.auth.uid))
+                && getAfter(/databases/$(database)/documents/refFriends/$(request.auth.uid)).data.code == code
+                && getAfter(/databases/$(database)/documents/refFriends/$(request.auth.uid)).data.inviterUid == resource.data.uid));
+      allow delete: if isAdmin();
+    }
+
+    // صاحب اللينك اللي دخل: مستند واحد لكل حساب جديد (رقم الوثيقة = رقم حسابه، فمينفعش يتكرر أبداً).
+    // الشروط: حساب حقيقي (مش زائر)، مش هو صاحب اللينك، صاحب اللينك عنده مستند refs، ولسه فاضل له فرص، والحملة شغالة.
+    // والفرص بتتزوّد في نفس العملية. الهدية بتتقفل (rewarded) مع أول طلب بس، والصندوق بيتسلّم من الأدمن.
+    match /refFriends/{uid} {
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || isAdmin() || resource.data.inviterUid == request.auth.uid);
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && isRealUser()
+        && request.resource.data.keys().hasOnly(["uid", "inviterUid", "code", "createdAt", "rewarded", "giftGranted"])
+        && request.resource.data.uid == uid
+        && request.resource.data.inviterUid is string
+        && request.resource.data.inviterUid != uid
+        && request.resource.data.rewarded == false
+        && request.resource.data.giftGranted == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.code is string
+        && exists(/databases/$(database)/documents/refs/$(request.resource.data.inviterUid))
+        // اللينك لازم يكون من لينكات صاحب الحساب، ومتقفل في نفس اللحظة دي (used = true) على إيد اللي بيسجل دلوقتي
+        && existsAfter(/databases/$(database)/documents/refCodes/$(request.resource.data.code))
+        && getAfter(/databases/$(database)/documents/refCodes/$(request.resource.data.code)).data.uid == request.resource.data.inviterUid
+        && getAfter(/databases/$(database)/documents/refCodes/$(request.resource.data.code)).data.used == true
+        && getAfter(/databases/$(database)/documents/refCodes/$(request.resource.data.code)).data.usedBy == uid
+        && campaignLive();
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.uid == uid
+            && resource.data.rewarded == false
+            && request.resource.data.rewarded == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["rewarded", "rewardedOrderId"])
+            && request.resource.data.rewardedOrderId is string
+            && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.rewardedOrderId))
+            && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.rewardedOrderId)).data.uid == uid);
+      allow delete: if isAdmin();
+    }
+
+    // صندوق المفاجأة: بيتكتب من لوحة الأدمن بس (السحب والاحتمالات والنِسب كلها عند الأدمن، مش في متصفح العميل).
+    // العميل بيقرا هداياه هو بس، ويقدر يعمل حاجتين بس: يعلّم إنه فتح الصندوق، أو يستهلك الهدية في طلب (status = used).
+    match /gifts/{gid} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.uid == resource.data.uid
+            && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["later"])
+                ? (request.resource.data.later == true)
+                : (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["opened"])
+                ? (resource.data.opened == false && request.resource.data.opened == true)
+                : (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "usedOrderId"])
+                    && resource.data.status == "active"
+                    && request.resource.data.status == "used"
+                    && request.resource.data.usedOrderId is string
+                    && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.usedOrderId))
+                    && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.usedOrderId)).data.uid == request.auth.uid
+                    && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.usedOrderId)).data.get("giftId", "") == gid))));
     }
 
     // ---------- استخدام الأكواد (مرة واحدة لكل حساب) ----------
@@ -332,7 +674,24 @@ service cloud.firestore {
     match /coupons/{code} {
       allow get: if true;
       allow list: if isAdmin() || resource.data.get("public", false) == true;
-      allow write: if isAdmin();
+      // كود جايزة القسم: صاحب اللينك ينشئه بنفسه مرة واحدة، بقيم مطابقة لإعدادات الأدمن
+      allow create: if isAdmin() || (request.auth != null && prizeOk(code, request.resource.data));
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- المسوّقين: كل حاجة للأدمن بس ----------
+    // marketers/{CODE}: بيانات المسوّق. مفيش قراءة للعملاء خالص (القواعد بتقراها وقت الطلب).
+    match /marketers/{code} {
+      allow read, write: if isAdmin();
+    }
+    // إعدادات نظام العمولة: مبلغ العميل الجديد، نسبة التكرار، مدة الربط، مدة الاسترجاع، وشرائح الشهر
+    match /marketerSettings/{id} {
+      allow read, write: if isAdmin() && id == "config";
+    }
+    // كشوف الدفع: كل دفعة بتتسجل بمستند، ومينفعش تتعدل بعد كده (السجل للأدمن بس)
+    match /marketerPayouts/{id} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
     }
 
     // ============================================================

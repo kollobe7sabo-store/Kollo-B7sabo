@@ -25,10 +25,196 @@
 
   const STATUS_AR = { new: "جديد", confirmed: "اتأكد", shipping: "في التوصيل", delivered: "اتسلّم", canceled: "ملغي" };
   const STATUS_ORDER = ["new", "confirmed", "shipping", "delivered", "canceled"];
+
+  /* ---------- فتح التقييم بعد الاستلام ----------
+     أول ما طلب يبقى "اتسلّم" (delivered) بنسجّل لكل منتج فيه مستند
+     purchases/{uid}/items/{رقم المنتج} — وقواعد Firestore بتشترط وجوده قبل قبول تقييم المنتج.
+     بيشتغل مرة واحدة بس لكل طلب (العلامة ratingAccessAt على الطلب)، فبيظبط كمان
+     الطلبات القديمة اللي اتسلّمت قبل التعديل ده أول ما الأدمن يفتح صفحة الطلبات. */
+  const ratingAccessBusy = new Set();
+  async function ensureRatingAccess(o) {
+    if (!o || !o.uid || o.ratingAccessAt || ratingAccessBusy.has(o.id)) return;
+    const items = (Array.isArray(o.items) ? o.items : []).filter((i) => i && i.id !== undefined && i.id !== null);
+    if (!items.length) return;
+    ratingAccessBusy.add(o.id);
+    try {
+      const ts = firebase.firestore.FieldValue.serverTimestamp();
+      const batch = db.batch();
+      items.forEach((i) => {
+        const pid = String(i.id);
+        batch.set(db.collection("purchases").doc(o.uid).collection("items").doc(pid), { pid: pid, orderId: o.id, deliveredAt: ts }, { merge: true });
+        // لو المنتج ليه مورّد (طباخ أو براند) بنسجّل كمان مستند للمورّد نفسه — ده اللي بيفتح تقييم الطباخ
+        const vendor = String(i.vendor || "").trim();
+        if (vendor) batch.set(db.collection("purchases").doc(o.uid).collection("cooks").doc(vendor), { name: vendor, orderId: o.id, deliveredAt: ts }, { merge: true });
+      });
+      batch.update(db.collection("orders").doc(o.id), { ratingAccessAt: ts });
+      await batch.commit();
+      o.ratingAccessAt = ts;
+    } catch (e) {
+      ratingAccessBusy.delete(o.id);
+      console.warn("فتح التقييم للطلب فشل", o.id, e);
+    }
+  }
+  /* ---------- عدّاد الطلبات المسلّمة (لتارجت فتح لينكات الدعوة) ----------
+     كل طلب بيتعلّم "اتسلّم" بنزوّد عدّاد العميل (عدد الطلبات + إجمالي قيمتها) مرة واحدة بس.
+     قواعد Firestore بتقرا العدّاد ده عشان تسمح بلينكات الدعوة تظهر بس لما العميل يوصل للتارجت. */
+  const counterBusy = new Set();
+  async function ensureDeliveredCounters(o) {
+    if (!o || !o.uid || o.deliveredCountedAt || counterBusy.has(o.id)) return;
+    counterBusy.add(o.id);
+    try {
+      const ts = firebase.firestore.FieldValue.serverTimestamp();
+      const batch = db.batch();
+      batch.set(db.collection("users").doc(o.uid), {
+        deliveredCount: firebase.firestore.FieldValue.increment(1),
+        deliveredTotal: firebase.firestore.FieldValue.increment(Number(o.total) || 0),
+        deliveredAt: ts
+      }, { merge: true });
+      batch.update(db.collection("orders").doc(o.id), { deliveredCountedAt: ts });
+      await batch.commit();
+      o.deliveredCountedAt = ts;
+    } catch (e) {
+      console.warn("عداد الطلبات المسلّمة فشل", o.id, e);
+    }
+    counterBusy.delete(o.id);
+  }
+
+  /* ---------- حملة الإحالة: تسليم صندوق المفاجأة ----------
+     أول ما طلب يتعلّم "اتسلّم" وكان جاي من حساب دخل بكود صاحب (refFrom)، بندّي صاحب اللينك
+     صندوق مفاجأة واحد بس. السحب بيحصل هنا في لوحة الأدمن (مش في متصفح العميل)،
+     والنتيجة بتتسجل في مستند gifts — والقواعد بتتأكد إن العميل بيقرا هداياه بس
+     وإنها بتتستخدم مرة واحدة في طلب واحد. السقوف (إجمالي الحملة / لكل حساب) بتتحقق قبل التسليم. */
+  const giftBusy = new Set();
+  /* مدة العرض: رقم واحد لكل جايزة (validDays). منه بتنتهي الهدية ومنه بيظهر التنبيه:
+     قبل آخر يومين لو المدة 7 أيام أو أكتر، قبل آخر يوم لو من 3 لـ 6، وفي آخر يوم لو أقل. */
+  function remindRule(n) {
+    const d = Number(n) || 0;
+    if (d >= 7) return 2;
+    if (d >= 3) return 1;
+    return 0;
+  }
+
+  function drawPrize(prizes) {
+    const list = (Array.isArray(prizes) ? prizes : []).filter((p) => p && p.active !== false && Number(p.weight) > 0);
+    const total = list.reduce((sum, p) => sum + Number(p.weight), 0);
+    if (!total) return null;
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    let r = (buf[0] / 4294967296) * total;
+    for (const p of list) { r -= Number(p.weight); if (r <= 0) return p; }
+    return list[list.length - 1];
+  }
+  /* ---------- جولة جديدة من لينكات الدعوة ----------
+     لما لينكات صاحب الحساب تتستخدم كلها، بنرفعله التارجت وبنزوّده لينكات (مثلاً 2 ← 4).
+     العدّاد بيبدأ من جديد من الطلبات اللي اتسلّمت بعد اللحظة دي (baseCount). */
+  async function advanceRefRound(uid) {
+    if (!uid) return;
+    try {
+      const rs = await db.collection("refs").doc(uid).get();
+      if (!rs.exists) return;
+      const r = rs.data() || {};
+      const codes = Array.isArray(r.codes) ? r.codes : [];
+      if (!codes.length) return;                     // لسه فيه لينكات فاضية (أو استنى العميل يولّدها)
+      const snaps = await Promise.all(codes.map((c) => db.collection("refCodes").doc(c).get()));
+      if (snaps.some((x) => !x.exists || x.data().used !== true)) return;
+      const cs = await db.collection("campaigns").doc("referral").get();
+      const c = cs.exists ? (cs.data() || {}) : {};
+      const nx = c.nextUnlock || {};
+      const target = Number(nx.orders) || 0;
+      const links = Number(nx.links) || 0;
+      if (!target || !links) return;
+      const us = await db.collection("users").doc(uid).get();
+      const u = us.exists ? (us.data() || {}) : {};
+      await db.collection("refs").doc(uid).update({
+        round: (Number(r.round) || 0) + 1,
+        targetCount: target,
+        links: links,
+        baseCount: Number(u.deliveredCount) || 0,
+        baseTotal: Number(u.deliveredTotal) || 0,
+        codes: [],
+        roundAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (e) {
+      console.warn("advanceRefRound", e);
+    }
+  }
+
+  async function ensureReferralGift(o) {
+    if (!o || !o.uid || !(o.refFrom || o.refWelcome) || o.giftGrantedAt || giftBusy.has(o.id)) return;
+    giftBusy.add(o.id);
+    try {
+      const cSnap = await db.collection("campaigns").doc("referral").get();
+      const c = cSnap.exists ? cSnap.data() : null;
+      if (!c || c.giftOnDelivery === false) { giftBusy.delete(o.id); return; }
+      const frSnap = await db.collection("refFriends").doc(o.uid).get();
+      if (!frSnap.exists) { giftBusy.delete(o.id); return; }
+      const fr = frSnap.data() || {};
+      advanceRefRound(fr.inviterUid);
+      if (fr.giftGranted) {
+        await db.collection("orders").doc(o.id).update({ giftGrantedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        o.giftGrantedAt = true;
+        giftBusy.delete(o.id);
+        return;
+      }
+      const caps = c.caps || {};
+      const granted = Number(c.giftsGranted) || 0;
+      if (Number(caps.maxGiftsTotal) > 0 && granted >= Number(caps.maxGiftsTotal)) {
+        console.warn("سقف الحملة خلص — مفيش صندوق للطلب", o.id);
+        giftBusy.delete(o.id);
+        return;
+      }
+      const perUser = Number(caps.maxGiftsPerUser) > 0 ? Number(caps.maxGiftsPerUser) : Number(c.maxInvites) || 2;
+      const mineSnap = await db.collection("gifts").where("uid", "==", fr.inviterUid).get();
+      if (mineSnap.size >= perUser) {
+        await db.collection("refFriends").doc(o.uid).update({ giftGranted: true });
+        await db.collection("orders").doc(o.id).update({ giftGrantedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        o.giftGrantedAt = true;
+        giftBusy.delete(o.id);
+        return;
+      }
+      const prize = drawPrize(c.prizes || []);
+      if (!prize) { giftBusy.delete(o.id); return; }
+      const ts = firebase.firestore.FieldValue.serverTimestamp();
+      // مدة العرض: نهاية الهدية = تاريخ ما كسبها + المدة، والتنبيه بيتحسب من نفس الرقم
+      const validDays = Number(prize.validDays) || 0;
+      const expires = validDays > 0
+        ? firebase.firestore.Timestamp.fromMillis(Date.now() + validDays * 86400000)
+        : null;
+      const batch = db.batch();
+      batch.set(db.collection("gifts").doc(), {
+        uid: fr.inviterUid,
+        prizeId: String(prize.id || ""),
+        kind: String(prize.kind || "freeDelivery"),
+        value: Number(prize.value) || 0,
+        productId: prize.productId != null && prize.productId !== "" ? Number(prize.productId) : null,
+        productName: String(prize.productName || ""),
+        label: String(prize.label || "هدية"),
+        validDays: validDays,
+        remindDays: remindRule(validDays),
+        status: "active",
+        opened: false,
+        source: "referral",
+        friendUid: o.uid,
+        orderId: o.id,
+        createdAt: ts,
+        expiresAt: expires
+      });
+      batch.update(db.collection("refFriends").doc(o.uid), { giftGranted: true });
+      batch.update(db.collection("campaigns").doc("referral"), { giftsGranted: firebase.firestore.FieldValue.increment(1) });
+      batch.update(db.collection("orders").doc(o.id), { giftGrantedAt: ts });
+      await batch.commit();
+      o.giftGrantedAt = ts;
+    } catch (e) {
+      console.warn("تسليم صندوق المفاجأة فشل", o.id, e);
+    }
+    giftBusy.delete(o.id);
+  }
+
   const money = (n) => `${Number(n || 0).toLocaleString("en-US")} ج`;
   let filter = "all";
   let storeFilter = "all";
   let orders = [];
+  let mkNames = {};
   let unsubscribe = null;
   let partner = null;   // لو الداخل موظف متجر شريك (ملاذ): { id, name } وبيشوف طلبات متجره بس
 
@@ -45,7 +231,7 @@
     $("notAdmin").hidden = true;
     $("tabs").hidden = !!partner;                                  // الموظف مفيش عنده غير الطلبات
     if (partner) { $("ordersView").hidden = false; $("statsView").hidden = true; $("stockView").hidden = true; if ($("commissionView")) $("commissionView").hidden = true; }
-    if (ok) startLive();
+    if (ok) { loadMarketerNames(); startLive(); }
     else {
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       if (u) { $("myUid").textContent = u.uid; $("notAdmin").hidden = false; }
@@ -111,6 +297,16 @@
     toast.addEventListener("click", () => { filter = "new"; render(); toast.remove(); });
     beep();
     flashTitle();
+  }
+
+  //  أسماء المسوّقين (عشان يبان اسم المسوّق على الطلب، مش الكود بس)
+  function loadMarketerNames() {
+    db.collection("marketers").get().then((s) => {
+      const m = {};
+      s.docs.forEach((d) => { m[d.id] = (d.data() || {}).name || d.id; });
+      mkNames = m;
+      render();
+    }).catch(() => {});
   }
 
   /* ---------- متابعة الطلبات لحظة بلحظة ---------- */
@@ -194,6 +390,7 @@
 
     $("ordersList").textContent = "";
     shown.forEach((o) => {
+      if (o.status === "delivered") { ensureRatingAccess(o); ensureReferralGift(o); ensureDeliveredCounters(o); }
       const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "...";
       const card = el("div", "order");
 
@@ -204,6 +401,10 @@
       if (so !== "kollo") {
         const sn = so === "mixed" ? "مشترك (كلو + شريك)" : ((STORE_LIST.find((s) => s.id === so) || {}).name || so);
         head.appendChild(el("span", "store-badge sb-" + so, sn));
+      }
+      if (o.marketerCode) {
+        const mn = (mkNames[o.marketerCode] || "");
+        head.appendChild(el("span", "store-badge mk-badge", "مسوّق: " + (mn || o.marketerCode) + (mn ? " (" + o.marketerCode + ")" : "")));
       }
       head.appendChild(el("span", "name", o.name || ""));
       head.appendChild(el("span", "when", when));
@@ -275,6 +476,7 @@
             if (st) patch.commissionStamp = st;
           }
           await db.collection("orders").doc(sel.dataset.id).update(patch);
+          if (sel.value === "delivered" && ord) { ensureRatingAccess(ord); ensureReferralGift(ord); ensureDeliveredCounters(ord); }
         } catch (err) {
           console.warn(err);
           alert("مقدرناش نحفظ الحالة، جرب تاني");

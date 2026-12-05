@@ -4,6 +4,39 @@
   <meta charset="UTF-8">
   <script>if(/\.github\.io$/.test(location.hostname)){location.replace("https://kollobe7sabo.kollo-company.workers.dev"+location.pathname.replace(/^\/Kollo-B7sabo/i,"").replace(/index\.html$/,"")+location.search+location.hash);}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- شبكة أمان: لو حصل خطأ في السكربت تظهر رسالة مفهومة بدل شاشة فاضية -->
+  <script>
+  (function () {
+    var shown = false;
+    function show() {
+      if (shown) return; shown = true;
+      try {
+        var d = document.createElement("div");
+        d.setAttribute("role", "alert");
+        d.dir = "rtl";
+        d.style.cssText = "position:fixed;inset-inline:0;bottom:0;z-index:2147483647;background:#26352F;color:#F7F5F0;padding:12px 16px;font:14px/1.7 Cairo,system-ui,sans-serif;text-align:center;box-shadow:0 -4px 18px rgba(0,0,0,.18)";
+        d.appendChild(document.createTextNode("في حاجة مش شغالة صح دلوقتي. جرّب تحدّث الصفحة، ولو كملت كلّمنا على واتساب."));
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = "تحديث";
+        b.style.cssText = "margin-inline-start:12px;background:#f47b35;border:0;color:#fff;padding:6px 16px;border-radius:8px;font:700 14px Cairo,system-ui,sans-serif;cursor:pointer";
+        b.onclick = function () { location.reload(); };
+        var x = document.createElement("button");
+        x.type = "button"; x.textContent = "\u2715"; x.setAttribute("aria-label", "\u0625\u063a\u0644\u0627\u0642");
+        x.style.cssText = "margin-inline-start:8px;background:transparent;border:0;color:#F7F5F0;font-size:16px;cursor:pointer";
+        x.onclick = function () { d.remove(); };
+        d.appendChild(b); d.appendChild(x);
+        (document.body || document.documentElement).appendChild(d);
+        setTimeout(function () { try { d.remove(); } catch (e) {} }, 12000);
+      } catch (e) {}
+    }
+    window.addEventListener("error", function (ev) {
+      if (ev && ev.target && ev.target !== window && ev.target.tagName) return;
+      show();
+    });
+    window.addEventListener("unhandledrejection", show);
+    window.KOLLO_ERROR_UI = show;
+  })();
+  </script>
   <title>كلو بحسابو | Kollo — ستور أونلاين في أسيوط: ملابس، عطور، عناية وجمال ومنظفات والمزيد</title>
   <meta name="description" content="كلو بحسابو (Kollo) ستور أونلاين في أسيوط: ملابس، عطور عناية وجمال ومنظفات والمزيد، اطلب من الموقع والتوصيل لأي مكان في أسيوط، والدفع كاش عند الاستلام أو محفظة إلكترونية أو InstaPay.">
   <meta name="keywords" content="كلو بحسابو, Kollo, ستور أسيوط, ملابس أسيوط, عطور أسيوط, كشاكيل, مذكرات, شنط, توصيل أسيوط, المدينة الجامعية">
@@ -241,6 +274,8 @@
         <h2 id="listTitle"></h2>
       </div>
       <p class="list-sub" id="listSub" hidden></p>
+      <div class="brand-hero" id="brandHero" hidden></div>
+      <div class="brand-row cat-brands" id="catBrands" hidden></div>
       <div class="grid" id="productsGrid"></div>
       <p class="empty" id="emptyMsg" hidden></p>
       <div class="codes" id="codesBox" hidden></div>
@@ -385,6 +420,7 @@
             <small class="hint consent-note">بتأكيد الطلب أنت موافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a> و<a href="policy" target="_blank" rel="noopener">سياسة الاسترجاع</a>. بنستخدم بياناتك لتوصيل طلبك والتواصل معاك بخصوصه بس.</small>
           </div>
         </form>
+        <div class="deco-strip" id="decoStrip" aria-hidden="true"></div>
       </div>
     </div>
   </aside>
@@ -407,7 +443,7 @@
           </div>
           <p class="pm-stock" id="pmStock"></p>
           <div class="pm-sizes" id="pmSizesWrap" hidden>
-            <div class="pm-sizes-title">المقاس</div>
+            <div class="pm-sizes-title" id="pmSizesTitle">المقاس</div>
             <div class="size-list" id="pmSizes"></div>
             <p class="size-error" id="pmSizeError" hidden>اختار المقاس الأول</p>
           </div>
@@ -487,6 +523,9 @@
       <!-- شاشة الحساب (بتظهر بعد الدخول) -->
       <div id="accProfile" hidden>
         <p class="acc-hello">أهلاً <b id="accName"></b></p>
+        <div id="prizeCard"></div>
+        <div id="giftsCard"></div>
+        <div id="refCard"></div>
         <h3 class="acc-sub">طلباتي</h3>
         <div id="myOrders"></div>
         <a class="acc-admin" id="adminLink" href="admin.html" hidden>لوحة الطلبات (أدمن)</a>
@@ -502,6 +541,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="marketers.js"></script>
   <!-- نافذة نجاح الطلب -->
   <div class="modal" id="successModal" hidden>
     <div class="modal-box success-box" role="dialog" aria-modal="true">
@@ -533,6 +573,7 @@
   <script src="catalog.js"></script>
   <script src="script.js"></script>
   <script src="checkout.js"></script>
+  <script src="referral.js"></script>
   <script src="extras.js"></script>
   <script src="keyspecs.js"></script>
   <script src="stores.js"></script>
@@ -542,5 +583,6 @@
   <script src="nav.js"></script>
   <script src="legal.js"></script>
   <script src="soon.js"></script>
+  <script src="lang.js"></script>
 </body>
 </html>

@@ -64,7 +64,10 @@
       inBest: inBest,
       details: typeof e.details === "string" ? e.details : "",
       detailsEn: typeof e.detailsEn === "string" ? e.detailsEn : "",
-      sizes: typeof e.sizes === "string" ? e.sizes : ""
+      sizes: typeof e.sizes === "string" ? e.sizes : "",
+      priceEst: typeof e.priceEst === "boolean" ? e.priceEst : !!p.priceEst,
+      variants: Array.isArray(e.variants) ? e.variants.map((v) => Object.assign({}, v))
+        : (Array.isArray(p.variants) ? p.variants.map((v) => Object.assign({}, v)) : [])
     };
   }
 
@@ -137,7 +140,7 @@
     if (store !== "kollo") return;
     const box = el("details", "cat-note");
     box.id = "catNewProd";
-    box.appendChild(el("summary", "", "\u2795 إضافة منتج جديد"));
+    box.appendChild(el("summary", "", "+ إضافة منتج جديد"));
     box.appendChild(el("p", "cat-hint", "املا البيانات وارفع الصور واضغط إضافة. المنتج بيظهر في الموقع بعد ثواني، ومن غير ما ترفع حاجة على GitHub."));
     const f = {};
     const row = (label, node) => { if (node.type !== "file") node.style.width = "min(460px, 100%)"; const l = el("label", "cat-dl"); l.appendChild(el("span", "", label)); l.appendChild(node); box.appendChild(l); return node; };
@@ -238,10 +241,15 @@
     if (after && after.nextSibling) view.insertBefore(box, after.nextSibling); else view.appendChild(box);
   }
 
-  /* ---------- الرسم ---------- */
+  /* ---------- تاب المنتجات: تعديل المنتجات بس، بشكل ثابت ---------- */
   function render() {
     view.textContent = "";
     if (!isAdmin) { view.appendChild(el("div", "empty", "الصفحة دي للأدمن بس.")); return; }
+
+    const head = el("div", "cat-head");
+    head.appendChild(el("h2", "cat-title", "المنتجات"));
+    head.appendChild(el("p", "cat-sub", "السعر والخصم والمقاسات والوصف. التعديلات بتتحفظ لما تدوس حفظ التعديلات تحت — الصفحة مابتتحركش."));
+    view.appendChild(head);
 
     const tools = el("div", "cat-tools");
     const sw = el("div", "cat-switch");
@@ -259,32 +267,185 @@
     search.value = term;
     search.addEventListener("input", () => { term = search.value.trim(); paintRows(); });
     tools.appendChild(search);
-
-    const save = el("button", "btn btn-main", "حفظ التعديلات");
-    save.id = "catSaveBtn";
-    save.disabled = !Object.keys(dirty).length;
-    save.addEventListener("click", saveAll);
-    tools.appendChild(save);
+    const cnt = el("span", "cat-count", "");
+    cnt.id = "catCount";
+    tools.appendChild(cnt);
     view.appendChild(tools);
+
     renderNewProduct();
 
-    const hint = el("p", "cat-hint", "السعر الفاضي = السعر الأصلي في products.js. لو حطيت خصم، بيتحسب على السعر اللي كتبته.");
-    view.appendChild(hint);
-
-    const list = el("div", "cat-list");
+    const wrap = el("div", "pr-wrap");
+    const headRow = el("div", "pr-head");
+    [["المنتج", "pr-c-name"], ["السعر", "pr-c-num"], ["السعر القديم", "pr-c-num"], ["في العروض", "pr-c-off"], ["الأكثر مبيعاً", "pr-c-best"], ["هيظهر بـ", "pr-c-prev"], ["", "pr-c-more"]]
+      .forEach(([t, c]) => headRow.appendChild(el("div", "pr-h " + c, t)));
+    wrap.appendChild(headRow);
+    const list = el("div", "pr-list");
     list.id = "catList";
-    view.appendChild(list);
+    wrap.appendChild(list);
+    view.appendChild(wrap);
 
-    if (!productsOf(store).length) {
-      view.appendChild(el("div", "empty", store === "malath"
-        ? "ملاذ لسه مفيش لها منتجات في الكود. أول ما تتحط منتجاتها (store: \"malath\") هتظهر هنا وتقدر تعدّل أسعارها."
-        : "مفيش منتجات."));
-    }
+    const bar = el("div", "pr-bar");
+    bar.id = "prBar";
+    const bt = el("span", "pr-bar-txt", "مفيش تعديلات");
+    bt.id = "prBarText";
+    const save = el("button", "btn btn-main", "حفظ التعديلات");
+    save.id = "catSaveBtn";
+    save.disabled = true;
+    save.addEventListener("click", saveAll);
+    bar.append(bt, save);
+    view.appendChild(bar);
+
     paintRows();
-    renderBanners();
-    renderCoupons();
-    renderKeys();
-    renderMerchants();
+    updateSaveBar();
+  }
+
+  function updateSaveBar() {
+    const n = Object.keys(dirty).length;
+    const txt = $("prBarText");
+    if (txt) txt.textContent = n ? `${n} تعديل لسه متحفظش` : "مفيش تعديلات";
+    const bar = $("prBar");
+    if (bar) bar.classList.toggle("has", n > 0);
+    const btn = $("catSaveBtn");
+    if (btn && !btn.dataset.busy) btn.disabled = !n;
+  }
+
+  function numCell(key, val, ph, p, row, allowEmpty) {
+    const cell = el("div", "pr-cell pr-num");
+    const i = el("input", "pr-in");
+    i.type = "number"; i.min = "0"; i.step = "1";
+    i.dataset.f = key;
+    i.value = val === null || val === undefined ? "" : val;
+    i.placeholder = ph === "" || ph === null ? "—" : String(ph);
+    i.addEventListener("input", () => {
+      if (key === "price") { setField(p.id, "price", Number(i.value) || 0); setField(p.id, "priceEst", false); }
+      else setField(p.id, "oldPrice", i.value === "" && allowEmpty ? null : Math.max(0, Number(i.value) || 0));
+      updatePreview(row, p);
+    });
+    cell.appendChild(i);
+    return cell;
+  }
+
+  function productRow(p) {
+    const st = rowState(p);
+    const row = el("div", "pr-row");
+    row.dataset.pid = String(p.id);
+
+    const nm = el("div", "pr-cell pr-name");
+    nm.appendChild(el("strong", "", p.name));
+    if (p.priceEst) nm.appendChild(el("small", "price-est", "سعر تقديري، راجعه"));
+    nm.appendChild(el("small", "", `#${p.id} · ${money(p._base ? p._base.price : p.price)}`));
+    row.appendChild(nm);
+
+    row.appendChild(numCell("price", st.price || "", p._base ? p._base.price : p.price, p, row, false));
+    row.appendChild(numCell("oldPrice", st.oldPrice == null ? "" : st.oldPrice, Number(p.oldPrice) || 0, p, row, true));
+
+    const off = el("div", "pr-cell pr-off");
+    const chk = el("input");
+    chk.type = "checkbox"; chk.dataset.f = "inOffers"; chk.checked = st.inOffers;
+    const pct = el("input", "pr-pct");
+    pct.type = "number"; pct.min = "1"; pct.max = "99"; pct.step = "1";
+    pct.dataset.f = "offerPercent"; pct.value = st.inOffers ? st.offerPercent : "";
+    pct.disabled = !st.inOffers;
+    chk.addEventListener("change", () => {
+      setField(p.id, "inOffers", chk.checked);
+      pct.disabled = !chk.checked;
+      if (chk.checked && !pct.value) pct.value = st.offerPercent || 10;
+      updatePreview(row, p);
+    });
+    pct.addEventListener("input", () => { setField(p.id, "offerPercent", Number(pct.value) || 0); updatePreview(row, p); });
+    off.append(chk, pct, el("span", "pr-pct-sign", "%"));
+    row.appendChild(off);
+
+    const bestCell = el("div", "pr-cell pr-best");
+    const best = el("input");
+    best.type = "checkbox"; best.dataset.f = "inBest"; best.checked = st.inBest;
+    best.addEventListener("change", () => setField(p.id, "inBest", best.checked));
+    bestCell.appendChild(best);
+    row.appendChild(bestCell);
+
+    const prev = el("div", "pr-cell pr-prev");
+    prev.dataset.preview = "";
+    row.appendChild(prev);
+
+    const more = el("button", "pr-more", "تفاصيل");
+    more.type = "button";
+    row.appendChild(more);
+
+    const dw = el("div", "pr-details");
+    dw.hidden = true;
+    more.addEventListener("click", () => { dw.hidden = !dw.hidden; more.classList.toggle("on", !dw.hidden); });
+
+    const grid = el("div", "pr-dgrid");
+    const szl = el("label", "cat-dl");
+    szl.appendChild(el("span", "", "المقاسات (افصل بينهم بفاصلة، مثلاً: M, L, XL. فاضي = زي الكود)"));
+    const szi = el("input");
+    szi.type = "text"; szi.maxLength = 80; szi.dir = "ltr"; szi.dataset.f = "sizes"; szi.value = st.sizes || "";
+    szi.placeholder = Array.isArray(p.sizes) && p.sizes.length ? p.sizes.join(", ") : "من غير مقاسات";
+    szi.addEventListener("input", () => setField(p.id, "sizes", szi.value));
+    szl.appendChild(szi);
+    grid.appendChild(szl);
+
+    /* ----- الأحجام والأسعار (البقالة): كل حجم بسعره ----- */
+    const vwrap = el("div", "cat-dl var-wrap");
+    vwrap.appendChild(el("span", "", "الأحجام والأسعار: كل حجم بسعره (زي 400 جم / 1 كجم). العميل لازم يختار حجم قبل ما يضيف للسلة. سيبها فاضية لو المنتج سعر واحد."));
+    const vlist = el("div", "var-list");
+    const drawVars = () => {
+      vlist.textContent = "";
+      const arr = rowState(p).variants || [];
+      if (!arr.length) vlist.appendChild(el("p", "cat-hint", "مفيش أحجام. دوس «+ حجم» وتكتب الاسم والسعر."));
+      arr.forEach((v, i) => {
+        const r = el("div", "var-row");
+        const lab = el("input", "var-in");
+        lab.type = "text"; lab.maxLength = 20; lab.placeholder = "1 كجم"; lab.value = v.label || "";
+        lab.addEventListener("input", () => {
+          const a = rowState(p).variants; a[i] = Object.assign({}, a[i], { label: lab.value }); setField(p.id, "variants", a);
+        });
+        const pr = el("input", "var-in var-price");
+        pr.type = "number"; pr.min = "0"; pr.step = "1"; pr.placeholder = "السعر"; pr.value = Number(v.price) || 0;
+        pr.addEventListener("input", () => {
+          const a = rowState(p).variants; a[i] = Object.assign({}, a[i], { price: Math.max(0, Number(pr.value) || 0), est: false }); setField(p.id, "variants", a); updatePreview(row, p);
+        });
+        const stk = el("input", "var-stock");
+        stk.type = "checkbox"; stk.checked = v.inStock !== false; stk.title = "الحجم متاح؟";
+        stk.addEventListener("change", () => {
+          const a = rowState(p).variants; a[i] = Object.assign({}, a[i], { inStock: stk.checked }); setField(p.id, "variants", a);
+        });
+        const del = el("button", "cp-del", "حذف");
+        del.type = "button";
+        del.addEventListener("click", () => {
+          const a = rowState(p).variants; a.splice(i, 1); setField(p.id, "variants", a); drawVars();
+        });
+        r.append(lab, pr, stk, del);
+        vlist.appendChild(r);
+      });
+    };
+    const addV = el("button", "btn var-add", "+ حجم");
+    addV.type = "button";
+    addV.addEventListener("click", () => {
+      const a = rowState(p).variants || []; a.push({ label: "", price: 0, inStock: true }); setField(p.id, "variants", a); drawVars();
+    });
+    vwrap.appendChild(vlist);
+    vwrap.appendChild(addV);
+    grid.appendChild(vwrap);
+    drawVars();
+    [["details", "الوصف بالعربي (فاضي = زي الكود)", p.details || p.desc || "", "rtl"],
+     ["detailsEn", "Description in English (اختياري)", "", "ltr"]].forEach(([k, lab, ph, dir]) => {
+      const l = el("label", "cat-dl");
+      l.appendChild(el("span", "", lab));
+      const ta = el("textarea");
+      ta.rows = 3; ta.maxLength = 2000; ta.dir = dir; ta.dataset.f = k; ta.value = st[k] || ""; ta.placeholder = ph;
+      ta.addEventListener("input", () => setField(p.id, k, ta.value));
+      l.appendChild(ta);
+      grid.appendChild(l);
+    });
+    dw.appendChild(grid);
+
+    updatePreview(row, p);
+
+    const frag = document.createDocumentFragment();
+    frag.appendChild(row);
+    frag.appendChild(dw);
+    return frag;
   }
 
   function paintRows() {
@@ -292,104 +453,32 @@
     if (!list) return;
     list.textContent = "";
     const items = productsOf(store).filter((p) => !term || p.name.indexOf(term) >= 0);
-    if (!items.length) return;
-    items.forEach((p) => {
-      const st = rowState(p);
-      const row = el("div", "cat-row");
-      row.dataset.pid = String(p.id);
-
-      const nm = el("div", "cat-nm");
-      nm.appendChild(el("strong", "", p.name));
-      nm.appendChild(el("small", "", `#${p.id} · ${money(p._base ? p._base.price : p.price)}`));
-      row.appendChild(nm);
-
-      const f1 = el("label", "cat-f");
-      f1.appendChild(el("span", "", "السعر"));
-      const price = el("input");
-      price.type = "number"; price.min = "0"; price.step = "1";
-      price.dataset.f = "price";
-      price.value = st.price || "";
-      price.placeholder = String(p._base ? p._base.price : p.price);
-      price.addEventListener("input", () => { setField(p.id, "price", Number(price.value) || 0); updatePreview(row, p); });
-      f1.appendChild(price);
-      row.appendChild(f1);
-
-      const f1b = el("label", "cat-f");
-      f1b.appendChild(el("span", "", "السعر القديم (المشطوب)"));
-      const oldp = el("input");
-      oldp.type = "number"; oldp.min = "0"; oldp.step = "1";
-      oldp.dataset.f = "oldPrice";
-      oldp.value = st.oldPrice == null ? "" : st.oldPrice;
-      oldp.placeholder = String(Number(p.oldPrice) || 0);
-      oldp.title = "فاضي = زي ما هو في الكود. 0 = من غير سعر مشطوب.";
-      oldp.addEventListener("input", () => { setField(p.id, "oldPrice", oldp.value === "" ? null : Math.max(0, Number(oldp.value) || 0)); updatePreview(row, p); });
-      f1b.appendChild(oldp);
-      row.appendChild(f1b);
-
-      const f2 = el("label", "cat-f");
-      const chk = el("input");
-      chk.type = "checkbox"; chk.dataset.f = "inOffers"; chk.checked = st.inOffers;
-      chk.addEventListener("change", () => { setField(p.id, "inOffers", chk.checked); updatePreview(row, p); });
-      f2.appendChild(chk);
-      f2.appendChild(el("span", "", "في العروض"));
-      const pct = el("input", "pct");
-      pct.type = "number"; pct.min = "1"; pct.max = "99"; pct.step = "1";
-      pct.dataset.f = "offerPercent";
-      pct.value = st.offerPercent;
-      pct.addEventListener("input", () => { setField(p.id, "offerPercent", Number(pct.value) || 0); updatePreview(row, p); });
-      f2.appendChild(pct);
-      f2.appendChild(el("span", "pct-sign", "%"));
-      row.appendChild(f2);
-
-      const f3 = el("label", "cat-f");
-      const best = el("input");
-      best.type = "checkbox"; best.dataset.f = "inBest"; best.checked = st.inBest;
-      best.addEventListener("change", () => { setField(p.id, "inBest", best.checked); updatePreview(row, p); });
-      f3.appendChild(best);
-      f3.appendChild(el("span", "", "الأكثر مبيعاً"));
-      row.appendChild(f3);
-
-      const dw = el("details", "cat-desc");
-      dw.appendChild(el("summary", "", "المقاسات ووصف المنتج"));
-      const szl = el("label", "cat-dl");
-      szl.appendChild(el("span", "", "المقاسات (افصل بينهم بفاصلة، مثلاً: M, L, XL. فاضي = زي الكود)"));
-      const szi = el("input");
-      szi.type = "text"; szi.maxLength = 80; szi.dir = "ltr"; szi.dataset.f = "sizes"; szi.value = st.sizes || "";
-      szi.placeholder = Array.isArray(p.sizes) && p.sizes.length ? p.sizes.join(", ") : "من غير مقاسات";
-      szi.addEventListener("input", () => setField(p.id, "sizes", szi.value));
-      szl.appendChild(szi);
-      dw.appendChild(szl);
-      [["details", "الوصف بالعربي (فاضي = زي الكود)", p.details || p.desc || "", "rtl"], ["detailsEn", "Description in English (اختياري، هيظهر مع زرار اللغة)", "", "ltr"]].forEach(([k, lab, ph, dir]) => {
-        const l = el("label", "cat-dl");
-        l.appendChild(el("span", "", lab));
-        const ta = el("textarea");
-        ta.rows = 4; ta.maxLength = 2000; ta.dir = dir; ta.dataset.f = k; ta.value = st[k] || ""; ta.placeholder = ph;
-        ta.addEventListener("input", () => setField(p.id, k, ta.value));
-        l.appendChild(ta);
-        dw.appendChild(l);
-      });
-      row.appendChild(dw);
-
-      const prev = el("span", "cat-preview");
-      prev.dataset.preview = "";
-      row.appendChild(prev);
-      list.appendChild(row);
-      updatePreview(row, p);
-    });
+    const cnt = $("catCount");
+    if (cnt) cnt.textContent = `${items.length} منتج`;
+    if (!items.length) {
+      list.appendChild(el("div", "empty", store === "malath"
+        ? "ملاذ لسه مفيش لها منتجات في الكود. أول ما تتحط منتجاتها (store: \"malath\") هتظهر هنا."
+        : "مفيش منتجات مطابقة."));
+      return;
+    }
+    items.forEach((p) => list.appendChild(productRow(p)));
   }
 
   function updatePreview(row, p) {
     const st = rowState(p);
     const box = row.querySelector("[data-preview]");
     if (!box) return;
-    const base = Number(p._base ? p._base.price : p.price) || 0;
+    const vs = (st.variants || []).filter((v) => v && v.label && Number(v.price) > 0);
+    const base = vs.length
+      ? Math.min.apply(null, vs.map((v) => Number(v.price)))
+      : (Number(p._base ? p._base.price : p.price) || 0);
     let price = st.price > 0 ? st.price : base;
     const before = price;
     if (st.inOffers && st.offerPercent > 0) price = Math.max(1, Math.round((price * (100 - st.offerPercent)) / 100));
     const oldShown = st.oldPrice != null ? st.oldPrice : (Number(p.oldPrice) || 0);
     box.textContent = st.inOffers && st.offerPercent > 0
-      ? `هيظهر بـ ${money(price)} بدل ${money(before)}`
-      : oldShown > price ? `هيظهر بـ ${money(price)} بدل ${money(oldShown)} (خصم)` : `هيظهر بـ ${money(price)}`;
+      ? `${money(price)} بدل ${money(before)}`
+      : oldShown > price ? `${money(price)} بدل ${money(oldShown)}` : money(price);
     box.classList.toggle("is-off", st.inOffers && st.offerPercent > 0);
   }
 
@@ -400,27 +489,36 @@
     st[key] = val;
     edits[id] = st;
     dirty[id] = true;
-    const btn = $("catSaveBtn");
-    if (btn) btn.disabled = false;
+    updateSaveBar();
   }
 
   async function saveAll() {
     const btn = $("catSaveBtn");
     const ids = Object.keys(dirty);
     if (!ids.length) return;
+    btn.dataset.busy = "1";
     btn.disabled = true;
     btn.textContent = "بنحفظ...";
     try {
       await Promise.all(ids.map((id) => {
         const p = PRODUCTS.find((x) => String(x.id) === id);
         const st = rowState(p);
+        const varr = (st.variants || []).map((v) => ({
+          label: String(v.label || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 20),
+          price: Math.max(0, Math.round(Number(v.price) || 0)),
+          image: typeof v.image === "string" && /^images\/[A-Za-z0-9_.\-\/]+$/.test(v.image) ? v.image : "",
+          est: v.est === true,
+          inStock: v.inStock !== false
+        })).filter((v) => v.label && v.price > 0).slice(0, 20);
         return db.collection("catalog").doc(id).set({
           store: store,
-          price: st.price > 0 ? st.price : 0,
+          price: varr.length ? Math.min.apply(null, varr.map((v) => v.price)) : (st.price > 0 ? st.price : 0),
+          variants: varr.length ? varr : firebase.firestore.FieldValue.delete(),
           oldPrice: st.oldPrice == null ? firebase.firestore.FieldValue.delete() : st.oldPrice,
           offerPercent: st.inOffers ? st.offerPercent : 0,
           inOffers: !!st.inOffers,
           inBest: !!st.inBest,
+          priceEst: st.priceEst === true,
           details: st.details && st.details.trim() ? st.details.trim().slice(0, 2000) : firebase.firestore.FieldValue.delete(),
           detailsEn: st.detailsEn && st.detailsEn.trim() ? st.detailsEn.trim().slice(0, 2000) : firebase.firestore.FieldValue.delete(),
           sizes: (() => {
@@ -431,10 +529,13 @@
         }, { merge: true });
       }));
       dirty = {};
+      delete btn.dataset.busy;
       btn.textContent = "اتحفظ ✓";
-      setTimeout(() => { btn.textContent = "حفظ التعديلات"; }, 1600);
+      updateSaveBar();
+      setTimeout(() => { btn.textContent = "حفظ التعديلات"; updateSaveBar(); }, 1800);
     } catch (e) {
       console.warn("catalog save", e);
+      delete btn.dataset.busy;
       btn.disabled = false;
       btn.textContent = "حفظ التعديلات";
       const msg = el("div", "err", e && e.code === "permission-denied"
@@ -444,15 +545,63 @@
     }
   }
 
+  /* ---------- تاب العروض والحملات ---------- */
+  function renderOffers() {
+    const off = $("offersView");
+    if (!off) return;
+    off.textContent = "";
+    if (!isAdmin) { off.appendChild(el("div", "empty", "الصفحة دي للأدمن بس.")); return; }
+
+    const head = el("div", "cat-head");
+    head.appendChild(el("h2", "cat-title", "العروض والحملات"));
+    head.appendChild(el("p", "cat-sub", "الأكواد والبانرات وحملة الإحالة ومفاتيح الدخول في مكان واحد. التعديل مابيحركش حاجة من مكانها."));
+    off.appendChild(head);
+
+    const nav = el("div", "off-nav");
+    nav.id = "offNav";
+    [["campaign", "🎁 حملة الإحالة"], ["coupons", "أكواد الخصم"], ["banners", "البانرات"], ["keys", "مفاتيح وبيانات"]].forEach(([k, t], i) => {
+      const b = el("button", i === 0 ? "on" : "", t);
+      b.type = "button";
+      b.dataset.off = k;
+      b.addEventListener("click", () => showOffPanel(k));
+      nav.appendChild(b);
+    });
+    off.appendChild(nav);
+
+    ["campaign", "coupons", "banners", "keys"].forEach((k) => {
+      const pan = el("section", "off-panel");
+      pan.id = "off-" + k;
+      pan.hidden = k !== "campaign";
+      off.appendChild(pan);
+    });
+    showOffPanel("campaign");
+  }
+
+  function showOffPanel(k) {
+    ["campaign", "coupons", "banners", "keys"].forEach((x) => { const pan = $("off-" + x); if (pan) pan.hidden = x !== k; });
+    const nav = $("offNav");
+    if (nav) nav.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.off === k));
+    if (k === "campaign" && window.KOLLO_OFFERS) window.KOLLO_OFFERS.render($("off-campaign"));
+    if (k === "coupons") renderCoupons();
+    if (k === "banners") renderBanners();
+    if (k === "keys") { renderKeys(); renderMerchants(); }
+  }
+
   /* ---------- البانرات ---------- */
   function renderBanners() {
-    let box = $("catBanners");
-    if (box) box.remove();
-    const old = $("catBannerTools");
-    if (old) old.remove();
-
-    box = el("div");
+    const host = $("off-banners") || view;
+    host.textContent = "";
+    const box = el("div", "off-card");
     box.id = "catBanners";
+    // مفتاح المتجر جوه البانرات نفسها (البانرات لكل متجر لوحده)
+    const sw = el("div", "cat-switch off-store");
+    [["kollo", "كلو"], ["malath", "ملاذ"]].forEach(([id, name]) => {
+      const b = el("button", store === id ? "on" : "", name);
+      b.type = "button";
+      b.addEventListener("click", () => { store = id; renderBanners(); });
+      sw.appendChild(b);
+    });
+    box.appendChild(sw);
     const title = el("div", "sec-title", store === "malath" ? "بانرات صفحة ملاذ" : "بانرات الصفحة الرئيسية");
     box.appendChild(title);
     box.appendChild(el("p", "cat-hint", "اللينك ممكن يكون: offers أو suggest أو malath:phones (قسم في ملاذ) أو لينك موقع. لو حطيت صورة، الصورة بتحل مكان النص."));
@@ -476,7 +625,7 @@
     add.id = "catAddBanner";
     add.addEventListener("click", addBanner);
     box.appendChild(add);
-    view.appendChild(box);
+    host.appendChild(box);
   }
 
   // تحويل لينك البانر من صيغة الكود (go) للصيغة اللي الموقع بيفهمها في اللوحة
@@ -775,11 +924,11 @@
   }
 
   async function renderCoupons() {
-    let box = $("catCoupon");
-    if (box) box.remove();
-    box = el("div");
+    const host = $("off-coupons") || view;
+    host.textContent = "";
+    const box = el("div", "off-card");
     box.id = "catCoupon";
-    view.appendChild(box);
+    host.appendChild(box);
     if (!coupons) await loadCoupons();
     box.textContent = "";
     box.appendChild(el("div", "sec-title", "أكواد الخصم"));
@@ -815,11 +964,11 @@
     return "K-" + Array.from(b, (x) => A[x % A.length]).join("");
   }
   async function renderKeys() {
-    let box = $("catKeys");
-    if (box) box.remove();
-    box = el("div");
+    const host = $("off-keys") || view;
+    host.textContent = "";
+    const box = el("div", "off-card");
     box.id = "catKeys";
-    view.appendChild(box);
+    host.appendChild(box);
     if (!keys) await loadKeys();
     box.textContent = "";
     box.appendChild(el("div", "sec-title", "مفاتيح الدخول (وقت صفحة قريباً)"));
@@ -861,11 +1010,12 @@
   const MERCH = [["kollo", "كلو بحسابو"], ["malath", "ملاذ"], ["dorra", "درة"]];
   const MFIELDS = [["legalName", "الاسم القانوني"], ["address", "العنوان"], ["phone", "التليفون"], ["email", "البريد الإلكتروني"], ["commercialRegister", "رقم السجل التجاري"], ["taxCard", "رقم البطاقة الضريبية"]];
   async function renderMerchants() {
-    let box = $("catMerch");
-    if (box) box.remove();
-    box = el("div");
+    const host = $("off-keys") || view;
+    const old = $("catMerch");
+    if (old) old.remove();
+    const box = el("div", "off-card");
     box.id = "catMerch";
-    view.appendChild(box);
+    host.appendChild(box);
     box.appendChild(el("div", "sec-title", "بيانات البائعين القانونية"));
     box.appendChild(el("p", "cat-hint", "الاسم القانوني والعنوان والسجل التجاري والبطاقة الضريبية. اللي بتكتبه هنا بيظهر لأي زائر في أسفل الموقع وصفحتي الخصوصية والاسترجاع، فاكتب بس اللي عايز يبقى معلن (ما تكتبش رقم قومي ولا بيانات شخصية). الخانة الفاضية مش بتظهر."));
     let snap = null;
@@ -917,6 +1067,16 @@
         if (typeof v.details === "string" && v.details.trim()) e.details = v.details;
         if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn;
         if (Array.isArray(v.sizes) && v.sizes.length) e.sizes = v.sizes.join(", ");
+        if (typeof v.priceEst === "boolean") e.priceEst = v.priceEst;
+        if (Array.isArray(v.variants) && v.variants.length) {
+          e.variants = v.variants.map((x) => ({
+            label: String((x && x.label) || "").slice(0, 20),
+            price: Math.max(0, Math.round(Number(x && x.price) || 0)),
+            image: typeof (x && x.image) === "string" ? x.image : "",
+            est: !!(x && x.est === true),
+            inStock: !(x && x.inStock === false)
+          })).filter((x) => x.label && x.price > 0);
+        }
         edits[d.id] = e;
       });
       syncCustom(customList);
@@ -929,6 +1089,7 @@
       console.warn("catalog load", e);
     }
     render();
+    paintPricingTab();
   }
 
   firebase.auth().onAuthStateChanged((u) => {
@@ -936,5 +1097,115 @@
     if (isAdmin && !started) { started = true; load(); }
   });
 
-  window.KOLLO_ADMIN_CATALOG = { show: () => { if (isAdmin) render(); } };
+  /* ---------- أسعار مبدئية: كل سعر لسه تقديري في مكان واحد ---------- */
+  // العلامة في الداتا نفسها: variants[].est = true (في products.js) أو priceEst = true للمنتج من غير أحجام.
+  // لما السعر يتحفظ من هنا (أو من تبويب المنتجات) العلامة بتتشال وبيختفي من القايمة.
+  function pricingRows() {
+    const out = [];
+    (typeof PRODUCTS === "undefined" ? [] : PRODUCTS).forEach((p) => {
+      const st = rowState(p);
+      const vs = (st.variants || []).filter((v) => v && v.label && Number(v.price) > 0);
+      if (vs.length) {
+        vs.forEach((v, idx) => { if (v.est === true) out.push({ p, v, idx, vs, price: Number(v.price) }); });
+      } else if (st.priceEst === true) {
+        out.push({ p, v: null, idx: -1, vs: [], price: st.price > 0 ? st.price : Number(p.price) || 0 });
+      }
+    });
+    return out;
+  }
+  function whereOf(p) {
+    const c = (typeof CATEGORIES !== "undefined" ? CATEGORIES : []).find((x) => x.id === p.category);
+    const cat = c ? c.name : p.category;
+    const st = p.category === "grocery" && (p.supplier === "malath" || !p.supplier) ? "كلو وملاذ" : (storeOf(p) === "malath" ? "ملاذ" : "كلو");
+    return cat + " · " + st + ((p.brand || p.vendor) ? " · صفحة البراند" : "");
+  }
+  async function savePricingRow(r, price) {
+    const p = r.p, id = String(p.id);
+    const st = rowState(p);
+    const base = { store: storeOf(p), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    let next;
+    if (r.v) {
+      const vs = r.vs.map((v, i) => ({
+        label: String(v.label).slice(0, 20),
+        price: i === r.idx ? price : Math.round(Number(v.price) || 0),
+        image: typeof v.image === "string" && /^images\/[A-Za-z0-9_.\-\/]+$/.test(v.image) ? v.image : "",
+        est: i === r.idx ? false : v.est === true,
+        inStock: v.inStock !== false
+      }));
+      await db.collection("catalog").doc(id).set(Object.assign(base, {
+        variants: vs, price: Math.min.apply(null, vs.map((v) => v.price))
+      }), { merge: true });
+      next = Object.assign({}, st, { variants: vs, price: Math.min.apply(null, vs.map((v) => v.price)) });
+    } else {
+      await db.collection("catalog").doc(id).set(Object.assign(base, { price: price, priceEst: false }), { merge: true });
+      next = Object.assign({}, st, { price: price, priceEst: false });
+    }
+    edits[id] = next;
+  }
+  function renderPricing() {
+    const box = $("pricingView");
+    if (!box) return;
+    box.textContent = "";
+    if (!isAdmin) { box.appendChild(el("div", "empty", "الصفحة دي للأدمن بس.")); return; }
+    const rows = pricingRows();
+    const head = el("div", "cat-head");
+    head.appendChild(el("h2", "cat-title", "أسعار مبدئية"));
+    const cnt = el("p", "pe-count", rows.length ? `فاضل ${rows.length} سعر مبدئي` : "كل الأسعار اتظبطت ✓");
+    head.appendChild(cnt);
+    head.appendChild(el("p", "cat-sub", "دي أسعار تقديرية حطيناها مؤقتاً. اكتب السعر الحقيقي ودوس حفظ، والسطر بيختفي. لو السعر المبدئي صح، دوس حفظ بنفس الرقم."));
+    box.appendChild(head);
+    if (!rows.length) return;
+    const wrap = el("div", "pe-wrap");
+    const hr = el("div", "pe-row pe-head");
+    ["البراند", "المنتج", "الحجم / النكهة", "السعر المبدئي", "السعر الحقيقي", "بيظهر فين", ""].forEach((t) => hr.appendChild(el("div", "pe-c", t)));
+    wrap.appendChild(hr);
+    rows.forEach((r) => {
+      const row = el("div", "pe-row");
+      row.appendChild(el("div", "pe-c pe-brand", r.p.brand || r.p.vendor || "—"));
+      row.appendChild(el("div", "pe-c pe-name", r.p.name));
+      row.appendChild(el("div", "pe-c", r.v ? r.v.label : "سعر واحد"));
+      row.appendChild(el("div", "pe-c pe-old", money(r.price)));
+      const ic = el("div", "pe-c");
+      const inp = el("input", "pr-in");
+      inp.type = "number"; inp.min = "1"; inp.step = "1"; inp.value = r.price;
+      inp.setAttribute("aria-label", "السعر الحقيقي");
+      ic.appendChild(inp);
+      row.appendChild(ic);
+      row.appendChild(el("div", "pe-c pe-where", whereOf(r.p)));
+      const bc = el("div", "pe-c");
+      const b = el("button", "btn btn-main pe-save", "حفظ");
+      b.type = "button";
+      const err = el("small", "pe-err", "");
+      b.addEventListener("click", async () => {
+        const price = Math.round(Number(inp.value) || 0);
+        if (!(price > 0)) { err.textContent = "اكتب سعر أكبر من صفر"; return; }
+        err.textContent = ""; b.disabled = true; b.textContent = "...";
+        try { await savePricingRow(r, price); renderPricing(); }
+        catch (e) {
+          console.warn("pricing save", e);
+          b.disabled = false; b.textContent = "حفظ";
+          err.textContent = e && e.code === "permission-denied" ? "مش مسموح بالحفظ، انشر قواعد Firestore الأول." : "مقدرناش نحفظ، جرب تاني.";
+        }
+      });
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") b.click(); });
+      bc.append(b, err);
+      row.appendChild(bc);
+      wrap.appendChild(row);
+    });
+    box.appendChild(wrap);
+  }
+  function pricingCount() { return pricingRows().length; }
+  function paintPricingTab() {
+    const t = document.querySelector('#tabs [data-tab="pricing"]');
+    if (!t) return;
+    const n = pricingCount();
+    t.textContent = n ? `أسعار مبدئية (${n})` : "أسعار مبدئية";
+  }
+
+  window.KOLLO_ADMIN_CATALOG = {
+    show: () => { if (isAdmin) render(); },
+    showOffers: () => { if (isAdmin) renderOffers(); },
+    showPricing: () => { if (isAdmin) renderPricing(); },
+    refresh: () => { if (isAdmin) load(); }
+  };
 })();
