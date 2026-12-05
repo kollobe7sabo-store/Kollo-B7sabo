@@ -260,6 +260,9 @@ body.is-home .scroll-hint { display: flex; }
 .brand-tile:hover .brand-logo { border-color: var(--accent); transform: translateY(-3px); }
 .brand-logo img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
 .brand-logo .ico { width: 1em; height: 1em; stroke-width: 1.4; }
+/* لوجو البراند: لو الصورة مش موجودة بتظهر أيقونة البراند مكانها، مش صورة مكسورة ونص alt */
+.brand-logo .brand-fb { display: none; }
+.brand-logo.no-logo .brand-fb { display: grid; place-items: center; }
 .brand-name { font-weight: 700; font-size: .92rem; text-align: center; }
 
 /* ===== صفحة القوائم: شوروم غامق والمنتجات عايمة ===== */
@@ -379,6 +382,23 @@ body.is-home .scroll-hint { display: flex; }
   padding-top: 18px; font-family: var(--mono); font-size: .7rem; letter-spacing: .12em;
   color: rgba(247,245,240,.4);
 }
+.f-base-start { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+/* أيقونات السوشيال في الفوتر (اللينكات من settings.js) */
+.f-social { display: inline-flex; align-items: center; gap: 8px; }
+.f-social[hidden], .f-soc[hidden] { display: none; }
+.f-soc {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid rgba(247,245,240,.22); background: rgba(247,245,240,.05);
+  color: var(--accent); text-decoration: none;
+  transition: color .2s ease, background .2s ease, border-color .2s ease, transform .15s ease;
+}
+.f-soc svg { width: 18px; height: 18px; display: block; }
+.f-soc:hover, .f-soc:focus-visible { color: #fff; background: var(--accent); border-color: var(--accent); }
+.f-soc:active { transform: scale(.94); }
+@media (max-width: 520px) { .f-soc { width: 34px; height: 34px; } .f-soc svg { width: 17px; height: 17px; } }
+/* على الشاشات الضيقة سطر الحقوق بينزل سطرين: نوسّطهم عشان يبانوا مقصودين */
+@media (max-width: 400px) { .f-base { justify-content: center; text-align: center; row-gap: 8px; } }
 
 .float-whats {
   position: fixed; bottom: 18px; inset-inline-start: 18px; z-index: 15;
@@ -647,12 +667,19 @@ form input:focus, form select:focus, form textarea:focus { outline: none; border
 .soon-btn { font: inherit; font-weight: 900; border: 0; border-radius: 999px; background: #F47B35; color: #fff; padding: 13px 18px; cursor: pointer; }
 .soon-btn:hover { background: #dc661f; }
 .soon-btn:disabled { opacity: .6; cursor: wait; }
-.soon-google { font: inherit; font-weight: 700; border: 1px solid #26352F; border-radius: 999px; background: transparent; color: #26352F; padding: 11px 18px; cursor: pointer; }
+.soon-google { font: inherit; font-weight: 700; border: 1px solid #26352F; border-radius: 999px; background: transparent; color: #26352F; padding: 11px 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+/* علامة جوجل الحقيقية (G الملوّن) جنب النص، متوسطة معاه في العربي والإنجليزي */
+.g-ico { width: 18px; height: 18px; flex: none; display: block; }
+/* أيقونة القسم بدل صورة منتج مش موجودة (شكل مقصود، مش صورة مكسورة) */
+.img-fb-ico {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  background: var(--paper); color: var(--muted, #7a847e);
+}
+.img-fb-ico .ico { width: 38%; height: 38%; max-width: 34px; max-height: 34px; stroke-width: 1.4; }
 .soon-link { font: inherit; background: none; border: 0; color: #6b756f; text-decoration: underline; cursor: pointer; padding: 4px; }
 .soon-err { color: #c0392b; background: rgba(192,57,43,.08); border-radius: 10px; padding: 8px 12px; font-size: .9rem; margin: 0; }
 .soon-hi { font-weight: 900; font-size: 1.15rem; color: #26352F; margin: 6px 0 0; }
 .soon-code { display: block; width: 100%; font: inherit; font-weight: 900; font-size: 1.8rem; letter-spacing: 3px; direction: ltr; background: #26352F; color: #F47B35; border: 2px dashed #F47B35; border-radius: 16px; padding: 14px; cursor: pointer; margin: 6px 0 10px; }
-.soon-valid { color: #26352F; font-weight: 800; margin: 0 0 6px; }
 .soon-small { color: #6b756f; font-size: .85rem; margin: 0 0 8px; }
 
 /* ===== الحركات ===== */
@@ -708,12 +735,12 @@ form input:focus, form select:focus, form textarea:focus { outline: none; border
 #accForm input { display: block; width: 100%; margin-top: 5px; padding: 11px 14px; font: inherit; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--text); text-align: start; }
 #accForm input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 2px rgba(38,53,47,.15); }
 #accForm .btn-whats { width: 100%; margin-top: 4px; }
-.acc-google { width: 100%; margin-top: 10px; font: inherit; font-weight: 700; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 11px; cursor: pointer; }
+.acc-google { width: 100%; margin-top: 10px; font: inherit; font-weight: 700; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 11px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
 .acc-google:hover { border-color: var(--accent); color: var(--accent-dark); }
 .acc-hello { font-size: 1.05rem; margin-bottom: 12px; }
 .acc-sub { font-size: 1rem; font-weight: 800; margin: 8px 0 10px; color: var(--accent-dark); }
 .acc-loading, .acc-empty { color: var(--muted); font-size: .92rem; padding: 10px 0; }
-.order-card { background: var(--ink-2); border: 1px solid var(--line-dark); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.order-card { background: var(--ink-2); border: 1px solid var(--line-dark); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: var(--cream); }
 .order-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .order-status { font-size: .78rem; font-weight: 800; border-radius: 999px; padding: 2px 10px; }
 .order-status.st-new { background: rgba(244,123,53,.15); color: var(--accent); }
@@ -721,8 +748,28 @@ form input:focus, form select:focus, form textarea:focus { outline: none; border
 .order-status.st-shipping { background: rgba(190,120,255,.15); color: #cfa5ff; }
 .order-status.st-delivered { background: rgba(34,180,94,.15); color: #4ddb8d; }
 .order-status.st-canceled { background: rgba(255,90,90,.12); color: #ff8a8a; }
-.order-items { font-size: .9rem; line-height: 1.8; }
-.order-when { color: var(--muted, #9db3a8); font-size: .8rem; margin-top: 4px; }
+.order-items { font-size: .9rem; line-height: 1.8; color: var(--cream); }
+.order-when { color: rgba(247,245,240,.72); font-size: .8rem; margin-top: 4px; }
+.order-head b { color: var(--cream); font-weight: 800; }
+/* زرار تعديل الطلب جوه كارت الطلب (بيظهر بس طول ما الحالة "جديد") */
+.order-edit-btn { margin-top: 10px; width: 100%; font: inherit; font-weight: 800; font-size: .88rem; padding: 9px; border-radius: 10px; border: 1px solid rgba(247,245,240,.35); background: rgba(247,245,240,.08); color: var(--cream); cursor: pointer; }
+.order-edit-btn:hover, .order-edit-btn:focus-visible { background: rgba(247,245,240,.18); border-color: var(--accent); }
+
+/* نافذة ربط المنتجات (Upsell): شيت من تحت على الموبايل ومودال صغير في النص على الديسكتوب */
+.upsell-modal { align-items: flex-end; padding: 0; }
+.upsell-box { width: min(420px, 100%); border-radius: 20px 20px 0 0; padding: 22px 20px 20px; text-align: center; }
+.upsell-q { width: 46px; height: 46px; border-radius: 50%; background: #f5c542; color: #3a2c00; display: grid; place-items: center; margin: 0 auto 12px; }
+.upsell-q svg { width: 26px; height: 26px; }
+.upsell-text { font-size: 1.02rem; font-weight: 700; line-height: 1.8; margin: 0 0 16px; color: var(--ink); }
+.upsell-btns { display: flex; gap: 10px; }
+.upsell-btns button { flex: 1; font: inherit; font-weight: 800; padding: 12px; border-radius: 12px; cursor: pointer; border: 0; }
+.upsell-yes { background: var(--ink); color: var(--cream); }
+.upsell-yes:hover { background: var(--accent); color: #1a1206; }
+.upsell-no { background: #fff; color: var(--ink); border: 1px solid var(--line) !important; }
+@media (min-width: 560px) {
+  .upsell-modal { align-items: center; padding: 16px; }
+  .upsell-box { border-radius: 20px; }
+}
 .acc-admin { display: block; text-align: center; margin-top: 14px; font-weight: 800; color: #1a1206; background: var(--accent); border-radius: 999px; padding: 11px; text-decoration: none; }
 .acc-logout { display: block; width: 100%; margin-top: 10px; font: inherit; font-weight: 700; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 10px; cursor: pointer; }
 .acc-uid { margin-top: 12px; font-size: .75rem; color: var(--muted); word-break: break-all; }
@@ -1332,7 +1379,7 @@ body.on-extra .float-whats { bottom: 98px !important; }
 /* كروت المنتجات: العمود ما يتوسّعش بسبب عرض الصورة الأصلي */
 .grid > .card, .malath-grid > * { min-width: 0; }
 .p-img { grid-template-columns: minmax(0, 1fr); min-width: 0; overflow: visible; }
-.card .p-img img { max-width: 100%; min-width: 0; }
+.card .p-img img { max-width: 100%; min-width: 0; color: transparent; font-size: 0; }   /* لو صورة المنتج ناقصة، نص الـ alt ميكسرش شكل الكارت */
 .fb-item p, .fb-reply, .fb-msg { overflow-wrap: anywhere; }
 
 /* ---------- تنضيف: أرقام الكروت، صفحة براند بمنتج واحد/قليل، الشريط ---------- */
@@ -1342,3 +1389,34 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .deco-strip { margin: 14px 0 4px; padding: 8px 0 2px; opacity: .9; }
 /* الفوتر يعدّي فوق الزراير العايمة (الشكاوي والواتس والهدية) وشريط التنقل من غير ما يتغطى */
 .footer { padding-bottom: 190px; }
+
+/* ===== تنبيه الإضافة للسلة: بينزل من فوق وبيختفي لوحده ===== */
+.cart-toast {
+  position: fixed; inset-inline: 0; top: 12px; z-index: 9999;
+  margin: 0 auto; width: max-content; max-width: calc(100vw - 24px);
+  display: flex; align-items: center; gap: 8px;
+  background: #26352F; color: #F7F5F0; font: 700 .95rem/1.4 Cairo, system-ui, sans-serif;
+  padding: 10px 12px 10px 10px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.22);
+  transform: translateY(-140%); opacity: 0; transition: transform .22s ease, opacity .22s ease;
+  pointer-events: none;   /* مش بيحجب أي دوسة تحته */
+  box-sizing: border-box;
+}
+.cart-toast[hidden] { display: none; }
+.cart-toast.on { transform: translateY(0); opacity: 1; }
+.cart-toast .ico { width: 18px; height: 18px; flex: none; color: #9BE3B8; }
+.cart-toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-toast-x {
+  pointer-events: auto;   /* الزرار بس هو اللي بياخد دوسة */
+  flex: none; background: transparent; border: 0; color: #F7F5F0; opacity: .7;
+  font: 700 1.15rem/1 Cairo, system-ui, sans-serif; padding: 2px 6px; cursor: pointer;
+}
+.cart-toast-x:hover { opacity: 1; }
+
+/* بوكس المفاجآت في حسابي: تقدم نحو التارجت */
+.acc-box { background: var(--paper, #F7F5F0); border: 1px solid var(--line, #e3ded3); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+.acc-box[hidden] { display: none; }
+.acc-box strong { display: block; font-size: .95rem; margin-bottom: 4px; }
+.acc-box p { margin: 0 0 8px; font-size: .88rem; color: var(--muted, #6b756f); }
+.acc-box.is-ok p { color: #1f7a45; font-weight: 700; margin-bottom: 0; }
+.acc-bar { height: 8px; border-radius: 99px; background: #e7e2d6; overflow: hidden; }
+.acc-bar i { display: block; height: 100%; background: #f47b35; border-radius: 99px; transition: width .3s ease; }

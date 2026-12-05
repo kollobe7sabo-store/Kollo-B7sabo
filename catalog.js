@@ -17,6 +17,8 @@
     fetched: {},                                 // أكواد اتجابت بالاسم (مش عامة)
     fetchCoupon: fetchCoupon,
     couponList: null,                            // أكواد الخصم من Firebase (null = لسه ماتحملتش)
+    // مفاتيح أقسام الرئيسية من Firebase (siteSettings/home). null = لسه ماتعرفناش، فبنستخدم اللي في settings.js
+    flags: { sweet: null },
     storeOf: (p) => (p && p.store) || "kollo",
     bestIds: bestIds,
     offerItems: offerItems,
@@ -140,15 +142,17 @@
   function applyPrices() {
     if (typeof PRODUCTS === "undefined") return;
     PRODUCTS.forEach((p) => {
-      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details, sizes: p.sizes, variants: p.variants };
+      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details, sizes: p.sizes, variants: p.variants, flavours: p.flavours };
       p.details = p._base.details;
       p.sizes = p._base.sizes;
       p.variants = p._base.variants;
+      p.flavours = p._base.flavours;
       p.detailsEn = "";
       p.price = p._base.price;
       p.oldPrice = p._base.oldPrice;
       p.badge = p._base.badge;
       p._offer = false;
+      p.upsell = null;
       p._adminPrice = false;
       p._adminDiscount = 0;
     });
@@ -159,7 +163,12 @@
       // وصف المنتج من اللوحة (عربي، والإنجليزي محفوظ لزرار اللغة)
       if (e.details) p.details = e.details;
       if (e.detailsEn) p.detailsEn = e.detailsEn;
+      // ربط منتج (Upsell): منتج واحد + نص الرسالة، بيتحفظوا مع المنتج في الكتالوج
+      if (e.upsell && e.upsell.productId != null && String(e.upsell.text || "").trim()) {
+        p.upsell = { productId: String(e.upsell.productId), text: String(e.upsell.text).trim().slice(0, 120), enabled: e.upsell.enabled !== false };
+      }
       if (Array.isArray(e.sizes) && e.sizes.length) p.sizes = e.sizes.slice();   // مقاسات من اللوحة بتغلب مقاسات الكود
+      if (Array.isArray(e.flavours) && e.flavours.length) p.flavours = e.flavours.slice();   // نكهات من اللوحة
       // أحجام البقالة من اللوحة (كل حجم بسعره) — بتغلب اللي في الكود
       if (Array.isArray(e.variants) && e.variants.length) {
         p.variants = e.variants.map((v) => ({
@@ -260,7 +269,7 @@
 
   /* ---------- كاش المتصفح ---------- */
   function saveCache() {
-    try { localStorage.setItem(LS, JSON.stringify({ edits: C.edits, banners: C.banners, coupons: C.couponList })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ edits: C.edits, banners: C.banners, coupons: C.couponList, flags: C.flags })); } catch (e) {}
     try {
       const j = JSON.stringify(C.customRaw || []);
       if (j.length < 1500000) localStorage.setItem(LS + "_custom", j); else localStorage.removeItem(LS + "_custom");
@@ -278,6 +287,7 @@
       if (raw.edits && typeof raw.edits === "object") C.edits = raw.edits;
       if (raw.banners && typeof raw.banners === "object") C.banners = { kollo: raw.banners.kollo || [], malath: raw.banners.malath || [] };
       if (Array.isArray(raw.coupons)) C.couponList = raw.coupons;
+      if (raw.flags && typeof raw.flags === "object") C.flags = { sweet: typeof raw.flags.sweet === "boolean" ? raw.flags.sweet : null };
       return true;
     } catch (e) { return false; }
   }
@@ -288,11 +298,17 @@
   async function pull() {
     if (!fsReady()) return false;
     const db = firebase.firestore();
-    const [catSnap, banSnap, cpSnap] = await Promise.all([
+    const [catSnap, banSnap, cpSnap, homeDoc] = await Promise.all([
       db.collection("catalog").get(),
       db.collection("siteBanners").get(),
-      db.collection("coupons").where("public", "==", true).get().catch(() => null)
+      db.collection("coupons").where("public", "==", true).get().catch(() => null),
+      // مفتاح قسم "حاجات حلوة" — قراءة مستند واحد بس مع نفس دفعة الفتح
+      db.collection("siteSettings").doc("home").get().catch(() => null)
     ]);
+    if (homeDoc && homeDoc.exists) {
+      const hv = homeDoc.data() || {};
+      C.flags = { sweet: hv.sweet === true };
+    }
     let coupons = null;
     if (cpSnap) {
       coupons = [];
@@ -312,6 +328,25 @@
       if (typeof v.inBest === "boolean") e.inBest = v.inBest;
       if (typeof v.details === "string" && v.details.trim()) e.details = v.details.slice(0, 2000);
       if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn.slice(0, 2000);
+      // ربط منتج (Upsell) من اللوحة: منتج مرتبط واحد + نص الرسالة
+      if (v.upsell && typeof v.upsell === "object" && v.upsell.productId != null) {
+        e.upsell = { productId: String(v.upsell.productId), text: String(v.upsell.text || "").slice(0, 120), enabled: v.upsell.enabled !== false };
+      }
+      if (Array.isArray(v.sizeList)) {
+        const sl = v.sizeList.map((x) => ({
+          label: String((x && x.label) || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 20),
+          price: Math.max(0, Math.round(Number(x && x.price) || 0)),
+          image: typeof (x && x.image) === "string" && /^images\//.test(x.image) ? x.image : "",
+          inStock: !(x && x.inStock === false),
+          est: !!(x && x.est === true)
+        })).filter((x) => x.label && x.price > 0).slice(0, 20);
+        e.sizes = sl;
+        e.sizeList = true;
+      }
+      if (Array.isArray(v.flavours)) {
+        const fl = v.flavours.map((x) => String(x || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 24)).filter(Boolean).slice(0, 20);
+        if (fl.length) e.flavours = fl;
+      }
       if (Array.isArray(v.variants)) {
         const vr = v.variants.map((x) => ({
           label: String((x && x.label) || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 20),
@@ -320,7 +355,7 @@
         })).filter((x) => x.label && x.price > 0).slice(0, 20);
         if (vr.length) e.variants = vr;
       }
-      if (Array.isArray(v.sizes)) {
+      if (Array.isArray(v.sizes) && !e.sizeList) {
         const sz = v.sizes.map((x) => String(x).replace(/[<>"'&`\\]/g, "").trim().slice(0, 12)).filter(Boolean).slice(0, 12);
         if (sz.length) e.sizes = sz;
       }

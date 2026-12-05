@@ -66,17 +66,50 @@
   }
 
   /* ---------- رسم النافذة حسب الحالة ---------- */
+  // تقدم بوكس المفاجآت: بياخد أرقامه من نفس حساب الحملة (KOLLO_REF.unlock) مش من رقم تاني
+  function renderBoxProgress() {
+    const box = $("accBox");
+    if (!box) return;
+    const un = (window.KOLLO_REF && window.KOLLO_REF.unlock) || null;
+    if (!un || !un.target) { box.hidden = true; return; }
+    box.hidden = false;
+    box.textContent = "";
+    const t = document.createElement("strong");
+    t.textContent = "بوكس المفاجآت";
+    const p = document.createElement("p");
+    if (un.ok) {
+      p.textContent = "البوكس اتفتح! وصلت للتارجت بتاع الجولة دي.";
+      box.classList.add("is-ok");
+    } else {
+      p.textContent = `وصلت ${un.current} من ${un.target} طلب · فاضل ${un.left}`;
+      box.classList.remove("is-ok");
+      const bar = document.createElement("div");
+      bar.className = "acc-bar";
+      const fill = document.createElement("i");
+      fill.style.width = Math.max(0, Math.min(100, un.pct)) + "%";
+      bar.appendChild(fill);
+      box.append(t, p, bar);
+      return;
+    }
+    box.append(t, p);
+  }
+
   function renderAccount() {
     const u = KOLLO.user && !KOLLO.user.isAnonymous ? KOLLO.user : null;
     $("accLogin").hidden = !!u;
     $("accProfile").hidden = !u;
+    if (!u) stopMyOrders();   // خروج: نقفل الليسنر بتاع الطلبات
     if (u) {
       $("accName").textContent = u.displayName || u.email;
       $("accUid").textContent = u.uid;
       $("adminLink").hidden = !KOLLO.isAdmin;
       renderMyOrders();
+      renderBoxProgress();
     }
   }
+  window.addEventListener("kollo-ref", () => {
+    if ($("accountModal") && !$("accountModal").hidden) renderBoxProgress();
+  });
 
   /* ---------- تسجيل دخول / إنشاء حساب ---------- */
   async function doLogin(e) {
@@ -134,7 +167,24 @@
     }
   }
 
-  function doLogout() { auth.signOut(); }
+  async function doLogout() {
+    const btn = $("accLogout");
+    if (btn) btn.disabled = true;
+    try {
+      await auth.signOut();
+    } catch (e) {
+      $("accError").textContent = "مش قادر أسجل خروج دلوقتي، اتأكد من النت وجرب تاني";
+      $("accError").hidden = false;
+      if (btn) btn.disabled = false;
+      return;
+    }
+    KOLLO.user = null;
+    KOLLO.isAdmin = false;
+    renderAccount();          // النافذة ترجع لشاشة الدخول على طول
+    if (btn) btn.disabled = false;
+    const err = $("accError");
+    if (err) { err.textContent = "تم تسجيل الخروج"; err.hidden = false; err.classList.add("ok"); }
+  }
 
   /* ---------- حفظ الطلب في قاعدة البيانات ---------- */
   // بينادى من script.js بعد ما الطلب يتبعت على واتساب
@@ -272,58 +322,93 @@
   };
   const moneyTxt = (n) => `${Number(n || 0).toLocaleString("en-US")} ج`;
 
-  async function renderMyOrders() {
-    if (!KOLLO.user || KOLLO.user.isAnonymous) return;
-    const box = $("myOrders");
-    box.innerHTML = `<p class="acc-loading">بنحمّل طلباتك...</p>`;
-    try {
-      const snap = await db.collection("orders")
-        .where("uid", "==", KOLLO.user.uid)
-        .limit(50)
-        .get();
-      if (snap.empty) {
-        box.innerHTML = `<p class="acc-empty">لسه ماعملتش طلبات بحسابك. أول طلب تعمله وإنت مسجل دخول هيظهر هنا.</p>`;
-        return;
-      }
-      // ترتيب من الأحدث للأقدم (بنعمله هنا عشان منحتاجش فهرس مركّب في Firestore)
-      const docs = snap.docs.sort((a, b) => {
-        const ta = a.data().createdAt ? a.data().createdAt.toMillis() : 0;
-        const tb = b.data().createdAt ? b.data().createdAt.toMillis() : 0;
-        return tb - ta;
-      }).slice(0, 20);
-      // بيانات الطلب بتترسم كنص (textContent) مش HTML — حماية من أي كود متخبّي فيها
-      const STATUS_KNOWN = Object.keys(STATUS_AR);
-      box.textContent = "";
-      docs.forEach((d) => {
-        const o = d.data();
-        const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
-        const items = (Array.isArray(o.items) ? o.items : []).map((i) => `${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("، ");
-        const card = document.createElement("div");
-        card.className = "order-card";
-        const head = document.createElement("div");
-        head.className = "order-head";
-        const total = document.createElement("b");
-        total.textContent = moneyTxt(o.total);
-        const st = document.createElement("span");
-        st.className = "order-status st-" + (STATUS_KNOWN.includes(o.status) ? o.status : "new");
-        st.textContent = STATUS_AR[o.status] || o.status || "";
-        head.appendChild(total);
-        head.appendChild(st);
-        const itemsEl = document.createElement("div");
-        itemsEl.className = "order-items";
-        itemsEl.textContent = items;
-        const whenEl = document.createElement("div");
-        whenEl.className = "order-when";
-        whenEl.textContent = when;
-        card.appendChild(head);
-        card.appendChild(itemsEl);
-        card.appendChild(whenEl);
-        box.appendChild(card);
-      });
-    } catch (err) {
-      console.warn(err);
-      box.innerHTML = `<p class="acc-empty">مقدرناش نحمّل الطلبات دلوقتي.</p>`;
+  // الليسنر بتاع طلبات العميل: بنقفله قبل أي رسم جديد عشان ميبقاش فيه أكتر من واحد شغال
+  let myOrdersUnsub = null;
+  function stopMyOrders() {
+    if (myOrdersUnsub) { try { myOrdersUnsub(); } catch (e) {} myOrdersUnsub = null; }
+  }
+
+  // الطلبات بتترسم من نفس اللقطة اللي جاية من Firestore — مفيش أي نسخة محفوظة في المتصفح
+  function drawMyOrders(box, snap) {
+    if (!snap || snap.empty) {
+      box.innerHTML = `<p class="acc-empty">لسه ماعملتش طلبات بحسابك. أول طلب تعمله وإنت مسجل دخول هيظهر هنا.</p>`;
+      return;
     }
+    // ترتيب من الأحدث للأقدم (بنعمله هنا عشان منحتاجش فهرس مركّب في Firestore)
+    const docs = snap.docs.slice().sort((a, b) => {
+      const ta = a.data().createdAt ? a.data().createdAt.toMillis() : 0;
+      const tb = b.data().createdAt ? b.data().createdAt.toMillis() : 0;
+      return tb - ta;
+    }).slice(0, 20);
+    // بيانات الطلب بتترسم كنص (textContent) مش HTML — حماية من أي كود متخبّي فيها
+    const STATUS_KNOWN = Object.keys(STATUS_AR);
+    box.textContent = "";
+    docs.forEach((d) => {
+      const o = d.data();
+      const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
+      const items = (Array.isArray(o.items) ? o.items : []).map((i) => `${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("، ");
+      const card = document.createElement("div");
+      card.className = "order-card";
+      card.dataset.orderId = d.id;
+      const head = document.createElement("div");
+      head.className = "order-head";
+      const total = document.createElement("b");
+      total.textContent = moneyTxt(o.total);
+      const st = document.createElement("span");
+      st.className = "order-status st-" + (STATUS_KNOWN.includes(o.status) ? o.status : "new");
+      st.textContent = STATUS_AR[o.status] || o.status || "";
+      head.appendChild(total);
+      head.appendChild(st);
+      const itemsEl = document.createElement("div");
+      itemsEl.className = "order-items";
+      itemsEl.textContent = items;
+      const whenEl = document.createElement("div");
+      whenEl.className = "order-when";
+      whenEl.textContent = when;
+      card.appendChild(head);
+      card.appendChild(itemsEl);
+      card.appendChild(whenEl);
+      // التعديل متاح للعميل بس طول ما الطلب لسه "جديد" — أول ما يتأكد أو يتسلّم بيقفل تماماً
+      if (o.status === "new" && !o.customerConfirmedAt) {
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "order-edit-btn";
+        editBtn.textContent = "تعديل الطلب";
+        editBtn.addEventListener("click", () => openOrderEdit(d.id, o));
+        card.appendChild(editBtn);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  // نافذة تعديل الطلب (order-edit.js) — الحفظ بيتم على مستند الطلب نفسه
+  function openOrderEdit(id, o) {
+    if (!window.KOLLO_ORDER_EDIT) return;
+    window.KOLLO_ORDER_EDIT.open({
+      order: Object.assign({}, o, { id: id }),
+      save: (patch) => {
+        patch.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+        return db.collection("orders").doc(id).update(patch);
+      }
+    });
+  }
+
+  function renderMyOrders() {
+    const box = $("myOrders");
+    stopMyOrders();
+    if (!KOLLO.user || KOLLO.user.isAnonymous) return;
+    box.innerHTML = `<p class="acc-loading">بنحمّل طلباتك...</p>`;
+    // listener على طلبات العميل نفسه: أول ما الأدمن يغيّر الحالة بتظهر هنا على طول من غير ريفريش
+    myOrdersUnsub = db.collection("orders")
+      .where("uid", "==", KOLLO.user.uid)
+      .limit(50)
+      .onSnapshot(
+        (snap) => { try { drawMyOrders(box, snap); } catch (err) { console.warn(err); } },
+        (err) => {
+          console.warn("Kollo: طلباتي", err);
+          box.innerHTML = `<p class="acc-empty">مقدرناش نحمّل الطلبات دلوقتي.</p>`;
+        }
+      );
   }
 
   /* ---------- المحفوظات على الحساب ---------- */
@@ -360,7 +445,10 @@
       btn.classList.toggle("logged-in", !!realUser);
       btn.setAttribute("aria-label", realUser ? "حسابي" : "تسجيل الدخول");
     }
-    if (realUser && $("accountModal") && !$("accountModal").hidden) renderAccount();
+    // نافذة الحساب بتترسم في الحالتين: دخول وخروج. قبل كده كانت بتترسم
+    // بس لو فيه حساب مسجل، فبعد "تسجيل خروج" كانت بتفضل شايفة الاسم والطلبات
+    // والعميل يحس إن الزرار مش شغال.
+    if ($("accountModal") && !$("accountModal").hidden) renderAccount();
     if (realUser) syncSaved(realUser.uid);
     window.dispatchEvent(new Event("kollo-auth"));   // checkout.js بيسمعها عشان البيانات المحفوظة
   });

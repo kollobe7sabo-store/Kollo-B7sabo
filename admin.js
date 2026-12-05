@@ -414,7 +414,7 @@
       const itemsBox = el("div", "order-items");
       (Array.isArray(o.items) ? o.items : []).forEach((i) => {
         itemsBox.appendChild(el("div", "",
-          `• ${i.name}${i.size ? ` (المقاس: ${i.size})` : ""} × ${i.qty} = ${money(i.price * i.qty)}${i.vendor ? ` — المورّد: ${i.vendor}` : ""}`));
+          `• ${i.name}${i.size ? ` (المقاس: ${i.size})` : ""}${i.flavour ? ` (النكهة: ${i.flavour})` : ""} × ${i.qty} = ${money(i.price * i.qty)}${i.vendor ? ` — المورّد: ${i.vendor}` : ""}`));
       });
       card.appendChild(itemsBox);
 
@@ -451,6 +451,21 @@
         sel.appendChild(opt);
       });
       foot.appendChild(sel);
+      // الأدمن يعدّل الطلب في أي حالة (نفس نافذة العميل)
+      const editBtn = el("button", "btn btn-ghost", "تعديل الطلب");
+      editBtn.type = "button";
+      editBtn.addEventListener("click", () => {
+        if (!window.KOLLO_ORDER_EDIT) return;
+        window.KOLLO_ORDER_EDIT.open({
+          order: o,
+          admin: true,
+          save: (patch) => {
+            patch.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+            return db.collection("orders").doc(o.id).update(patch);
+          }
+        });
+      });
+      foot.appendChild(editBtn);
       const contactWhatsapp = PHONE_OK.test(whatsapp) ? whatsapp : phone;
       if (PHONE_OK.test(contactWhatsapp)) {
         const wa = el("a", "btn", "كلّم العميل واتساب");

@@ -97,6 +97,12 @@
   </script>
 </head>
 <body>
+  <!-- تنبيه صغير بينزل من فوق لما حاجة تتضاف للسلة (بدل ما السلة تفتح لوحدها) -->
+  <div class="cart-toast" id="cartToast" hidden role="status" aria-live="polite">
+    <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>
+    <span id="cartToastText">تمت الإضافة للسلة</span>
+    <button type="button" class="cart-toast-x" id="cartToastClose" aria-label="إغلاق التنبيه">×</button>
+  </div>
 
   <!-- أيقونات الموقع كلها (خطوط بسيطة بنفس اللون والسُمك). الاسم بعد # هو اللي بتكتبه في icon: -->
   <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
@@ -158,7 +164,7 @@
           <p class="soon-err" id="soonErr" hidden></p>
           <label class="soon-consent"><input type="checkbox" id="soonConsent"> <span>قرأت وموافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a> وعلى إني أستلم رسالة بميعاد الافتتاح وكود الخصم.</span></label>
           <button type="submit" class="soon-btn" id="soonBtn">سجّل واستلم كود الخصم</button>
-          <button type="button" class="soon-google" id="soonGoogle">أو سجّل بحساب جوجل</button>
+          <button type="button" class="soon-google" id="soonGoogle"><svg class="g-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>أو سجّل بحساب جوجل</span></button>
           <button type="button" class="soon-link" id="soonMode">عندي حساب بالفعل</button>
         </form>
       </div>
@@ -176,7 +182,6 @@
         <p class="soon-hi" id="soonHi"></p>
         <p class="soon-offer">ده كود الخصم بتاعك لأول طلب بعد الافتتاح:</p>
         <button type="button" class="soon-code" id="soonCode" aria-label="انسخ الكود"></button>
-        <p class="soon-valid" id="soonValid"></p>
         <p class="soon-small">اضغط على الكود عشان تنسخه. هنفتح الستور قريب جداً ونبلغك.</p>
         <button type="button" class="soon-link" id="soonOut">مش أنا، خروج</button>
       </div>
@@ -264,6 +269,18 @@
           <div class="hscroll" id="bestRow"></div>
         </section>
 
+        <!-- اقتراحاتنا: بتتحسب في المتصفح من المحفوظات والمشاهدات والطلبات (recommend.js) -->
+        <section class="showroom" id="suggestBand" aria-label="اقتراحاتنا" hidden>
+          <h2 class="sec-title"><svg class="ico"><use href="#i-sparkle"/></svg> اقتراحاتنا</h2>
+          <div class="hscroll" id="suggestRow"></div>
+        </section>
+
+        <!-- حاجات حلوة: مخفية لحد ما تتفتح من اللوحة، ولو القسم فاضي مبتظهرش خالص -->
+        <section class="showroom" id="sweetBand" aria-label="حاجات حلوة" hidden>
+          <h2 class="sec-title"><svg class="ico"><use href="#i-candy"/></svg> حاجات حلوة</h2>
+          <div class="hscroll" id="sweetRow"></div>
+        </section>
+
       </section>
     </div>
 
@@ -309,7 +326,29 @@
     </div>
     <div class="container f-legal" id="legalFooter" hidden></div>
     <div class="container f-base">
-      <span>كلو بحسابو © 2026</span>
+      <div class="f-base-start">
+        <span>كلو بحسابو © 2026</span>
+        <!-- أيقونات السوشيال: اللينكات في settings.js (STORE.social). اللي لينكه فاضي مش بيظهر -->
+        <div class="f-social" id="footerSocial" hidden>
+        <a class="f-soc" data-soc="instagram" href="#" target="_blank" rel="noopener" aria-label="إنستجرام" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <rect x="3" y="3" width="18" height="18" rx="5.2"/>
+            <circle cx="12" cy="12" r="4.1"/>
+            <circle cx="17.3" cy="6.7" r="1.05" fill="currentColor" stroke="none"/>
+          </svg>
+        </a>
+        <a class="f-soc" data-soc="facebook" href="#" target="_blank" rel="noopener" aria-label="فيسبوك" hidden>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M13.4 21.5v-8.2h2.75l.41-3.2H13.4V8.05c0-.93.26-1.56 1.6-1.56h1.71V3.63c-.3-.04-1.31-.13-2.49-.13-2.46 0-4.15 1.5-4.15 4.26v2.34H7.3v3.2h2.77v8.2h3.33Z"/>
+          </svg>
+        </a>
+        <a class="f-soc" data-soc="tiktok" href="#" target="_blank" rel="noopener" aria-label="تيك توك" hidden>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M16.2 3h-3.1v11.4c0 1.4-.85 2.25-2.02 2.25-1.14 0-2.02-.85-2.02-2.03 0-1.16.88-2 2.06-2 .22 0 .44.03.64.09V9.86a5.5 5.5 0 0 0-.64-.05c-2.95 0-5.3 2.05-5.3 4.81 0 2.75 2.2 4.78 4.9 4.78 2.94 0 5.28-2.08 5.28-5.65v-5.9c1.09.79 2.29 1.2 3.65 1.13V6.36c-2.05-.3-3.15-1.66-3.45-3.36Z"/>
+          </svg>
+        </a>
+        </div>
+      </div>
       <span>أسيوط، مصر</span>
     </div>
   </footer>
@@ -386,7 +425,7 @@
                   <label>موعد التوصيل
                     <select id="custSlot"></select>
                   </label>
-                  <p class="slot-hint"><svg class="ico"><use href="#i-clock"/></svg> اختار ميعاد من المواعيد دي وتوصيلك يبقى مجاني. لو مستعجل اختار "أقرب وقت".</p>
+                  <p class="slot-hint"><svg class="ico"><use href="#i-clock"/></svg> اختار ميعاد من المواعيد دي وتوصيلك يبقى مجاني. لو مستعجل اختار "توصيل سريع".</p>
                 </div>
               </div>
 
@@ -447,6 +486,12 @@
             <div class="size-list" id="pmSizes"></div>
             <p class="size-error" id="pmSizeError" hidden>اختار المقاس الأول</p>
           </div>
+          <!-- النكهة محور تاني لوحده: أسماء بس من غير سعر (السعر على الحجم) -->
+          <div class="pm-sizes" id="pmFlavoursWrap" hidden>
+            <div class="pm-sizes-title" id="pmFlavoursTitle">النكهة</div>
+            <div class="size-list" id="pmFlavours"></div>
+            <p class="size-error" id="pmFlavourError" hidden>اختار النكهة الأول</p>
+          </div>
           <p class="pm-details" id="pmDetails"></p>
           <ul class="pm-features" id="pmFeatures"></ul>
           <table class="pm-specs" id="pmSpecs"></table>
@@ -487,6 +532,23 @@
   </div>
 
   <!-- نافذة الحساب: تسجيل دخول / إنشاء حساب / طلباتي -->
+  <!-- ربط المنتجات: بتظهر بعد إضافة منتج للسلة لو المنتج مربوط بمنتج تاني (النص من اللوحة) -->
+  <div class="modal upsell-modal" id="upsellModal" hidden>
+    <div class="modal-box upsell-box" role="dialog" aria-modal="true" aria-labelledby="upsellText">
+      <div class="upsell-q" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9.2 9a2.9 2.9 0 1 1 4.4 2.5c-.9.6-1.6 1.1-1.6 2.3"/>
+          <circle cx="12" cy="17.6" r="1.1" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <p class="upsell-text" id="upsellText"></p>
+      <div class="upsell-btns">
+        <button type="button" class="upsell-yes" id="upsellYes">نعم</button>
+        <button type="button" class="upsell-no" id="upsellNo">لا</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="accountModal" hidden>
     <div class="modal-box account-box" role="dialog" aria-modal="true" aria-labelledby="accTitle">
       <button class="icon-btn modal-close" id="closeAccount" aria-label="إغلاق">✕</button>
@@ -516,13 +578,14 @@
           <p class="error" id="accError" hidden></p>
           <button type="submit" class="btn-whats" id="accLoginBtn">تسجيل الدخول</button>
         </form>
-        <button type="button" class="acc-google" id="accGoogle">الدخول بحساب جوجل</button>
+        <button type="button" class="acc-google" id="accGoogle"><svg class="g-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>الدخول بحساب جوجل</span></button>
         <p class="consent-note">بالدخول أنت موافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</p>
       </div>
 
       <!-- شاشة الحساب (بتظهر بعد الدخول) -->
       <div id="accProfile" hidden>
         <p class="acc-hello">أهلاً <b id="accName"></b></p>
+        <div class="acc-box" id="accBox" hidden></div>
         <div id="prizeCard"></div>
         <div id="giftsCard"></div>
         <div id="refCard"></div>
@@ -573,6 +636,7 @@
   <script src="catalog.js"></script>
   <script src="script.js"></script>
   <script src="checkout.js"></script>
+  <script src="order-edit.js"></script>
   <script src="referral.js"></script>
   <script src="extras.js"></script>
   <script src="keyspecs.js"></script>
@@ -584,5 +648,6 @@
   <script src="legal.js"></script>
   <script src="soon.js"></script>
   <script src="lang.js"></script>
+  <script src="recommend.js"></script>
 </body>
 </html>

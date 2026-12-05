@@ -50,6 +50,48 @@
   function productsOf(storeId) {
     return (typeof PRODUCTS !== "undefined" ? PRODUCTS : []).filter((p) => storeOf(p) === storeId);
   }
+  /* تحويل الشكل القديم (variants) للشكل الجديد:
+     أكتر من عنصر بسعر واحد = نكهات، أسعار مختلفة = أحجام، عنصر واحد = حجم واحد بسعره. */
+  function splitLegacy(list) {
+    const arr = (Array.isArray(list) ? list : []).filter((v) => v && v.label);
+    if (!arr.length) return { sizes: [], flavours: [] };
+    const prices = arr.map((v) => Math.max(0, Math.round(Number(v.price) || 0)));
+    const samePrice = prices.every((x) => x === prices[0]);
+    if (arr.length > 1 && samePrice) {
+      return { sizes: [], flavours: arr.map((v) => ({ label: String(v.label).slice(0, 20) })) };
+    }
+    return {
+      sizes: arr.map((v) => ({
+        label: String(v.label).slice(0, 20),
+        price: Math.max(0, Math.round(Number(v.price) || 0)),
+        image: typeof v.image === "string" ? v.image : "",
+        inStock: v.inStock !== false,
+        est: v.est === true
+      })),
+      flavours: []
+    };
+  }
+  const normSizeList = (list) => (Array.isArray(list) ? list : []).filter((v) => v && v.label).map((v) => ({
+    label: String(v.label).slice(0, 20),
+    price: Math.max(0, Math.round(Number(v.price) || 0)),
+    image: typeof v.image === "string" ? v.image : "",
+    inStock: v.inStock !== false,
+    est: v.est === true
+  }));
+  const normFlavourList = (list) => (Array.isArray(list) ? list : [])
+    .map((v) => String(v && v.label ? v.label : v || "").slice(0, 20))
+    .filter(Boolean)
+    .map((label) => ({ label: label }));
+  /* ربط المنتج: بنقبل بس الشكل الصح {productId, text, enabled}، وأي حاجة تانية = مفيش ربط */
+  function normUpsell(u) {
+    if (!u || typeof u !== "object" || u.productId == null || String(u.productId) === "") return null;
+    return {
+      productId: String(u.productId),
+      text: typeof u.text === "string" ? u.text.slice(0, 120) : "",
+      enabled: u.enabled !== false
+    };
+  }
+
   function rowState(p) {
     const id = String(p.id);
     const e = edits[id] || {};
@@ -66,8 +108,13 @@
       detailsEn: typeof e.detailsEn === "string" ? e.detailsEn : "",
       sizes: typeof e.sizes === "string" ? e.sizes : "",
       priceEst: typeof e.priceEst === "boolean" ? e.priceEst : !!p.priceEst,
-      variants: Array.isArray(e.variants) ? e.variants.map((v) => Object.assign({}, v))
-        : (Array.isArray(p.variants) ? p.variants.map((v) => Object.assign({}, v)) : [])
+      sizeList: Array.isArray(e.sizeList) ? normSizeList(e.sizeList)
+        : Array.isArray(p.sizeList) ? normSizeList(p.sizeList)
+        : splitLegacy(Array.isArray(e.variants) ? e.variants : p.variants).sizes,
+      flavours: Array.isArray(e.flavours) ? normFlavourList(e.flavours)
+        : Array.isArray(p.flavours) ? normFlavourList(p.flavours)
+        : splitLegacy(Array.isArray(e.variants) ? e.variants : p.variants).flavours,
+      upsell: normUpsell(e.upsell !== undefined ? e.upsell : p.upsell)
     };
   }
 
@@ -385,49 +432,84 @@
     szl.appendChild(szi);
     grid.appendChild(szl);
 
-    /* ----- الأحجام والأسعار (البقالة): كل حجم بسعره ----- */
-    const vwrap = el("div", "cat-dl var-wrap");
-    vwrap.appendChild(el("span", "", "الأحجام والأسعار: كل حجم بسعره (زي 400 جم / 1 كجم). العميل لازم يختار حجم قبل ما يضيف للسلة. سيبها فاضية لو المنتج سعر واحد."));
-    const vlist = el("div", "var-list");
-    const drawVars = () => {
-      vlist.textContent = "";
-      const arr = rowState(p).variants || [];
-      if (!arr.length) vlist.appendChild(el("p", "cat-hint", "مفيش أحجام. دوس «+ حجم» وتكتب الاسم والسعر."));
+    /* ----- الأحجام: كل حجم بسعره ----- */
+    const swrap = el("div", "cat-dl var-wrap");
+    swrap.appendChild(el("span", "", "الأحجام: كل حجم بسعره (زي 400 جم / 1 كجم). العميل لازم يختار حجم قبل ما يضيف للسلة. سيبها فاضية لو المنتج من غير أحجام."));
+    const slist = el("div", "var-list");
+    const drawSizes = () => {
+      slist.textContent = "";
+      const arr = rowState(p).sizeList || [];
+      if (!arr.length) slist.appendChild(el("p", "cat-hint", "مفيش أحجام. دوس «+ حجم» وتكتب الاسم والسعر."));
       arr.forEach((v, i) => {
         const r = el("div", "var-row");
         const lab = el("input", "var-in");
         lab.type = "text"; lab.maxLength = 20; lab.placeholder = "1 كجم"; lab.value = v.label || "";
         lab.addEventListener("input", () => {
-          const a = rowState(p).variants; a[i] = Object.assign({}, a[i], { label: lab.value }); setField(p.id, "variants", a);
+          const a = rowState(p).sizeList.slice(); a[i] = Object.assign({}, a[i], { label: lab.value }); setField(p.id, "sizeList", a);
         });
         const pr = el("input", "var-in var-price");
         pr.type = "number"; pr.min = "0"; pr.step = "1"; pr.placeholder = "السعر"; pr.value = Number(v.price) || 0;
         pr.addEventListener("input", () => {
-          const a = rowState(p).variants; a[i] = Object.assign({}, a[i], { price: Math.max(0, Number(pr.value) || 0), est: false }); setField(p.id, "variants", a); updatePreview(row, p);
+          const a = rowState(p).sizeList.slice(); a[i] = Object.assign({}, a[i], { price: Math.max(0, Number(pr.value) || 0), est: false });
+          setField(p.id, "sizeList", a); updatePreview(row, p);
         });
         const stk = el("input", "var-stock");
         stk.type = "checkbox"; stk.checked = v.inStock !== false; stk.title = "الحجم متاح؟";
         stk.addEventListener("change", () => {
-          const a = rowState(p).variants; a[i] = Object.assign({}, a[i], { inStock: stk.checked }); setField(p.id, "variants", a);
+          const a = rowState(p).sizeList.slice(); a[i] = Object.assign({}, a[i], { inStock: stk.checked }); setField(p.id, "sizeList", a);
         });
         const del = el("button", "cp-del", "حذف");
         del.type = "button";
         del.addEventListener("click", () => {
-          const a = rowState(p).variants; a.splice(i, 1); setField(p.id, "variants", a); drawVars();
+          const a = rowState(p).sizeList.slice(); a.splice(i, 1); setField(p.id, "sizeList", a); drawSizes();
         });
         r.append(lab, pr, stk, del);
-        vlist.appendChild(r);
+        slist.appendChild(r);
       });
     };
-    const addV = el("button", "btn var-add", "+ حجم");
-    addV.type = "button";
-    addV.addEventListener("click", () => {
-      const a = rowState(p).variants || []; a.push({ label: "", price: 0, inStock: true }); setField(p.id, "variants", a); drawVars();
+    const addS = el("button", "btn var-add", "+ حجم");
+    addS.type = "button";
+    addS.addEventListener("click", () => {
+      const a = (rowState(p).sizeList || []).slice(); a.push({ label: "", price: 0, inStock: true }); setField(p.id, "sizeList", a); drawSizes();
     });
-    vwrap.appendChild(vlist);
-    vwrap.appendChild(addV);
-    grid.appendChild(vwrap);
-    drawVars();
+    swrap.appendChild(slist);
+    swrap.appendChild(addS);
+    grid.appendChild(swrap);
+    drawSizes();
+
+    /* ----- النكهات: أسماء بس، من غير أسعار (النكهة مش بتغيّر السعر) ----- */
+    const fwrap = el("div", "cat-dl var-wrap");
+    fwrap.appendChild(el("span", "", "النكهات: أسماء بس من غير أسعار (زي جبنة متبلة / شطة وفلفل). العميل يختار نكهة قبل ما يضيف للسلة. كل نكهة متاحة في كل حجم."));
+    const flist = el("div", "var-list");
+    const drawFlavours = () => {
+      flist.textContent = "";
+      const arr = rowState(p).flavours || [];
+      if (!arr.length) flist.appendChild(el("p", "cat-hint", "مفيش نكهات. دوس «+ نكهة» وتكتب الاسم."));
+      arr.forEach((v, i) => {
+        const r = el("div", "var-row");
+        const lab = el("input", "var-in");
+        lab.type = "text"; lab.maxLength = 20; lab.placeholder = "جبنة متبلة"; lab.value = v.label || "";
+        lab.addEventListener("input", () => {
+          const a = rowState(p).flavours.slice(); a[i] = { label: lab.value }; setField(p.id, "flavours", a);
+        });
+        const del = el("button", "cp-del", "حذف");
+        del.type = "button";
+        del.addEventListener("click", () => {
+          const a = rowState(p).flavours.slice(); a.splice(i, 1); setField(p.id, "flavours", a); drawFlavours();
+        });
+        r.append(lab, del);
+        flist.appendChild(r);
+      });
+    };
+    const addF = el("button", "btn var-add", "+ نكهة");
+    addF.type = "button";
+    addF.addEventListener("click", () => {
+      const a = (rowState(p).flavours || []).slice(); a.push({ label: "" }); setField(p.id, "flavours", a); drawFlavours();
+    });
+    fwrap.appendChild(flist);
+    fwrap.appendChild(addF);
+    grid.appendChild(fwrap);
+    drawFlavours();
     [["details", "الوصف بالعربي (فاضي = زي الكود)", p.details || p.desc || "", "rtl"],
      ["detailsEn", "Description in English (اختياري)", "", "ltr"]].forEach(([k, lab, ph, dir]) => {
       const l = el("label", "cat-dl");
@@ -439,6 +521,7 @@
       grid.appendChild(l);
     });
     dw.appendChild(grid);
+    dw.appendChild(upsellBlock(p, rowState));
 
     updatePreview(row, p);
 
@@ -468,7 +551,7 @@
     const st = rowState(p);
     const box = row.querySelector("[data-preview]");
     if (!box) return;
-    const vs = (st.variants || []).filter((v) => v && v.label && Number(v.price) > 0);
+    const vs = (st.sizeList || []).filter((v) => v && v.label && Number(v.price) > 0);
     const base = vs.length
       ? Math.min.apply(null, vs.map((v) => Number(v.price)))
       : (Number(p._base ? p._base.price : p.price) || 0);
@@ -480,6 +563,88 @@
       ? `${money(price)} بدل ${money(before)}`
       : oldShown > price ? `${money(price)} بدل ${money(oldShown)}` : money(price);
     box.classList.toggle("is-off", st.inOffers && st.offerPercent > 0);
+  }
+
+  /* ---------- ربط منتج (Upsell) ---------- */
+  function upsellBlock(p, rowState) {
+    const wrap = el("div", "cat-dl upsell-block");
+    wrap.appendChild(el("b", "upsell-title", "ربط منتج"));
+    wrap.appendChild(el("span", "upsell-hint", "رسالة تظهر للعميل بعد ما يضيف المنتج ده للسلة (زي «هتحتاج سكر مع الشاي أكيد؟»). المنتج المرتبط بيتضاف للسلة لما يدوس «نعم»."));
+    const st = rowState(p) || {};
+    let picked = st.upsell && st.upsell.productId != null ? String(st.upsell.productId) : "";
+    const textVal = st.upsell && typeof st.upsell.text === "string" ? st.upsell.text : "";
+
+    const chosen = el("div", "upsell-chosen");
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = "دوّر على المنتج المرتبط بالاسم...";
+    const results = el("div", "upsell-res");
+    const txt = document.createElement("input");
+    txt.type = "text";
+    txt.maxLength = 120;
+    txt.value = textVal;
+    txt.placeholder = "مثال: هتحتاج سكر مع الشاي أكيد؟";
+    const count = el("small", "upsell-count", textVal.length + " / 120");
+    const toggle = el("label", "upsell-toggle");
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = !(st.upsell && st.upsell.enabled === false);
+    toggle.appendChild(chk);
+    toggle.appendChild(el("span", "", "مفعّل"));
+    const remove = el("button", "upsell-del", "شيل الربط");
+    remove.type = "button";
+
+    const nameOf = (id) => {
+      const x = PRODUCTS.find((q) => String(q.id) === String(id));
+      return x ? x.name : "منتج مش موجود";
+    };
+    const commit = () => {
+      if (!picked) return setField(p.id, "upsell", null);
+      setField(p.id, "upsell", { productId: String(picked), text: txt.value.trim().slice(0, 120), enabled: chk.checked });
+    };
+    const drawChosen = () => {
+      chosen.textContent = "";
+      if (!picked) {
+        chosen.appendChild(el("span", "upsell-none", "مش مربوط بأي منتج."));
+        remove.hidden = true;
+        return;
+      }
+      chosen.appendChild(el("span", "", "مربوط بـ: "));
+      chosen.appendChild(el("b", "", nameOf(picked)));
+      remove.hidden = false;
+    };
+    search.addEventListener("input", () => {
+      results.textContent = "";
+      const q = search.value.trim();
+      if (q.length < 2) return;
+      const hits = PRODUCTS.filter((x) => String(x.id) !== String(p.id) && x.name && x.name.indexOf(q) !== -1).slice(0, 6);
+      if (!hits.length) { results.appendChild(el("div", "upsell-none", "مفيش منتج بالاسم ده.")); return; }
+      hits.forEach((x) => {
+        const b = el("button", "upsell-res-item", x.name);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          picked = String(x.id);
+          results.textContent = "";
+          search.value = "";
+          drawChosen();
+          commit();
+        });
+        results.appendChild(b);
+      });
+    });
+    txt.addEventListener("input", () => { count.textContent = txt.value.length + " / 120"; commit(); });
+    chk.addEventListener("change", commit);
+    remove.addEventListener("click", () => { picked = ""; drawChosen(); commit(); });
+
+    wrap.appendChild(chosen);
+    wrap.appendChild(search);
+    wrap.appendChild(results);
+    wrap.appendChild(txt);
+    wrap.appendChild(count);
+    wrap.appendChild(toggle);
+    wrap.appendChild(remove);
+    drawChosen();
+    return wrap;
   }
 
   function setField(pid, key, val) {
@@ -503,22 +668,28 @@
       await Promise.all(ids.map((id) => {
         const p = PRODUCTS.find((x) => String(x.id) === id);
         const st = rowState(p);
-        const varr = (st.variants || []).map((v) => ({
+        const sarr = (st.sizeList || []).map((v) => ({
           label: String(v.label || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 20),
           price: Math.max(0, Math.round(Number(v.price) || 0)),
           image: typeof v.image === "string" && /^images\/[A-Za-z0-9_.\-\/]+$/.test(v.image) ? v.image : "",
           est: v.est === true,
           inStock: v.inStock !== false
         })).filter((v) => v.label && v.price > 0).slice(0, 20);
+        const farr = (st.flavours || []).map((v) => String(v && v.label ? v.label : v || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 20)).filter(Boolean).slice(0, 20);
         return db.collection("catalog").doc(id).set({
           store: store,
-          price: varr.length ? Math.min.apply(null, varr.map((v) => v.price)) : (st.price > 0 ? st.price : 0),
-          variants: varr.length ? varr : firebase.firestore.FieldValue.delete(),
+          price: sarr.length ? Math.min.apply(null, sarr.map((v) => v.price)) : (st.price > 0 ? st.price : 0),
+          sizeList: sarr.length ? sarr : firebase.firestore.FieldValue.delete(),
+          flavours: farr.length ? farr : firebase.firestore.FieldValue.delete(),
+          variants: firebase.firestore.FieldValue.delete(),
           oldPrice: st.oldPrice == null ? firebase.firestore.FieldValue.delete() : st.oldPrice,
           offerPercent: st.inOffers ? st.offerPercent : 0,
           inOffers: !!st.inOffers,
           inBest: !!st.inBest,
           priceEst: st.priceEst === true,
+          upsell: (st.upsell && st.upsell.productId != null && String(st.upsell.text || "").trim())
+            ? { productId: String(st.upsell.productId), text: String(st.upsell.text).trim().slice(0, 120), enabled: st.upsell.enabled !== false }
+            : firebase.firestore.FieldValue.delete(),
           details: st.details && st.details.trim() ? st.details.trim().slice(0, 2000) : firebase.firestore.FieldValue.delete(),
           detailsEn: st.detailsEn && st.detailsEn.trim() ? st.detailsEn.trim().slice(0, 2000) : firebase.firestore.FieldValue.delete(),
           sizes: (() => {
@@ -1068,14 +1239,15 @@
         if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn;
         if (Array.isArray(v.sizes) && v.sizes.length) e.sizes = v.sizes.join(", ");
         if (typeof v.priceEst === "boolean") e.priceEst = v.priceEst;
-        if (Array.isArray(v.variants) && v.variants.length) {
-          e.variants = v.variants.map((x) => ({
-            label: String((x && x.label) || "").slice(0, 20),
-            price: Math.max(0, Math.round(Number(x && x.price) || 0)),
-            image: typeof (x && x.image) === "string" ? x.image : "",
-            est: !!(x && x.est === true),
-            inStock: !(x && x.inStock === false)
-          })).filter((x) => x.label && x.price > 0);
+        if (v.upsell && typeof v.upsell === "object" && v.upsell.productId != null) {
+          e.upsell = { productId: String(v.upsell.productId), text: String(v.upsell.text || "").slice(0, 120), enabled: v.upsell.enabled !== false };
+        }
+        if (Array.isArray(v.sizeList) && v.sizeList.length) e.sizeList = normSizeList(v.sizeList).filter((x) => x.label);
+        if (Array.isArray(v.flavours) && v.flavours.length) e.flavours = normFlavourList(v.flavours);
+        if (Array.isArray(v.variants) && v.variants.length && !e.sizeList && !e.flavours) {
+          const legacy = splitLegacy(v.variants);
+          if (legacy.sizes.length) e.sizeList = legacy.sizes.filter((x) => x.label);
+          if (legacy.flavours.length) e.flavours = legacy.flavours;
         }
         edits[d.id] = e;
       });
@@ -1104,7 +1276,7 @@
     const out = [];
     (typeof PRODUCTS === "undefined" ? [] : PRODUCTS).forEach((p) => {
       const st = rowState(p);
-      const vs = (st.variants || []).filter((v) => v && v.label && Number(v.price) > 0);
+      const vs = (st.sizeList || []).filter((v) => v && v.label && Number(v.price) > 0);
       if (vs.length) {
         vs.forEach((v, idx) => { if (v.est === true) out.push({ p, v, idx, vs, price: Number(v.price) }); });
       } else if (st.priceEst === true) {
@@ -1133,9 +1305,9 @@
         inStock: v.inStock !== false
       }));
       await db.collection("catalog").doc(id).set(Object.assign(base, {
-        variants: vs, price: Math.min.apply(null, vs.map((v) => v.price))
+        sizeList: vs, price: Math.min.apply(null, vs.map((v) => v.price))
       }), { merge: true });
-      next = Object.assign({}, st, { variants: vs, price: Math.min.apply(null, vs.map((v) => v.price)) });
+      next = Object.assign({}, st, { sizeList: vs, price: Math.min.apply(null, vs.map((v) => v.price)) });
     } else {
       await db.collection("catalog").doc(id).set(Object.assign(base, { price: price, priceEst: false }), { merge: true });
       next = Object.assign({}, st, { price: price, priceEst: false });

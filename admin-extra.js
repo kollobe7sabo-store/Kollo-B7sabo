@@ -35,6 +35,7 @@
     if ($("catalogView")) $("catalogView").hidden = name !== "catalog";
     if ($("offersView")) $("offersView").hidden = name !== "offers";
     if ($("pricingView")) $("pricingView").hidden = name !== "pricing";
+    if ($("homeView")) $("homeView").hidden = name !== "home";
     if ($("commissionView")) $("commissionView").hidden = name !== "commission";
     if ($("feedbackView")) $("feedbackView").hidden = name !== "feedback";
     if ($("backupView")) $("backupView").hidden = name !== "backup";
@@ -46,6 +47,7 @@
     if (name === "marketers" && window.KOLLO_ADMIN_MARKETERS) window.KOLLO_ADMIN_MARKETERS.show();
     if (name === "catalog" && window.KOLLO_ADMIN_CATALOG) window.KOLLO_ADMIN_CATALOG.show();
     if (name === "pricing" && window.KOLLO_ADMIN_CATALOG && window.KOLLO_ADMIN_CATALOG.showPricing) window.KOLLO_ADMIN_CATALOG.showPricing();
+    if (name === "home" && window.KOLLO_ADMIN_HOME) window.KOLLO_ADMIN_HOME.show();
     if (name === "offers" && window.KOLLO_ADMIN_CATALOG && window.KOLLO_ADMIN_CATALOG.showOffers) window.KOLLO_ADMIN_CATALOG.showOffers();
   }
   $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -324,7 +326,7 @@
 
   function bkItems(o) {
     const list = Array.isArray(o.items) ? o.items : [];
-    return list.map((i) => `${i.name || ""}${i.size ? " (" + i.size + ")" : ""} ×${i.qty || 1} @${i.price || 0}`).join(" | ");
+    return list.map((i) => `${i.name || ""}${i.size ? " (" + i.size + ")" : ""}${i.flavour ? " [" + i.flavour + "]" : ""} ×${i.qty || 1} @${i.price || 0}`).join(" | ");
   }
 
   function bkDownload(file, text, type) {

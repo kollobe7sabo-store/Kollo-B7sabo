@@ -92,7 +92,7 @@
     .toast { position: fixed; top: 14px; inset-inline: 14px; margin: 0 auto; max-width: 480px; background: var(--accent); color: #1a1206; font-weight: 800; text-align: center; border-radius: 999px; padding: 13px 20px; z-index: 50; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.45); opacity: 0; transform: translateY(-16px); transition: opacity .3s, transform .3s; }
     .toast.show { opacity: 1; transform: none; }
     .fb-reply-box { flex: 1; min-width: 220px; font: inherit; background: var(--ink); color: var(--cream); border: 1px solid var(--line-dark); border-radius: 10px; padding: 8px 10px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
     .tabs button { font: inherit; font-weight: 800; border-radius: 12px; border: 1px solid var(--line-dark); background: transparent; color: var(--muted); padding: 9px 22px; cursor: pointer; }
     .tabs button.on { background: var(--accent); border-color: var(--accent); color: #1a1206; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
@@ -375,7 +375,20 @@
     .mk-mini.pay { background: #f47b35; border-color: #f47b35; color: #fff; }
     .mk-mini[disabled] { opacity: .45; cursor: default; }
     .mk-pay { display: flex; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px dashed #eee8da; font-size: .87rem; }
-  </style>
+  
+    /* ربط منتج (Upsell) في محرر المنتج */
+    .upsell-block { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed #e3ded3; }
+    .upsell-title { font-size: .92rem; }
+    .upsell-hint { font-size: .82rem; color: #6b756f; line-height: 1.7; }
+    .upsell-block input[type="search"], .upsell-block input[type="text"] { width: min(460px, 100%); }
+    .upsell-chosen { font-size: .86rem; color: #6b756f; }
+    .upsell-chosen b { color: var(--accent, #f47b35); }
+    .upsell-count { color: #6b756f; font-size: .76rem; }
+    .upsell-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; }
+    .upsell-del { align-self: flex-start; font: inherit; font-size: .82rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1px solid #e3ded3; background: #fff; color: #c0392b; cursor: pointer; }
+    .upsell-res-item { display: block; width: min(460px, 100%); text-align: right; font: inherit; font-size: .86rem; padding: 7px 10px; margin: 4px 0; border-radius: 9px; border: 1px solid #e3ded3; background: #fff; cursor: pointer; }
+    .upsell-none { color: #6b756f; font-size: .82rem; }
+</style>
 </head>
 <body>
 
@@ -410,6 +423,7 @@
       <button data-tab="stock">المخزون</button>
       <button data-tab="catalog">المنتجات</button>
       <button data-tab="pricing">أسعار مبدئية</button>
+      <button data-tab="home">أقسام الرئيسية</button>
       <button data-tab="offers">العروض والحملات</button>
       <button data-tab="commission" id="commTab" hidden>عمولة ملاذ</button>
       <button data-tab="feedback" id="fbTab" hidden>الشكاوي والمقترحات</button>
@@ -425,6 +439,7 @@
     <div id="stockView" hidden></div>
     <div id="catalogView" hidden></div>
     <div id="pricingView" hidden></div>
+    <div id="homeView" hidden></div>
     <div id="offersView" hidden></div>
     <div id="commissionView" hidden></div>
     <div id="feedbackView" hidden></div>
@@ -441,8 +456,10 @@
   <script src="firebase-config.js"></script>
   <script src="products.js"></script>
   <script src="settings.js"></script>
+  <script src="order-edit.js"></script>
   <script src="admin.js"></script>
   <script src="admin-extra.js"></script>
+  <script src="admin-home.js"></script>
   <script src="admin-catalog.js"></script>
   <script src="admin-offers.js"></script>
   <script src="admin-marketers.js"></script>

@@ -247,7 +247,41 @@ service cloud.firestore {
         || (isMalazStaff()
             && resource.data.get("store", "") == "malaz"
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
-            && request.resource.data.status in ["new", "confirmed", "shipping", "delivered", "canceled"]);
+            && request.resource.data.status in ["new", "confirmed", "shipping", "delivered", "canceled"])
+        // العميل يعدّل طلبه هو بس، وطول ما حالته لسه "جديد" (قبل ما الأدمن يأكده).
+        // ممنوع يغيّر الحالة أو أي حقل تاني: الأصناف وبيانات التوصيل والإجماليات بس،
+        // والإجمالي لازم يطابق المجموع - الخصم + التوصيل.
+        || (request.auth != null
+            && resource.data.uid == request.auth.uid
+            && resource.data.status == "new"
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                 "items", "subtotal", "discount", "delivery", "deliveryFree", "total",
+                 "area", "phone", "whatsapp", "notes", "slotText",
+                 "updatedAt", "editCount", "lastEdit"
+               ])
+            && request.resource.data.items is list
+            && request.resource.data.items.size() >= 1
+            && request.resource.data.items.size() <= 50
+            && isMoney(request.resource.data.subtotal)
+            && isMoney(request.resource.data.discount)
+            && isMoney(request.resource.data.delivery)
+            && isMoney(request.resource.data.total)
+            && request.resource.data.discount >= 0
+            && request.resource.data.discount <= request.resource.data.subtotal
+            && request.resource.data.subtotal >= request.resource.data.items.size()
+            && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery
+            && request.resource.data.deliveryFree is bool
+            && isPhone(request.resource.data.phone)
+            && isStr(request.resource.data.area, 60)
+            && isStr(request.resource.data.notes, 500)
+            && isStr(request.resource.data.slotText, 100)
+            && noTags(request.resource.data.area)
+            && noTags(request.resource.data.notes)
+            && noTags(request.resource.data.slotText)
+            && request.resource.data.editCount == resource.data.get("editCount", 0) + 1
+            && request.resource.data.lastEdit is map
+            && request.resource.data.updatedAt == request.time);
       allow delete: if isAdmin();
     }
 
@@ -692,6 +726,14 @@ service cloud.firestore {
     match /marketerPayouts/{id} {
       allow read, create: if isAdmin();
       allow update, delete: if false;
+    }
+
+    // ---------- إعدادات أقسام الرئيسية (جديد) ----------
+    // siteSettings/home: مفتاح تشغيل/إيقاف قسم "حاجات حلوة" في الرئيسية.
+    // الكل يقرأ (عشان الموقع يعرف يعرض القسم ولا لأ)، والأدمن بس يكتب من اللوحة.
+    match /siteSettings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // ============================================================

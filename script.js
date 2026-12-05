@@ -52,35 +52,46 @@ function loadCart() {
     return [];
   }
 }
-// أحجام المنتج:
-//   variants: [{ label:"1 كجم", price:40, oldPrice:0, image:"", inStock:true }]  ← البقالة (سعر لكل حجم)
-//   sizes:    ["M","L","XL"]                                                      ← الملابس (سعر واحد للمنتج)
-// الدالة دي بتوحّد الاتنين في شكل واحد، والباقي في الموقع بيتعامل مع sizeOptions بس.
-function sizeOptions(p) {
+// أحجام المنتج ونكهاته — محورين منفصلين:
+//   sizes:    [{ label:"400 جم", price:20, oldPrice:0, est:false, inStock:true }]  أو  ["M","L"] للملابس (سعر واحد للمنتج)
+//   flavours: ["جبنة متبلة", "شطة وفلفل"]   ← أسماء بس، من غير سعر
+// الشكل القديم variants:[{label, price}] بيتحوّل لوحده وقت التحميل، فمفيش منتج بيضيع سعره:
+//   كل الأسعار واحدة  → الأسماء نكهات، والسعر على المنتج (اللي كان جو النكهة).
+//   الأسعار مختلفة    → الأسماء أحجام بسعرها.
+// لو بعدين نكهة معيّنة مش موجودة في حجم معيّن: نضيف availableSizes جوه النكهة أو availableFlavours جوه الحجم،
+// والشكل الحالي سايبهم فاضيين، فالترحيل مش هيتكرر.
+function normSizes(p) {
   if (!p) return [];
-  if (Array.isArray(p.variants) && p.variants.length) {
-    return p.variants
-      .filter((v) => v && v.label)
-      .map((v) => ({
-        label: String(v.label),
-        price: Number(v.price) || 0,
-        oldPrice: Number(v.oldPrice) || 0,
-        image: v.image || "",
-        inStock: v.inStock !== false
-      }));
-  }
   if (Array.isArray(p.sizes) && p.sizes.length) {
-    return p.sizes.map((x) => ({
-      label: String(x),
-      price: Number(p.price) || 0,
-      oldPrice: Number(p.oldPrice) || 0,
-      image: "",
-      inStock: true
-    }));
+    return p.sizes
+      .map((x) => {
+        if (x && typeof x === "object") {
+          return { label: String(x.label || ""), price: Number(x.price) || 0, oldPrice: Number(x.oldPrice) || 0, image: x.image || "", inStock: x.inStock !== false, est: x.est === true };
+        }
+        return { label: String(x), price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, image: "", inStock: true, est: p.priceEst === true };
+      })
+      .filter((o) => o.label);
   }
-  return [];
+  const v = Array.isArray(p.variants) ? p.variants.filter((x) => x && x.label) : [];
+  if (!v.length) return [];
+  const prices = v.map((x) => Number(x.price) || 0);
+  if (v.length > 1 && prices.every((x) => x === prices[0])) return [];   // أكتر من عنصر بسعر واحد = نكهات، مش أحجام
+  return v.map((x) => ({ label: String(x.label), price: Number(x.price) || 0, oldPrice: Number(x.oldPrice) || 0, image: x.image || "", inStock: x.inStock !== false, est: x.est === true }));
 }
+function normFlavours(p) {
+  if (!p) return [];
+  if (Array.isArray(p.flavours) && p.flavours.length) {
+    return p.flavours.map((x) => String(x && x.label ? x.label : x)).filter(Boolean);
+  }
+  const v = Array.isArray(p.variants) ? p.variants.filter((x) => x && x.label) : [];
+  if (!v.length) return [];
+  const prices = v.map((x) => Number(x.price) || 0);
+  return v.length > 1 && prices.every((x) => x === prices[0]) ? v.map((x) => String(x.label)) : [];
+}
+function sizeOptions(p) { return normSizes(p); }
+function flavourOptions(p) { return normFlavours(p); }
 function hasSizes(p) { return sizeOptions(p).length > 0; }
+function hasFlavours(p) { return flavourOptions(p).length > 0; }
 function sizeOf(p, size) {
   const opts = sizeOptions(p);
   if (!opts.length) return null;
@@ -89,25 +100,50 @@ function sizeOf(p, size) {
 // سعر البيع الفعلي: سعر الحجم لو المنتج بالحجم، وإلا سعر المنتج
 function sizePrice(p, size) {
   const o = sizeOf(p, size);
-  return o ? o.price : Number(p && p.price) || 0;
+  if (o) return o.price;
+  const opts = sizeOptions(p);
+  if (opts.length) return opts[0].price;
+  const v = Array.isArray(p && p.variants) ? p.variants.filter((x) => x && x.label) : [];
+  if (v.length) return Math.min.apply(null, v.map((x) => Number(x.price) || 0));   // منتج بنكهات بس: السعر كان جوه النكهة
+  return Number(p && p.price) || 0;
 }
 function sizeOldPrice(p, size) {
   const o = sizeOf(p, size);
   return o ? o.oldPrice : Number(p && p.oldPrice) || 0;
 }
+// اسم النكهة في الواجهة
+function flavourWord(p) { return (p && p.flavourWord) || "النكهة"; }
 // أقل سعر (بيتعرض على الكارت لكلام "من ... ج")
 function priceFrom(p) {
   const opts = sizeOptions(p);
-  if (!opts.length) return Number(p && p.price) || 0;
+  if (!opts.length) return sizePrice(p, "");
   return Math.min.apply(null, opts.map((o) => o.price));
 }
 // اسم الحجم في الواجهة: بقالة = الحجم، ملابس = المقاس
 function sizeWord(p) {
   if (p && p.variantWord) return p.variantWord;
-  return p && Array.isArray(p.variants) && p.variants.length ? "الحجم" : "المقاس";
+  return hasSizes(p) ? "الحجم" : "المقاس";
 }
 function saveCart() {
   try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {}
+}
+
+/* ---------- أيقونات السوشيال في الفوتر ---------- */
+// اللينكات في settings.js (storeSocial). أي لينك فاضي أو مش http(s) الأيقونة بتاعته متظهرش خالص،
+// ولو التلاتة فاضيين الصندوق كله بيتخفي عشان ميفضلش مسافة فاضية في الفوتر.
+function applySocialLinks() {
+  const box = $("footerSocial");
+  if (!box) return;
+  const social = window.storeSocial || STORE.social || {};
+  let any = false;
+  box.querySelectorAll(".f-soc").forEach((a) => {
+    const url = String(social[a.dataset.soc] || "").trim();
+    if (!/^https?:\/\//i.test(url)) { a.removeAttribute("href"); a.hidden = true; return; }
+    a.href = url;
+    a.hidden = false;
+    any = true;
+  });
+  box.hidden = !any;
 }
 
 /* ---------- إعداد بيانات الستور في الصفحة ---------- */
@@ -122,6 +158,8 @@ function setupStore() {
   const link = `https://wa.me/${STORE.whatsapp}`;
   $("floatWhats").href = link;
   $("footerWhats").href = link;
+
+  applySocialLinks();
 
   $("custArea").innerHTML =
     `<option value="">اختار المنطقة</option>` +
@@ -161,8 +199,12 @@ function renderHome() {
   $("bestRow").previousElementSibling.hidden = $("bestRow").hidden = !best.length;
 
   // البراندات
+  // براند البقالة بيظهر جوه قسم البقالة بس (صف اللوجوهات اللي فوق منتجاته)، مش في صف الرئيسية.
+  // القاعدة من الداتا مش من قايمة مكتوبة: البراند يظهر في الرئيسية لو عنده منتج واحد على الأقل
+  // برّه البقالة. فلو زوّدت براند بقالة جديد بعدين هيطلع لوحده من الرئيسية من غير أي تعديل هنا.
+  const outsideGrocery = (name) => PRODUCTS.some((p) => brandOf(p) === name && p.category !== "grocery" && !catHidden(p.category));
   const brands = (typeof BRANDS !== "undefined" ? BRANDS : []).filter((b) =>
-    b.external || b.page || PRODUCTS.some((p) => brandOf(p) === b.name && !catHidden(p.category))   // ملاذ ودُرة بيظهروا من غير منتجات
+    b.external || b.page || outsideGrocery(b.name)   // ملاذ ودُرة مالهمش منتجات، بيظهروا بالـ external/page
   );
   $("brandRow").innerHTML = brandTilesHTML(brands);
   $("brandRow").previousElementSibling.hidden = $("brandRow").hidden = !brands.length;
@@ -172,12 +214,15 @@ function renderHome() {
 
 function brandTilesHTML(brands) {
   return brands
-    .map(
-      (b) => `<button class="brand-tile" data-brand="${b.name}">
-        <span class="brand-logo${b.fill ? " fill" : ""}">${b.logo ? `<img src="${b.logo}" alt="${b.name}" loading="lazy">` : ico(b.icon || "star")}</span>
+    .map((b) => {
+      // لو اللوجو مش موجود (زي ملاذ قبل ما يوصل اللوجو) بنعرض أيقونة البراند بدل صورة مكسورة ونصها
+      const fb = `<span class="brand-fb">${ico(b.icon || "star")}</span>`;
+      const img = b.logo ? `<img src="${b.logo}" alt="" loading="lazy" onerror="this.parentNode.classList.add('no-logo');this.remove()">` : "";
+      return `<button class="brand-tile" data-brand="${b.name}">
+        <span class="brand-logo${b.fill ? " fill" : ""}${b.logo ? "" : " no-logo"}">${img}${fb}</span>
         <span class="brand-name">${b.name}</span>
-      </button>`
-    )
+      </button>`;
+    })
     .join("");
 }
 // براندات البقالة: بتظهر فوق منتجات البقالة (اللي ليها لوجو الأول)
@@ -196,7 +241,7 @@ function renderBrandBits() {
   const b = !searching && view.type === "brand" ? BRANDS.find((x) => x.name === view.name) : null;
   if (b) {
     const n = PRODUCTS.filter((p) => brandOf(p) === b.name && !catHidden(p.category)).length;
-    hero.innerHTML = `<span class="brand-logo big${b.fill ? " fill" : ""}">${b.logo ? `<img src="${b.logo}" alt="${esc(b.name)}">` : ico(b.icon || "star")}</span>
+    hero.innerHTML = `<span class="brand-logo big${b.fill ? " fill" : ""}${b.logo ? "" : " no-logo"}">${b.logo ? `<img src="${b.logo}" alt="" onerror="this.parentNode.classList.add('no-logo');this.remove()">` : ""}<span class="brand-fb">${ico(b.icon || "star")}</span></span>
       <div><h3>${esc(b.name)}</h3><p>${n} منتج · اختار الحجم أو النكهة وضيف للسلة</p></div>`;
   }
   hero.hidden = !b;
@@ -318,8 +363,22 @@ function goBanner(i) {
   }
 }
 
-/* ---------- التنقل بين الرئيسية والقوائم ---------- */
-function openList(v) {
+/* ---------- التنقل بين الرئيسية والقوائم ----------
+   سجل تنقل حقيقي: كل خطوة بنمشيها بتتحفظ في navStack، وزرار الرجوع بيرجع للخطوة
+   اللي العميل جه منها بالظبط (منتج ← البراند/القسم، براند/قسم ← الرئيسية).
+   أي قسم جديد يتضاف بعدين بيمشي بنفس القاعدة من غير كود جديد. */
+let navStack = [];
+const viewKey = (v) => `${v.type}:${v.id || v.name || ""}`;
+function viewLabel(v) {
+  if (!v || v.type === "home") return "الرئيسية";
+  if (v.type === "cat") { const c = CATEGORIES.find((x) => x.id === v.id); return c ? c.name : "الرئيسية"; }
+  if (v.type === "brand") return v.name;
+  if (v.type === "offers") return "العروض";
+  if (v.type === "saved") return "المحفوظات";
+  if (v.type === "suggest") return "اقتراحاتنا";
+  return "الرئيسية";
+}
+function applyView(v) {
   view = v;
   searchTerm = "";
   $("searchInput").value = "";
@@ -327,14 +386,19 @@ function openList(v) {
   renderProducts();
   window.scrollTo({ top: 0 });
 }
-function goHome() {
-  view = { type: "home" };
-  searchTerm = "";
-  $("searchInput").value = "";
-  $("searchPop").hidden = true;
-  renderProducts();
-  window.scrollTo({ top: 0 });
+function navigate(v) {
+  if (viewKey(v) !== viewKey(view)) {
+    navStack.push(view);
+    if (navStack.length > 40) navStack.shift();
+  }
+  applyView(v);
 }
+function navBack() {
+  const prev = navStack.pop();
+  applyView(prev || { type: "home" });
+}
+function openList(v) { navigate(v); }
+function goHome() { navStack = []; applyView({ type: "home" }); }
 
 /* ---------- المنتجات ---------- */
 // الكروت والسلة بتستخدم نسخة مصغّرة أخف من الصورة (images/x.jpg -> images/thumbs/x.jpg)
@@ -342,12 +406,35 @@ function goHome() {
 function thumbPath(src) {
   return src.replace(/^images\//, "images/thumbs/");
 }
+// أيقونة القسم: بتتستخدم بدل صورة المنتج لو الصورة مش موجودة
+function catIconOf(p) {
+  const c = (typeof CATEGORIES !== "undefined" ? CATEGORIES : []).find((x) => x.id === (p && p.category));
+  return (c && c.icon) || "basket";
+}
 function productImage(p) {
-  if (!p.image) return p.emoji;
+  if (!p.image) return ico(catIconOf(p));
   const thumb = thumbPath(p.image);
   const fallback = thumb === p.image ? "" : ` onerror="this.onerror=null;this.src='${p.image}'"`;
-  return `<img src="${thumb}" alt="${p.name}" loading="lazy" decoding="async"${fallback}>`;
+  // data-icon: لو الصورة مش موجودة على السيرفر، بنعرض أيقونة القسم بدلها
+  // (شوف المستمع تحت) — عشان مايظهرش أبداً صورة مكسورة ولا نص alt خام.
+  return `<img src="${thumb}" alt="" data-icon="${catIconOf(p)}" loading="lazy" decoding="async"${fallback}>`;
 }
+
+/* ---------- صورة منتج مش موجودة: أيقونة القسم بدل الصورة المكسورة ---------- */
+// بيشتغل في أي مكان في الموقع (كارت المنتج، السلة، النافذة، المعرض) لأن كله بيستخدم productImage.
+// الصور اللي عندها onerror خاص بيها (زي النسخة المصغّرة اللي بترجع للأصلية) بنسيبها تجرب الأول.
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== "IMG" || img.dataset.broken) return;
+  if (img.onerror) return;
+  img.dataset.broken = "1";
+  const span = document.createElement("span");
+  span.className = "img-fb-ico";
+  span.setAttribute("aria-hidden", "true");
+  span.innerHTML = ico(img.dataset.icon || "basket");
+  if (img.parentNode) img.parentNode.replaceChild(span, img);
+  else img.remove();
+}, true);
 
 /* ---------- المحفوظات (احفظ لبعدين) ---------- */
 // قلب SVG بدل الرمز ♥: الرمز بيتعرض إيموجي أحمر على أندرويد ومش بيتأثر باللون،
@@ -424,6 +511,9 @@ function renderProducts() {
   if (home) { renderHome(); startBanners(); startBest(); return; }
   stopBanners();
   clearInterval(bestTimer);
+  // زرار الرجوع بيكتب اسم المكان اللي هيرجع له فعلاً
+  const backTo = searching ? { type: "home" } : (navStack[navStack.length - 1] || { type: "home" });
+  $("backHome").textContent = "→ " + viewLabel(backTo);
 
   let list = PRODUCTS.filter((p) => !catHidden(p.category));
   let title = "";
@@ -541,17 +631,99 @@ function closeSearch() {
 
 /* ---------- السلة ---------- */
 // نفس المنتج بمقاسين مختلفين = سطرين منفصلين في السلة
-function addToCart(id, qty = 1, size = "", open = true) {
-  const item = cart.find((i) => i.id === id && (i.size || "") === size);
+function addToCart(id, qty = 1, size = "", open = true, flavour = "") {
+  const item = cart.find((i) => i.id === id && (i.size || "") === size && (i.flavour || "") === flavour);
   if (item) item.qty += qty;
-  else cart.push({ id, qty, size });
+  else cart.push({ id, qty, size, flavour });
   saveCart();
   renderCart();
-  if (open) openDrawer();
+  // مش بنفتح السلة لوحدها: تنبيه صغير بينزل من فوق وبيختفي لوحده
+  if (open) cartToast();
 }
 
-function changeQty(id, size, delta) {
-  const item = cart.find((i) => i.id === id && (i.size || "") === size);
+/* ---------- تنبيه "تمت الإضافة للسلة" ---------- */
+let toastTimer = null, toastHideTimer = null;
+function cartToast() {
+  const t = $("cartToast");
+  if (!t) return;
+  clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  t.hidden = false;
+  requestAnimationFrame(() => t.classList.add("on"));
+  toastTimer = setTimeout(hideCartToast, 2200);
+}
+function hideCartToast() {
+  const t = $("cartToast");
+  if (!t) return;
+  t.classList.remove("on");
+  clearTimeout(toastTimer);
+  toastHideTimer = setTimeout(() => { if (!t.classList.contains("on")) t.hidden = true; }, 240);
+}
+
+/* ---------- ربط المنتجات (Upsell) ---------- */
+// بعد ما العميل يضيف منتج للسلة، لو المنتج مربوط بمنتج تاني (من لوحة الأدمن) بيسأله مرة واحدة
+// في نفس الجلسة: "نعم" بتضيف المنتج المرتبط، و"لا" بتقفل النافذة وخلاص.
+const UPSELL_SEEN = "kollo_upsell_seen";
+let upsellLinked = null;
+let upsellTimer = null;
+
+function upsellSeenList() {
+  try { return JSON.parse(sessionStorage.getItem(UPSELL_SEEN) || "[]"); } catch (e) { return []; }
+}
+function markUpsellSeen(id) {
+  try {
+    const a = upsellSeenList();
+    if (a.indexOf(String(id)) === -1) a.push(String(id));
+    sessionStorage.setItem(UPSELL_SEEN, JSON.stringify(a));
+  } catch (e) {}
+}
+// بيرجع {linked, text} لو النافذة المفروض تظهر، وإلا null
+function upsellCandidate(source) {
+  if (!source || !source.upsell) return null;
+  const u = source.upsell;
+  if (u.enabled === false) return null;                                   // موقوف من اللوحة
+  const text = String(u.text || "").trim();
+  if (!text) return null;                                                  // مفيش رسالة
+  const linked = PRODUCTS.find((p) => String(p.id) === String(u.productId));
+  if (!linked || !linked.inStock) return null;                             // المنتج المرتبط مش موجود أو مش متاح
+  if (String(linked.id) === String(source.id)) return null;
+  if (cart.some((i) => String(i.id) === String(linked.id))) return null;   // المرتبط أصلاً في السلة
+  if (!cart.some((i) => String(i.id) === String(source.id))) return null;  // المنتج نفسه اتشال من السلة
+  if (upsellSeenList().indexOf(String(source.id)) !== -1) return null;     // اتسأل عليه قبل كده في نفس الجلسة
+  return { linked: linked, text: text };
+}
+
+function queueUpsell(sourceId) {
+  clearTimeout(upsellTimer);
+  upsellTimer = setTimeout(() => {
+    // لو فيه نافذة تانية مفتوحة (زي نافذة الهدية) منركبش فوقها — بنسيبها للمرة الجاية
+    if (document.querySelector(".modal:not([hidden])")) return;
+    const source = PRODUCTS.find((p) => String(p.id) === String(sourceId));
+    const c = upsellCandidate(source);
+    if (!c) return;
+    showUpsell(source, c);
+  }, 700);
+}
+
+function showUpsell(source, c) {
+  const m = $("upsellModal");
+  if (!m) return;
+  upsellLinked = c.linked;
+  $("upsellText").textContent = c.text;
+  markUpsellSeen(source.id);
+  m.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeUpsell() {
+  const m = $("upsellModal");
+  if (m) m.hidden = true;
+  upsellLinked = null;
+  document.body.style.overflow = "";
+}
+
+function changeQty(id, size, flavour, delta) {
+  const item = cart.find((i) => i.id === id && (i.size || "") === size && (i.flavour || "") === (flavour || ""));
   if (!item) return;
   item.qty += delta;
   if (item.qty <= 0) cart = cart.filter((i) => i !== item);
@@ -559,8 +731,8 @@ function changeQty(id, size, delta) {
   renderCart();
 }
 
-function removeItem(id, size) {
-  cart = cart.filter((i) => !(i.id === id && (i.size || "") === size));
+function removeItem(id, size, flavour) {
+  cart = cart.filter((i) => !(i.id === id && (i.size || "") === size && (i.flavour || "") === (flavour || "")));
   saveCart();
   renderCart();
 }
@@ -812,7 +984,7 @@ function renderStreak(t) {
 /* ---------- توصيل مجاني في مواعيد محددة (المدينة الجامعية) ---------- */
 // الإعدادات في آخر ملف products.js (FREE_SLOTS)
 const SLOT_CFG = typeof FREE_SLOTS !== "undefined" ? FREE_SLOTS : null;
-let deliverySlot = "";   // "" = لسه ما اختارش، "asap" = أقرب وقت، غير كده = مفتاح الميعاد
+let deliverySlot = "";   // "" = لسه ما اختارش، "asap" = توصيل سريع، غير كده = مفتاح الميعاد
 
 const isSlotArea = (area) => !!SLOT_CFG && SLOT_CFG.areas.includes(area);
 const slotKey = (d) => `${dateKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -860,9 +1032,10 @@ function renderSlots() {
   const before = deliverySlot;
   if (deliverySlot && deliverySlot !== "asap" && !slots.some((s) => slotKey(s) === deliverySlot)) deliverySlot = "";   // الميعاد فات
   $("custSlot").innerHTML =
-    `<option value="">اختار ميعاد التوصيل</option>` +
+    // خيار فاضي مخفي (مش ظاهر في القايمة): بيخلي العميل يختار بنفسه من غير سطر "اختار ميعاد التوصيل"
+    `<option value="" disabled hidden></option>` +
     slots.map((s) => `<option value="${slotKey(s)}">${slotLabel(s)} (توصيل مجاني)</option>`).join("") +
-    `<option value="asap">أقرب وقت (رسوم التوصيل العادية)</option>`;
+    `<option value="asap">توصيل سريع (رسوم التوصيل العادية)</option>`;
   $("custSlot").value = deliverySlot;
   if (before !== deliverySlot) renderCart();
 }
@@ -876,13 +1049,13 @@ function getTotals() {
   const hasItems = cart.length > 0;
   const base = STORE.deliveryFee;
 
-  // رسوم التوصيل: بنبدأ بالعادية وبعدين أي حاجة تخفضها (السلسلة، الإجمالي الكبير، ميعاد مجاني)
+  // رسوم التوصيل: بنبدأ بالعادية وبعدين أي حاجة تخفضها (السلسلة أو ميعاد مجاني).
+  // مفيش أي توصيل مجاني مربوط بمبلغ الطلب — اتشال خلاص، التوصيل بيتحسب عادي.
   const st = streakStatus();
   st.ok = !!STREAK_CFG && subtotal >= STREAK_CFG.minOrder;
-  const amountFree = STORE.freeDeliveryFrom > 0 && subtotal >= STORE.freeDeliveryFrom;   // قبل الخصم
   const slot = chosenSlot();
   const slotFree = !!slot;
-  const slotText = slot ? `${slotLabel(slot)} (توصيل مجاني)` : isSlotArea($("custArea").value) && deliverySlot === "asap" ? "أقرب وقت" : "";
+  const slotText = slot ? `${slotLabel(slot)} (توصيل مجاني)` : isSlotArea($("custArea").value) && deliverySlot === "asap" ? "توصيل سريع" : "";
 
   let delivery = base;
   let reason = "";
@@ -890,15 +1063,12 @@ function getTotals() {
     const f = streakFee(st.day);
     if (f < delivery) { delivery = f; reason = "streak"; }
   }
-  if (amountFree) { delivery = 0; reason = "amount"; }
   if (slotFree) { delivery = 0; reason = "slot"; }
   if (!hasItems) { delivery = 0; reason = ""; }
 
   let note = "";
   if (reason === "slot") note = "توصيل مجاني لأنك اخترت ميعاد من مواعيد التوصيل المجاني";
-  else if (reason === "amount") note = "التوصيل مجاني على طلبك";
   else if (reason === "streak") note = delivery === 0 ? "التوصيل مجاني بسبب سلسلة طلباتك" : `خصم السلسلة: التوصيل ${money(delivery)} بدل ${money(base)}`;
-  else if (hasItems && STORE.freeDeliveryFrom > 0) note = `ضيف ${money(STORE.freeDeliveryFrom - subtotal)} كمان والتوصيل يبقى مجاني`;
 
   const out = { subtotal, discount, delivery, total: subtotal - discount + delivery, free: hasItems && delivery === 0, note, streak: st, slotText };
   // هدايا حملة الإحالة (ترحيب / صندوق مفاجأة): referral.js بيعدّل الخصم والتوصيل هنا،
@@ -923,14 +1093,15 @@ function renderCart() {
         <div>
           <div class="ci-name">${esc(p.name)}</div>
           ${i.size ? `<div class="ci-size">${sizeWord(p)}: <b>${esc(i.size)}</b></div>` : ""}
+          ${i.flavour ? `<div class="ci-size">${flavourWord(p)}: <b>${esc(i.flavour)}</b></div>` : ""}
           <div class="ci-price">${money(sizePrice(p, i.size))} × ${i.qty} = <b>${money(sizePrice(p, i.size) * i.qty)}</b></div>
           <div class="qty">
-            <button data-dec="${p.id}" data-size="${i.size || ""}" aria-label="تقليل">−</button>
+            <button data-dec="${p.id}" data-size="${i.size || ""}" data-flavour="${esc(i.flavour || "")}" aria-label="تقليل">−</button>
             <span>${i.qty}</span>
-            <button data-inc="${p.id}" data-size="${i.size || ""}" aria-label="زيادة">+</button>
+            <button data-inc="${p.id}" data-size="${i.size || ""}" data-flavour="${esc(i.flavour || "")}" aria-label="زيادة">+</button>
           </div>
         </div>
-        <button class="ci-remove" data-remove="${p.id}" data-size="${i.size || ""}">حذف</button>
+        <button class="ci-remove" data-remove="${p.id}" data-size="${i.size || ""}" data-flavour="${esc(i.flavour || "")}">حذف</button>
       </div>`;
     })
     .join("");
@@ -968,6 +1139,7 @@ let modalProduct = null;
 let modalQty = 1;
 let modalImg = 0;
 let modalSize = "";
+let modalFlavour = "";
 
 // شرائح اختيار المقاس (بتظهر بس لو المنتج عنده sizes)
 function renderSizes() {
@@ -975,16 +1147,31 @@ function renderSizes() {
   const opts = sizeOptions(p);
   $("pmSizesWrap").hidden = !opts.length;
   $("pmSizeError").hidden = true;
-  const isVar = !!(p && Array.isArray(p.variants) && p.variants.length);
-  $("pmSizeError").textContent = isVar ? "اختار " + sizeWord(p) + " الأول" : "اختار المقاس الأول";
+  $("pmSizeError").textContent = "اختار " + sizeWord(p) + " الأول";
   const title = $("pmSizesTitle");
-  if (title) title.textContent = opts.length && isVar ? "اختار " + sizeWord(p) : "المقاس";
+  if (title) title.textContent = opts.length ? "اختار " + sizeWord(p) : sizeWord(p);
+  // بنعرض السعر جنب الحجم لو الحجم ليه سعره (البقالة). الملابس سعرها واحد على المنتج.
+  const withPrice = opts.length > 0 && !!(p && Array.isArray(p.sizes) && p.sizes.length && typeof p.sizes[0] === "object") || opts.some((o, i) => i > 0 && o.price !== opts[0].price);
   $("pmSizes").innerHTML = opts
     .map((o) => {
       const cls = "size-chip" + (o.label === modalSize ? " active" : "") + (o.inStock ? "" : " out");
-      const price = opts.length && isVar ? `<small>${money(o.price)}</small>` : "";
-      return `<button type="button" class="${cls}" data-pick-size="${o.label}" ${o.inStock ? "" : "disabled"}>${o.label}${price}</button>`;
+      const price = withPrice ? `<small>${money(o.price)}</small>` : "";
+      return `<button type="button" class="${cls}" data-pick-size="${esc(o.label)}" ${o.inStock ? "" : "disabled"}>${esc(o.label)}${price}</button>`;
     })
+    .join("");
+}
+
+// شرائح النكهة: أسماء بس من غير سعر (السعر على الحجم)
+function renderFlavours() {
+  const p = modalProduct;
+  const opts = flavourOptions(p);
+  const wrap = $("pmFlavoursWrap");
+  if (!wrap) return;
+  wrap.hidden = !opts.length;
+  const t = $("pmFlavoursTitle");
+  if (t) t.textContent = opts.length ? "اختار " + flavourWord(p) : "";
+  $("pmFlavours").innerHTML = opts
+    .map((f) => `<button type="button" class="size-chip${f === modalFlavour ? " active" : ""}" data-pick-flavour="${esc(f)}">${esc(f)}</button>`)
     .join("");
 }
 
@@ -1008,9 +1195,17 @@ function renderModalPrice() {
   $("pmOldPrice").textContent = oldP && oldP > sizePrice(p, modalSize) ? money(oldP) : "";
 }
 
+function pickFlavour(f) {
+  modalFlavour = f;
+  renderFlavours();
+  const e = $("pmFlavourError");
+  if (e) e.hidden = true;
+}
+
 function pickSize(s) {
   modalSize = s;
   renderSizes();
+  renderFlavours();
   renderModalPrice();
   // لو الحجم ليه صورة مخصوصة، نعرضها
   const o = sizeOf(modalProduct, s);
@@ -1033,7 +1228,7 @@ function renderGallery() {
   const imgs = productGallery(p);
 
   $("pmMain").classList.toggle("has-photo", imgs.length > 0);
-  $("pmMain").innerHTML = imgs.length ? `<img src="${esc(imgs[modalImg])}" alt="${esc(p.name)}">` : p.emoji;
+  $("pmMain").innerHTML = imgs.length ? `<img src="${esc(imgs[modalImg])}" alt="" data-icon="${catIconOf(p)}">` : ico(catIconOf(p));
 
   if (imgs.length > 1) {
     $("pmMain").insertAdjacentHTML(
@@ -1061,6 +1256,7 @@ function openProduct(id) {
   modalQty = 1;
   modalImg = 0;
   modalSize = "";
+  modalFlavour = "";
 
   const cat = CATEGORIES.find((c) => c.id === p.category);
   const catText = cat ? cat.name : "";
@@ -1073,6 +1269,7 @@ function openProduct(id) {
   stock.className = "pm-stock " + (p.inStock ? "ok" : "out");
 
   renderSizes();
+  renderFlavours();
 
   $("pmDetails").textContent = p.details || p.desc;
   // مسامحين مع أخطاء الكتابة في products.js: أي مواصفة مش [اسم, قيمة] بتتجاهل بدل ما الموقع يقع
@@ -1126,12 +1323,22 @@ function addFromModal() {
     $("pmSizeError").hidden = false;
     return;
   }
+  // ولو المنتج ليه نكهات، لازم يختار نكهة كمان
+  if (hasFlavours(modalProduct) && !modalFlavour) {
+    const e = $("pmFlavourError");
+    if (e) { e.hidden = false; e.textContent = "اختار " + flavourWord(modalProduct) + " الأول"; }
+    const w = $("pmFlavoursWrap");
+    if (w) w.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
 
   const id = modalProduct.id;
   const qty = modalQty;
   const size = modalSize;
+  const flavour = modalFlavour;
   closeProduct();        // نقفل النافذة الأول عشان السلة تفتح بعدها
-  addToCart(id, qty, size);
+  addToCart(id, qty, size, true, flavour);
+  queueUpsell(id);       // لو المنتج مربوط بمنتج تاني، نسأله بعد ما يقفل صفحة المنتج
 }
 
 /* ---------- الدفع ---------- */
@@ -1188,7 +1395,7 @@ function buildMessage(d) {
   const t = getTotals();
   const lines = cart.map((i) => {
     const p = PRODUCTS.find((x) => x.id === i.id);
-    const size = i.size ? ` (${sizeWord(p)}: ${i.size})` : "";
+    const size = (i.size ? ` (${sizeWord(p)}: ${i.size})` : "") + (i.flavour ? ` (${flavourWord(p)}: ${i.flavour})` : "");
     const vendor = p.vendor ? ` — المورّد: ${p.vendor}` : "";
     return `• ${p.name}${size} × ${i.qty} = ${money(sizePrice(p, i.size) * i.qty)}${vendor}`;
   });
@@ -1232,11 +1439,8 @@ const fataItems = () => PRODUCTS.filter((p) => p.category === "fatafeet" && p.in
 
 function fataMessage(t) {
   const left50 = STREAK_CFG ? STREAK_CFG.minOrder - t.subtotal : 0;
-  const leftFree = STORE.freeDeliveryFrom > 0 ? STORE.freeDeliveryFrom - t.subtotal : 0;
   if (left50 > 0)
     return `إجمالي المنتجات ${money(t.subtotal)}. ضيف ${money(left50)} فتافيت وطلبك يوصل الحد الأدنى (${money(STREAK_CFG.minOrder)}) ويتحسب في سلسلة الطلبات`;
-  if (leftFree > 0 && leftFree <= 100)
-    return `فاضل ${money(leftFree)} بس والتوصيل يبقى مجاني`;
   return "ضيف حاجة حلوة مع طلبك بنقرة واحدة.";
 }
 
@@ -1301,7 +1505,7 @@ function finalizeOrder(data) {
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
         const p = PRODUCTS.find((x) => x.id === i.id);
-        return { id: i.id, name: p.name, size: i.size || "", qty: i.qty, price: sizePrice(p, i.size), vendor: p.vendor || "" };
+        return { id: i.id, name: p.name, size: i.size || "", flavour: i.flavour || "", qty: i.qty, price: sizePrice(p, i.size), vendor: p.vendor || "" };
       }),
       subtotal: t.subtotal, discount: t.discount,
       coupon: appliedCoupon && !t.giftId ? appliedCoupon.code : "",
@@ -1422,7 +1626,7 @@ document.addEventListener("click", (e) => {
   } else if (t.dataset.brand) {
     openList({ type: "brand", name: t.dataset.brand });
   } else if (t.id === "backHome") {
-    goHome();
+    navBack();
   } else if (t.dataset.dot) {
     stopBanners(); showBanner(Number(t.dataset.dot)); startBanners();
   } else if (t.dataset.add) {
@@ -1432,9 +1636,10 @@ document.addEventListener("click", (e) => {
     if (p && hasSizes(p)) openProduct(id);
     else addToCart(id);
   } else if (t.dataset.pickSize) pickSize(t.dataset.pickSize);
-  else if (t.dataset.inc) changeQty(Number(t.dataset.inc), t.dataset.size || "", 1);
-  else if (t.dataset.dec) changeQty(Number(t.dataset.dec), t.dataset.size || "", -1);
-  else if (t.dataset.remove) removeItem(Number(t.dataset.remove), t.dataset.size || "");
+  else if (t.dataset.pickFlavour) pickFlavour(t.dataset.pickFlavour);
+  else if (t.dataset.inc) changeQty(Number(t.dataset.inc), t.dataset.size || "", t.dataset.flavour || "", 1);
+  else if (t.dataset.dec) changeQty(Number(t.dataset.dec), t.dataset.size || "", t.dataset.flavour || "", -1);
+  else if (t.dataset.remove) removeItem(Number(t.dataset.remove), t.dataset.size || "", t.dataset.flavour || "");
 });
 
 $("openCart").addEventListener("click", openDrawer);
@@ -1488,6 +1693,21 @@ $("fataGo").addEventListener("click", fataContinue);
 $("fataSkip").addEventListener("click", fataContinue);
 $("custArea").addEventListener("change", () => { renderSlots(); renderCart(); });
 $("custSlot").addEventListener("change", (e) => { deliverySlot = e.target.value; renderCart(); });
+if ($("cartToastClose")) $("cartToastClose").addEventListener("click", hideCartToast);
+
+// ربط المنتجات: "نعم" بتضيف المنتج المرتبط و"لا" بتقفل بس
+if ($("upsellYes")) $("upsellYes").addEventListener("click", () => {
+  const p = upsellLinked;
+  if (!p) return closeUpsell();
+  const opts = sizeOptions(p);
+  const size = opts.length ? ((opts.find((o) => o.inStock !== false) || opts[0]).label || "") : "";
+  const flavour = hasFlavours(p) ? p.flavours[0] : "";
+  closeUpsell();
+  addToCart(p.id, 1, size, true, flavour);   // open=true → نفس رسالة "تمت الإضافة للسلة"
+});
+if ($("upsellNo")) $("upsellNo").addEventListener("click", closeUpsell);
+if ($("upsellModal")) $("upsellModal").addEventListener("click", (e) => { if (e.target === $("upsellModal")) closeUpsell(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("upsellModal") && !$("upsellModal").hidden) closeUpsell(); });
 
 /* ---------- تشغيل ---------- */
 setupStore();
@@ -1513,7 +1733,7 @@ renderSlots();
     const n = Math.min(5, list.length);
     const set = [];
     for (let i = 0; i < n; i++) set.push(list[(idx + i) % list.length]);
-    box.innerHTML = set.map((b) => `<span class="ds-item${b.fill ? " fill" : ""}"><img src="${b.logo}" alt=""></span>`).join("");
+    box.innerHTML = set.map((b) => `<span class="ds-item${b.fill ? " fill" : ""}"><img src="${b.logo}" alt="" onerror="this.parentNode.remove()"></span>`).join("");
     box.classList.remove("swap");
   }
   function tick() {

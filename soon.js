@@ -62,7 +62,8 @@
   /* ---------- النصوص من إعدادات الكوبون ---------- */
   if (cp) {
     // من غير أي نسبة أو مبلغ مكتوب في الصفحة (النسبة لسه بتتحدد)
-    $("soonOffer").textContent = `سجّل حسابك دلوقتي واستلم كود خصم على أول طلب بعد الافتتاح${cp.expires ? ` (الكود شغال لحد ${fmtDate(cp.expires)})` : ""}.`;
+    // من غير أي كلام عن مدة صلاحية الكود (اتشال بطلب عمرو)
+    $("soonOffer").textContent = "سجّل حسابك دلوقتي واستلم كود خصم على أول طلب بعد الافتتاح.";
   } else {
     $("soonOffer").textContent = "سجّل حسابك دلوقتي وخليك أول واحد يعرف لما نفتح.";
   }
@@ -156,7 +157,7 @@
       $("soonHi").textContent = nm ? `أهلاً ${nm}! حسابك اتسجل` : "حسابك اتسجل";
       $("soonCode").textContent = cp ? cp.code : "";
       $("soonCode").hidden = !cp;
-      $("soonValid").textContent = cp && cp.expires ? `صالح لحد ${fmtDate(cp.expires)}` : "";
+      // سطر الصلاحية اتشال من الصفحة خالص
     }
   }
   auth.onAuthStateChanged(refresh);

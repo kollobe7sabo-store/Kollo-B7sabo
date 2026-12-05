@@ -145,6 +145,8 @@
       target: target, current: current, left: left, ok: ok, links: links, round: round,
       pct: target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 100
     };
+    // نافذة "حسابي" بتعرض نفس الأرقام دي (مصدر واحد للتارجت، مفيش رقم تاني)
+    window.dispatchEvent(new Event("kollo-ref"));
     return ok;
   }
 

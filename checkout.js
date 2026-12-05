@@ -220,7 +220,7 @@
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
         const p = PRODUCTS.find((x) => x.id === i.id);
-        return { id: i.id, name: p.name, size: i.size || "", qty: i.qty, price: (typeof sizePrice === "function" ? sizePrice(p, i.size) : p.price), vendor: p.vendor || "" };
+        return { id: i.id, name: p.name, size: i.size || "", flavour: i.flavour || "", qty: i.qty, price: (typeof sizePrice === "function" ? sizePrice(p, i.size) : p.price), vendor: p.vendor || "" };
       }),
       subtotal: t.subtotal, discount: t.discount,
       coupon: appliedCoupon && !t.giftId ? appliedCoupon.code : "",
