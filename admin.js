@@ -122,7 +122,9 @@
       if (snaps.some((x) => !x.exists || x.data().used !== true)) return;
       const cs = await db.collection("campaigns").doc("referral").get();
       const c = cs.exists ? (cs.data() || {}) : {};
-      const nx = c.nextUnlock || {};
+      // سلسلة الجولات: الجولة الجاية = rounds[رقم الجولة+1]، وآخر جولة بتتكرر. لو مفيش rounds (حملة قديمة) نرجع لـ nextUnlock
+      const rl = Array.isArray(c.rounds) && c.rounds.length ? c.rounds : null;
+      const nx = rl ? rl[Math.min((Number(r.round) || 0) + 1, rl.length - 1)] : (c.nextUnlock || {});
       const target = Number(nx.orders) || 0;
       const links = Number(nx.links) || 0;
       if (!target || !links) return;
@@ -406,6 +408,8 @@
       const head = el("div", "order-head");
       const stKnown = STATUS_ORDER.includes(o.status);
       head.appendChild(el("span", "st st-" + (stKnown ? o.status : "new"), STATUS_AR[o.status] || o.status || ""));
+      // طلب حجز (منتجات بالحجز): شارة واضحة لأحمد. الدفع كاش عند التسليم زي أي أوردر.
+      if (o.type === "reserve") head.appendChild(el("span", "store-badge rz-badge", "حجز"));
       const so = storeOf(o);
       if (so !== "kollo") {
         const sn = so === "mixed" ? "مشترك (كلو + شريك)" : ((STORE_LIST.find((s) => s.id === so) || {}).name || so);
@@ -422,8 +426,14 @@
 
       const itemsBox = el("div", "order-items");
       (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+        // اسم الخانة بيتاخد من المنتج نفسه (اللون / النكهة / المقاس) مش ثابت على "النكهة"
+        const pi = (typeof PRODUCTS !== "undefined" ? PRODUCTS.find((x) => Number(x.id) === Number(i.id)) : null);
+        const flWord = (pi && pi.flavourWord) || "النكهة";
+        const flTxt = i.flavour ? ` (${flWord}: ${i.flavour})` : "";
+        // في طلب الحجز: كل بند بيوضح حجز ولا بيع، عشان أحمد يعرف يجهّز إيه
+        const rzTxt = o.type === "reserve" ? (i.reserve ? " — حجز" : " — بيع") : "";
         itemsBox.appendChild(el("div", "",
-          `• ${i.name}${i.size ? ` (المقاس: ${i.size})` : ""}${i.flavour ? ` (النكهة: ${i.flavour})` : ""} × ${i.qty} = ${money(i.price * i.qty)}${i.vendor ? ` — المورّد: ${i.vendor}` : ""}`));
+          `• ${i.name}${i.size ? ` (المقاس: ${i.size})` : ""}${flTxt} × ${i.qty} = ${money(i.price * i.qty)}${i.vendor ? ` — المورّد: ${i.vendor}` : ""}${rzTxt}`));
       });
       card.appendChild(itemsBox);
 

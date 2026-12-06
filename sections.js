@@ -196,17 +196,58 @@
   }
 
   /* =====================  دُرة  ===================== */
+  // أقسام دُرة: كل قسم ليه فلتر على المنتج. أي قسم ملوش منتجات مش بيظهر خالص،
+  // فلما تتحط منتجات أطفال هيظهر لوحده من غير أي كود جديد.
+  const DORRA_SECS = [
+    { id: "women", label: "نسائي", title: "منتجات " + DORRA.name, photo: "images/dorra/gate-women.jpg", pos: "50% 50%", test: (p) => p.doraSec !== "men" && p.doraSec !== "kids" },
+    { id: "men", label: "رجالي", title: "رجالي", photo: "images/dorra/gate-men.jpg", pos: "50% 50%", test: (p) => p.doraSec === "men" },
+    { id: "kids", label: "أطفال", title: "أطفال", photo: "", pos: "50% 30%", test: (p) => p.doraSec === "kids" }
+  ];
+  const DORRA_SEC_KEY = "kollo_dorra_sec";
+  const DORRA_ICO = {
+    men: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 12 5.2l3.5-1.7L20 6.4l-2.2 3.2-1.3-.7V20H7.5V8.9l-1.3.7L4 6.4z"/></svg>',
+    women: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6l-1.2 4.2 3.7 12.3H6.5l3.7-12.3z"/><path d="M9 3.5 12 6l3-2.5"/></svg>',
+    kids: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5 12 6.6l3-1.1 3.5 2.4-1.6 2.3-1.1-.6V19H8.2V9.6l-1.1.6L5.5 7.9z"/></svg>'
+  };
+  // القسم المختار بيتحفظ على الجهاز، فلو رجع تاني بيفتح على قسمه على طول
+  function dorraSecSaved() { try { return localStorage.getItem(DORRA_SEC_KEY) || ""; } catch (e) { return ""; } }
+  function dorraSecSave(id) { try { id ? localStorage.setItem(DORRA_SEC_KEY, id) : localStorage.removeItem(DORRA_SEC_KEY); } catch (e) {} }
+
   function renderDorra() {
     const t = DORRA.theme || {};
     const style = `--d-bg:${esc(t.bg)};--d-text:${esc(t.text)};--d-accent:${esc(t.accent)};` + (t.font ? `font-family:${esc(t.font)};` : "");
     const dorraItems = PRODUCTS.filter((p) => p.vendor === DORRA.name);
-    host.innerHTML = `<div class="dorra" style="${style}">
-      <div class="dorra-head">
+    // الأقسام اللي فيها منتجات فعلية بس — الترتيب زي DORRA_SECS
+    const secs = DORRA_SECS.map((s) => ({ id: s.id, label: s.label, title: s.title, photo: s.photo, pos: s.pos, items: dorraItems.filter(s.test) })).filter((s) => s.items.length);
+    const saved = dorraSecSaved();
+    const active = secs.find((s) => s.id === saved) || null;
+    // شاشة الاختيار: بس لو فيه أكتر من قسم. لو قسم واحد بس، بندخل عليه على طول
+    const needGate = secs.length > 1 && !active;
+    const showSwitch = !needGate && secs.length > 1;
+    const head = `<div class="dorra-head">
         <button type="button" class="back-btn dorra-back" data-xback="home">→ الرئيسية</button>
         ${DORRA.logo ? `<img class="dorra-logo" src="${esc(DORRA.logo)}" alt="${esc(DORRA.name)}">` : `<h2 class="dorra-title">${esc(DORRA.name)}</h2>`}
         ${DORRA.tagline ? `<p class="dorra-tag">${esc(DORRA.tagline)}</p>` : ""}
-      </div>
-      ${dorraItems.length ? `<section class="dorra-block" id="dorra-products"><h3 class="dorra-sec">منتجات ${esc(DORRA.name)}</h3><div class="container"><div class="grid">${dorraItems.map((p) => cardHTML(p)).join("")}</div></div></section>` : ""}
+        ${showSwitch ? `<div class="dorra-switch-wrap"><button type="button" class="dorra-switch" data-dsec-change>تغيير القسم · ${esc((active || secs[0]).label)}</button></div>` : ""}
+      </div>`;
+    const gate = `<div class="dorra-gate">
+        <h3 class="dorra-q">ولد ولا بنت؟</h3>
+        <p class="dorra-q-sub">اختار القسم اللي عايز تشوفه</p>
+        <div class="dorra-gate-opts">
+          ${secs.map((s) => `<button type="button" class="dorra-opt" data-dsec="${esc(s.id)}">
+            <span class="dorra-opt-ico">${s.photo ? `<img src="${esc(s.photo)}" alt="${esc(s.label)}" style="object-position:${esc(s.pos || "50% 30%")}">` : (DORRA_ICO[s.id] || DORRA_ICO.men)}</span>
+            <span class="dorra-opt-lbl">${esc(s.label)}</span></button>`).join("")}
+        </div>
+      </div>`;
+    const shown = needGate ? [] : (active ? [active] : secs);
+    const blocks = shown.map((s) => `
+        <section class="dorra-block" id="dorra-${esc(s.id)}">
+          <h3 class="dorra-sec">${esc(s.title)}</h3>
+          <div class="container"><div class="grid">${s.items.map((p) => cardHTML(p)).join("")}</div></div>
+        </section>`).join("");
+    host.innerHTML = `<div class="dorra" style="${style}">
+      ${head}
+      ${needGate ? gate : blocks}
       ${DORRA.sections.filter((s) => (s.images || []).some(Boolean)).map((s) => `
         <section class="dorra-block" id="dorra-${esc(s.id)}">
           <h3 class="dorra-sec">${esc(s.title)}</h3>
@@ -220,6 +261,10 @@
           </div>
         </section>`).join("")}
     </div>`;
+    // الاختيار و"تغيير القسم": بنعيد الرسم من بره عشان زرار الرجوع يتظبط تاني
+    host.querySelectorAll("[data-dsec]").forEach((b) => b.addEventListener("click", () => { dorraSecSave(b.dataset.dsec); if (typeof window.renderProducts === "function") window.renderProducts(); }));
+    const chg = host.querySelector("[data-dsec-change]");
+    if (chg) chg.addEventListener("click", () => { dorraSecSave(""); if (typeof window.renderProducts === "function") window.renderProducts(); });
     host.querySelectorAll("[data-slider]").forEach(setupSlider);
   }
   function setupSlider(box) {

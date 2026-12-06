@@ -63,7 +63,7 @@ const MALATH = {
 const DORRA = {
   name: "دُرة",
   logo: "",                   // <-- مثلاً "images/dorra/logo.png"
-  tagline: "نص قصير تحت اسم دُرة (اختياري)",
+  tagline: "",                    // نص تحت اسم دُرة — سايبه فاضي عشان مايطلعش أي كلام تجريبي
   theme: { bg: "#FBF3EE", text: "#4A2C2A", accent: "#B76E79", font: "" },
   sections: [
     { id: "women", title: "نسائي",  images: ["", "", ""] },   // مثلاً ["images/dorra/women-1.jpg", "images/dorra/women-2.jpg"]
