@@ -188,7 +188,8 @@
     const style = `--m-bg:${esc(t.bg)};--m-text:${esc(t.text)};--m-accent:${esc(t.accent)};--m-navy:${esc(t.navy)};`;
     document.body.classList.add("on-malath");
     // منتجات القسم: store === "malath" و msection === id (من products.js)
-    const items = PRODUCTS.filter((p) => (p.store === "malath" && p.msection === id) || (s.category && p.category === s.category && (p.supplier || "malath") === "malath"));
+    // البقالة بقت من كلو بس: منتج بيظهر في ملاذ لو عليه supplier: "malath" بالسكات فقط
+    const items = PRODUCTS.filter((p) => (p.store === "malath" && p.msection === id) || (s.category && p.category === s.category && p.supplier === "malath"));
     host.innerHTML = `<div class="malath" style="${style}">
       <div class="malath-hero malath-hero-sm"><button type="button" class="back-btn malath-back" data-xback="malath">→ أقسام ${esc(MALATH.name)}</button><h2>${esc(s.name)}</h2></div>
       <div class="container">${items.length ? `<div class="grid">${items.map((p) => cardHTML(p)).join("")}</div>` : `<p class="empty">منتجات ${esc(s.name)} هتتضاف قريباً.</p>`}</div>

@@ -16,14 +16,53 @@
   const DEFAULT_BANDS = [
     { name: "الرئيس التنفيذي (عمرو)", percent: 22 },
     { name: "المدير التنظيمي", percent: 18 },
-    { name: "إعادة استثمار في الشركة", percent: 30 },
-    { name: "احتياطي طوارئ", percent: 20 },
+    { name: "إعادة استثمار في الشركة", percent: 30, sub: { name: "حصة العاملين", percent: 10 } },
+    { name: "احتياطي طوارئ", percent: 15 },
+    { name: "احتياطي قانوني", percent: 5 },
     { name: "صدقات لله", percent: 10 }
   ];
+  // تقسيمات قديمة اتغيرت — بنحوّلها للجديدة لوحدها (لو المستخدم عامل تقسيمة بنفسه مش بتتغيّر)
+  const LEGACY_BANDS = [
+    [
+      { name: "الرئيس التنفيذي (عمرو)", percent: 22 },
+      { name: "المدير التنظيمي", percent: 18 },
+      { name: "إعادة استثمار في الشركة", percent: 30 },
+      { name: "احتياطي طوارئ", percent: 20 },
+      { name: "صدقات لله", percent: 10 }
+    ],
+    [
+      { name: "الرئيس التنفيذي (عمرو)", percent: 22 },
+      { name: "المدير التنظيمي", percent: 18 },
+      { name: "إعادة استثمار في الشركة", percent: 30 },
+      { name: "احتياطي طوارئ", percent: 5 },
+      { name: "احتياطي قانوني", percent: 5 },
+      { name: "حصة العاملين", percent: 10 },
+      { name: "صدقات لله", percent: 10 }
+    ]
+  ];
+  const sameBands = (a, sig) => Array.isArray(a) && a.length === sig.length &&
+    a.every((b, i) => String((b && b.name) || "").trim() === sig[i].name && Math.abs((Number(b && b.percent) || 0) - sig[i].percent) < 0.005);
+  const isLegacyBands = (arr) => LEGACY_BANDS.some((sig) => sameBands(arr, sig));
+  const subOk = (b) => !b || !b.sub || (Number(b.sub.percent) > 0 && Number(b.sub.percent) <= Number(b.percent));
   let bandsDraft = null, bandsDirty = false, lastNet = 0;
   function normBands(b) {
-    const arr = Array.isArray(b) && b.length ? b : DEFAULT_BANDS;
-    return arr.map((x) => ({ name: String((x && x.name) || "").slice(0, 40), percent: Number(x && x.percent) || 0 }));
+    const arr = (!Array.isArray(b) || !b.length || isLegacyBands(b)) ? DEFAULT_BANDS : b;
+    return arr.map((x) => {
+      const o = { name: String((x && x.name) || "").slice(0, 40), percent: Number(x && x.percent) || 0 };
+      const sb = x && x.sub;
+      if (sb && (String(sb.name || "").trim() || Number(sb.percent) > 0)) o.sub = { name: String(sb.name || "").slice(0, 40), percent: Number(sb.percent) || 0 };
+      return o;
+    });
+  }
+  let bandsMigrated = false;
+  async function maybeMigrateBands() {
+    if (bandsMigrated) return;
+    bandsMigrated = true;
+    if (DEMO || !isLegacyBands(state.settings.bands)) return;
+    try {
+      await dbSettings({ bands: normBands(DEFAULT_BANDS) },
+        "تحديث التقسيمة الافتراضية: 6 باندات، وحصة العاملين 10% بقت جوه إعادة استثمار في الشركة");
+    } catch (e) { console.warn("bands migrate", e); }
   }
   function theBands() { if (!bandsDraft) bandsDraft = normBands(state.settings.bands); return bandsDraft; }
   const bandsTotal = (arr) => r2(arr.reduce((a, b) => a + (+b.percent || 0), 0));
@@ -310,12 +349,20 @@
     if (!bandsDirty) bandsDraft = null;
     const arr = theBands();
     const ed = $("bandsEditor");
-    if (ed) ed.innerHTML = arr.map((b, i) =>
-      '<div class="band-row">' +
-      '<input class="band-name" data-bandname="' + i + '" value="' + esc(b.name) + '" placeholder="اسم الباند" maxlength="40">' +
-      '<input class="band-pct" data-bandpct="' + i + '" type="number" min="0" max="100" step="0.5" value="' + (b.percent || 0) + '">' +
-      '<button class="btn small" data-banddel="' + i + '" type="button">حذف</button>' +
-      "</div>").join("");
+    if (ed) ed.innerHTML = arr.map((b, i) => {
+      const main = '<div class="band-row">' +
+        '<input class="band-name" data-bandname="' + i + '" value="' + esc(b.name) + '" placeholder="اسم الباند" maxlength="40">' +
+        '<input class="band-pct" data-bandpct="' + i + '" type="number" min="0" max="100" step="0.5" value="' + (b.percent || 0) + '">' +
+        '<button class="btn small" data-banddel="' + i + '" type="button">حذف</button>' +
+        "</div>";
+      const sub = b.sub
+        ? '<div class="band-sub-row"><span class="bsr-lbl">منها</span>' +
+          '<input class="band-subname" data-subname="' + i + '" value="' + esc(b.sub.name) + '" placeholder="اسم الحصة الفرعية" maxlength="40">' +
+          '<input class="band-subpct" data-subpct="' + i + '" type="number" min="0" max="100" step="0.5" value="' + (b.sub.percent || 0) + '">' +
+          '<button class="btn small" data-subdel="' + i + '" type="button">شيل الحصة</button></div>'
+        : '<div class="band-sub-row"><button class="btn small" data-subadd="' + i + '" type="button">+ حصة فرعية</button></div>';
+      return main + sub;
+    }).join("");
     paintBandsOut();
   }
 
@@ -323,8 +370,16 @@
     const arr = theBands(), total = bandsTotal(arr), net = lastNet;
     const out = $("bandsOut");
     if (out) out.innerHTML = '<div class="split">' + arr.map((b) => {
-      const v = r2(net * (+b.percent || 0) / 100);
-      return "<div><span>" + esc(b.name || "من غير اسم") + " (" + fmt(b.percent) + '%)</span><b class="' + (v >= 0 ? "pos" : "neg") + '">' + money(v) + "</b></div>";
+      const pctv = +b.percent || 0;
+      const v = r2(net * pctv / 100);
+      let html = "<div><span>" + esc(b.name || "من غير اسم") + " (" + fmt(pctv) + "%)" +
+        (b.sub && +b.sub.percent > 0 ? '<small class="bsub-note">منها ' + fmt(+b.sub.percent) + "% " + esc(b.sub.name || "حصة") + "، والباقي " + fmt(r2(pctv - (+b.sub.percent))) + "%</small>" : "") +
+        '</span><b class="' + (v >= 0 ? "pos" : "neg") + '">' + money(v) + "</b></div>";
+      if (b.sub && +b.sub.percent > 0) {
+        const sv = r2(net * (pctv * (+b.sub.percent) / 100) / 100);
+        html += '<div class="sub"><span>' + esc(b.sub.name || "حصة فرعية") + " (" + fmt(+b.sub.percent) + "% من الباند = " + fmt(r2(pctv * (+b.sub.percent) / 100)) + '% من الربح)</span><b>' + money(sv) + "</b></div>";
+      }
+      return html;
     }).join("") + '<div class="hl"><span>صافي الربح اللي بيتقسم</span><b>' + money(net) + "</b></div></div>";
 
     const sum = $("bandsSum");
@@ -333,17 +388,25 @@
       sum.innerHTML = 'المجموع: <b class="' + (ok ? "pos" : "neg") + '">' + fmt(total) + "%</b>" +
         (ok ? " ✓" : total < 100 ? " — ناقص " + fmt(100 - total) + "%" : " — زايد " + fmt(total - 100) + "%");
     }
+    const badSub = arr.filter((b) => !subOk(b));
     const save = $("bandsSave");
-    if (save) save.disabled = !(Math.abs(total - 100) < 0.005 && arr.length && arr.every((b) => String(b.name).trim() && +b.percent > 0));
+    if (save) save.disabled = !(Math.abs(total - 100) < 0.005 && arr.length && arr.every((b) => String(b.name).trim() && +b.percent > 0) && !badSub.length);
+    if (sum && badSub.length) sum.innerHTML += ' — <span class="neg">راجع الحصة الفرعية (لازم أكبر من صفر وأصغر من أو تساوي نسبة الباند)</span>';
     const rst = $("bandsReset");
     if (rst) rst.disabled = !bandsDirty;
   }
 
   async function saveBands() {
-    const arr = theBands().map((b) => ({ name: String(b.name).trim().slice(0, 40), percent: r2(+b.percent || 0) }));
+    const arr = theBands().map((b) => {
+      const o = { name: String(b.name).trim().slice(0, 40), percent: r2(+b.percent || 0) };
+      if (b.sub) o.sub = { name: String(b.sub.name || "").trim().slice(0, 40), percent: r2(+b.sub.percent || 0) };
+      return o;
+    });
     if (Math.abs(bandsTotal(arr) - 100) >= 0.005) { toast("المجموع لازم يكون 100% بالظبط"); return; }
     if (!arr.length || arr.some((b) => !b.name || !(b.percent > 0))) { toast("كل باند لازم يكون له اسم ونسبة أكبر من صفر"); return; }
-    await dbSettings({ bands: arr }, "تقسيمة الأرباح اتعدلت: " + arr.map((b) => b.name + " " + b.percent + "%").join("، "));
+    const bad = arr.filter((b) => !subOk(b));
+    if (bad.length) { toast("الحصة الفرعية لازم تكون أكبر من صفر وأصغر من أو تساوي نسبة الباند"); return; }
+    await dbSettings({ bands: arr }, "تقسيمة الأرباح اتعدلت: " + arr.map((b) => b.name + " " + b.percent + "%" + (b.sub ? " (منها " + b.sub.name + " " + b.sub.percent + "%)" : "")).join("، "));
     bandsDirty = false; bandsDraft = null;
     toast("التقسيمة اتحفظت");
   }
@@ -630,7 +693,289 @@
     })) : '<div class="empty">مفيش منتجات بقالة</div>';
   }
 
-  function renderAll() { renderMonths(); renderSummary(); renderSales(); renderPartners(); renderGrocery(); renderExpenses(); renderSettle(); renderDues(); renderCash(); renderLog(); calc(); }
+  /* ---------- تاب المنتجات والخصم ---------- */
+  const PRICING = {};                 // { pid: {cost, pct} } من partnerPricing — نفس مصدر لوحة الطلبات
+  let COUPONS = [];                   // كوبونات المتجر
+  let prTerm = "", prOnlyMiss = false, simMode = "flat", simPct = 10, simCouponId = "";
+  const extraCost = () => Number(state.settings.extraCost) || 0;
+  const offerPct = (pid) => Number((CAT[String(pid)] || {}).offerPercent) || 0;
+  const pctOf = (pid) => { const p = PRICING[String(pid)]; return p && Number(p.pct) > 0 ? Number(p.pct) : 0; };
+  // نوع المنتج: مخزون (له تكلفة) أو عمولة (نسبة من سعر البيع). الفلاج بيتحفظ في catalog/{id}.kind
+  function kindOf(pid) {
+    const k = (CAT[String(pid)] || {}).kind;
+    if (k === "commission" || k === "stock") return k;
+    if (pctOf(pid) > 0 && !(Number((CAT[String(pid)] || {}).cost) > 0)) return "commission";
+    return "stock";
+  }
+  function basePrice(p) { const c = CAT[String(p.id)] || {}; return Number(c.price) > 0 ? Number(c.price) : Number(p.price) || 0; }
+  // السعر اللي العميل بيشوفه فعلاً: سعر المنتج (أو سعر النكهة) وبعده خصم اللوحة لو موجود
+  function shownPrice(p, v) {
+    let x = v && Number(v.price) > 0 ? Number(v.price) : basePrice(p);
+    const pct = offerPct(p.id);
+    if (pct > 0) x = Math.max(1, Math.round((x * (100 - pct)) / 100));
+    return x;
+  }
+  // التكلفة: catalog الأول، وبعده partnerPricing (ملاذ) — نفس ترتيب لوحة الطلبات
+  function costOf(pid, vlabel) {
+    const c = CAT[String(pid)] || {};
+    const vc = vlabel && c.vCosts ? Number(c.vCosts[vlabel]) : 0;
+    if (vc > 0) return vc;
+    if (Number(c.cost) > 0) return Number(c.cost);
+    const pr = PRICING[String(pid)];
+    const pc = pr && Number(pr.cost) > 0 ? Number(pr.cost) : 0;
+    return pc;
+  }
+  // اقتصاد القطعة الواحدة: مخزون = السعر − التكلفة، عمولة = السعر × النسبة
+  function econ(u) {
+    if (u.kind === "commission") {
+      const pct = u.pct > 0 ? u.pct : 0;
+      return { kind: "commission", pct: pct, total: null, unit: pct > 0 ? r2((u.price * pct) / 100) : null, ok: pct > 0 };
+    }
+    const total = u.cost + extraCost();
+    const ok = u.cost > 0;
+    return { kind: "stock", total: total, pct: ok && u.price > 0 ? r2(((u.price - total) / u.price) * 100) : null, unit: ok ? r2(u.price - total) : null, ok: ok };
+  }
+  // كل وحدة بيع: المنتج، أو كل نكهة لو المنتج بنكهات بأسعار مختلفة
+  function priceUnits() {
+    const out = [];
+    allProducts().forEach((p) => {
+      const vs = Array.isArray(p.variants) ? p.variants.filter((x) => x && x.label) : [];
+      const kind = kindOf(p.id), pct = pctOf(p.id);
+      const base = { pid: p.id, name: p.name, category: p.category || "", brand: p.brand || p.vendor || "", supplier: p.supplier || p.store || "kollo", est: p.priceEst === true, kind: kind, pct: pct };
+      if (vs.length) {
+        const kids = vs.map((v) => Object.assign({}, base, {
+          label: String(v.label), price: shownPrice(p, v), cost: kind === "commission" ? 0 : costOf(p.id, v.label),
+          est: p.priceEst === true || v.est === true, variant: true
+        }));
+        out.push(Object.assign({}, base, { label: "", price: null, cost: 0, kids: kids, variant: false }));
+        kids.forEach((k) => out.push(k));
+      } else {
+        out.push(Object.assign({}, base, { label: "", price: shownPrice(p), cost: kind === "commission" ? 0 : costOf(p.id), variant: false }));
+      }
+    });
+    return out;
+  }
+  const unitLeaves = () => priceUnits().filter((u) => u.price != null);
+  const catName = (id) => {
+    const list = typeof CATEGORIES !== "undefined" && Array.isArray(CATEGORIES) ? CATEGORIES : [];
+    const f = list.find((x) => x.id === id || x.category === id);
+    return f ? f.name : (id || "-");
+  };
+  async function loadPricing() {
+    if (DEMO) {
+      // وضع تجريبي بس: نسب عمولة وهمية عشان تقدر تجرب نوع "عمولة" من غير Firebase
+      if (!Object.keys(PRICING).length) {
+        PRICING["911"] = { cost: 0, pct: 12 };
+        PRICING["916"] = { cost: 0, pct: 15 };
+        PRICING["920"] = { cost: 0, pct: 10 };
+      }
+      return;
+    }
+    try {
+      const snap = await db.collection("partnerPricing").get();
+      snap.forEach((d) => {
+        const v = d.data() || {};
+        PRICING[String(d.id)] = { cost: Number(v.cost) > 0 ? Number(v.cost) : 0, pct: Number(v.pct) > 0 ? Number(v.pct) : 0 };
+      });
+    } catch (e) { console.warn("partnerPricing", e); }
+  }
+  async function loadCoupons() {
+    if (DEMO) {
+      if (!COUPONS.length) COUPONS = [{ id: "OPENING", type: "percent", rates: { "cat:grocery": 10 }, defaultRate: 0, active: true, public: true }];
+      return;
+    }
+    try {
+      const snap = await db.collection("coupons").get();
+      COUPONS = snap.docs.map((d) => Object.assign({ id: d.id }, d.data() || {})).filter((c) => c.active !== false);
+    } catch (e) { console.warn("coupons", e); COUPONS = []; }
+  }
+  // نفس منطق المتجر: نسبة البراند ← نسبة القسم ← نسبة المتجر ← النسبة العامة
+  function couponRateFor(c, u) {
+    const r = c.rates || {};
+    const keys = [];
+    if (u.brand) keys.push("brand:" + u.brand);
+    keys.push("cat:" + u.category);
+    keys.push("store:" + (u.supplier || "kollo"));
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (r[k] !== undefined && r[k] !== null && r[k] !== "" && !isNaN(Number(r[k]))) return Number(r[k]);
+    }
+    return Number(c.defaultRate != null ? c.defaultRate : c.value) || 0;
+  }
+  async function saveUnitCost(pid, label, v) {
+    if (!isFinite(v) || v < 0) { toast("اكتب رقم صح"); return; }
+    if (label) {
+      const cur = CAT[String(pid)] || {};
+      const vc = Object.assign({}, cur.vCosts || {});
+      if (v > 0) vc[label] = r2(v); else delete vc[label];
+      await saveCatalog(pid, { vCosts: vc }, (v > 0 ? "تكلفة " : "مسح تكلفة ") + pid + " " + label + (v > 0 ? " = " + money(v) : ""));
+    } else {
+      await saveCatalog(pid, { cost: r2(v) }, (v > 0 ? "تكلفة " : "مسح تكلفة ") + pid + (v > 0 ? " = " + money(v) : ""));
+    }
+    toast("اتحفظ");
+  }
+  // نسبة العمولة بتتحفظ في نفس مكانها في اللوحة (partnerPricing.pct) — مفيش نسبة بنخترعها
+  async function saveUnitPct(pid, v) {
+    if (!isFinite(v) || v < 0 || v > 100) { toast("النسبة من 0 لـ 100"); return; }
+    const cur = PRICING[String(pid)] || { cost: 0, pct: 0 };
+    PRICING[String(pid)] = { cost: Number(cur.cost) || 0, pct: r2(v) };
+    if (!DEMO) await db.collection("partnerPricing").doc(String(pid)).set({ pct: r2(v), updatedAt: FV.serverTimestamp() }, { merge: true });
+    await dbLog("تعديل", "نسبة عمولة " + pid + " بقت " + fmt(v) + "%");
+    toast("اتحفظت النسبة");
+  }
+  async function saveUnitKind(pid, kind) {
+    await saveCatalog(pid, { kind: kind }, "نوع المنتج " + pid + " بقى " + (kind === "commission" ? "عمولة" : "مخزون"));
+    toast(kind === "commission" ? "بقى منتج عمولة" : "بقى منتج مخزون");
+    renderPrices(); renderSim();
+  }
+
+  // تحديث خلية الصف بعد الحفظ من غير ما نعيد رسم الجدول كله (عشان التركيز ميتنقلش)
+  function paintUnitRow(tr, u) {
+    if (!tr || !u) return;
+    const e = econ(u);
+    const cells = tr.querySelectorAll("td");
+    if (cells.length < 4) return;
+    const n = cells.length;
+    cells[n - 3].innerHTML = e.kind === "commission" ? '<span class="muted">—</span>' : (u.cost > 0 ? money(u.cost + extraCost()) : "-");
+    cells[n - 2].innerHTML = e.unit == null ? '<span class="neg">' + (e.kind === "commission" ? "محتاج نسبة" : "محتاج تكلفة") + "</span>" : (e.unit < 0 ? '<span class="bad-cell">' + money(e.unit) + "</span>" : money(e.unit));
+    cells[n - 1].innerHTML = e.pct == null ? "-" : (e.pct < 0 ? '<span class="bad-cell">' + fmt(e.pct) + "%</span>" : fmt(e.pct) + "%");
+  }
+  function paintMiss() {
+    const mb = $("missBox");
+    if (!mb) return;
+    const leaves = unitLeaves().filter((u) => u.kind !== "commission");
+    const miss = {};
+    leaves.forEach((u) => { if (!(u.cost > 0)) miss[String(u.pid)] = 1; });
+    const missN = Object.keys(miss).length;
+    const prodN = new Set(leaves.map((u) => String(u.pid))).size;
+    const commN = new Set(unitLeaves().filter((u) => u.kind === "commission").map((u) => String(u.pid))).size;
+    mb.className = "miss " + (missN ? "bad" : "good");
+    mb.innerHTML = missN
+      ? "<b>ناقص تكلفة: " + missN + " منتج من " + prodN + "</b><span>دول مش داخلين في حساب المحاكي غير لما تحط تكلفتهم. دوس \"وريني الناقص بس\" واملاها.</span>" + (commN ? '<span class="muted">· ' + commN + " منتج عمولة (مش محتاج تكلفة)</span>" : "")
+      : "<b>كل منتجات المخزون ليها تكلفة</b><span>" + prodN + " منتج كامل ✓</span>" + (commN ? '<span class="muted">· ' + commN + " منتج عمولة</span>" : "");
+  }
+
+  function renderPrices() {
+    const box = $("prTable");
+    if (!box) return;
+    paintMiss();
+    const term = prTerm.trim();
+    const hit = (u) => String(u.name).indexOf(term) >= 0 || String(u.brand).indexOf(term) >= 0 || String(u.label).indexOf(term) >= 0;
+    let units = priceUnits();
+    if (term) {
+      const out = [];
+      units.forEach((u) => {
+        if (u.kids) {
+          const kids = u.kids.filter(hit);
+          if (kids.length) out.push(Object.assign({}, u, { kids: kids }));
+        } else if (hit(u)) out.push(u);
+      });
+      units = out;
+    }
+    if (prOnlyMiss) units = units.filter((u) => u.kind !== "commission" && (u.kids ? u.kids.some((k) => !(k.cost > 0)) : !(u.cost > 0)));
+    const sumEl = $("prSum");
+    if (sumEl) sumEl.textContent = units.filter((u) => u.price != null).length + " وحدة بيع";
+    if (!units.length) { box.innerHTML = '<div class="empty">مفيش منتجات مطابقة</div>'; return; }
+    const ex = extraCost();
+    const rows = units.map((u) => {
+      const estTag = u.est ? '<span class="est-tag">سعر تقديري</span>' : "";
+      const kindSel = '<select class="k-in" data-pkind="' + u.pid + '"><option value="stock"' + (u.kind === "stock" ? " selected" : "") + ">مخزون</option><option value=\"commission\"" + (u.kind === "commission" ? " selected" : "") + ">عمولة</option></select>";
+      if (u.kids) {
+        const es = u.kids.map(econ).filter((e) => e.unit != null);
+        const worst = es.length ? es.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
+        const lo = Math.min.apply(null, u.kids.map((k) => k.price)), hi = Math.max.apply(null, u.kids.map((k) => k.price));
+        return '<tr class="grp"><td>' + esc(u.name) + estTag + ' <span class="muted small">(' + u.kids.length + " نكهة)</span></td>" +
+          "<td>" + kindSel + "</td>" +
+          "<td>" + esc(catName(u.category)) + "</td>" +
+          '<td class="num">' + (lo === hi ? money(lo) : money(lo) + " – " + money(hi)) + "</td>" +
+          '<td class="num muted">—</td><td class="num muted">—</td>' +
+          '<td class="num">' + (worst ? (worst.unit < 0 ? '<span class="bad-cell">' + money(worst.unit) + "</span>" : money(worst.unit)) : '<span class="neg">ناقص بيانات</span>') + "</td>" +
+          '<td class="num">' + (worst ? (worst.pct < 0 ? '<span class="bad-cell">' + fmt(worst.pct) + "%</span>" : fmt(worst.pct) + "%") : "-") + "</td></tr>";
+      }
+      const e = econ(u);
+      const costCell = u.kind === "commission"
+        ? '<input class="p-in" inputmode="decimal" data-ppct="' + u.pid + '" value="' + (u.pct > 0 ? u.pct : "") + '" placeholder="نسبة٪">'
+        : '<input class="p-in" inputmode="decimal" data-pcost="' + u.pid + '"' + (u.label ? ' data-v="' + esc(u.label) + '"' : "") + ' value="' + (u.cost > 0 ? u.cost : "") + '" placeholder="—">';
+      return '<tr' + (u.variant ? ' class="kid"' : "") + "><td>" + esc(u.name) + (u.label ? " · " + esc(u.label) : "") + estTag + "</td>" +
+        "<td>" + (u.variant ? '<span class="muted small">' + (u.kind === "commission" ? "عمولة" : "مخزون") + "</span>" : kindSel) + "</td>" +
+        "<td>" + esc(catName(u.category)) + "</td>" +
+        '<td class="num">' + money(u.price) + "</td>" +
+        '<td class="num">' + costCell + "</td>" +
+        '<td class="num">' + (e.kind === "commission" ? '<span class="muted">—</span>' : (u.cost > 0 ? money(u.cost + ex) : "-")) + "</td>" +
+        '<td class="num">' + (e.unit == null ? '<span class="neg">' + (e.kind === "commission" ? "محتاج نسبة" : "محتاج تكلفة") + "</span>" : (e.unit < 0 ? '<span class="bad-cell">' + money(e.unit) + "</span>" : money(e.unit))) + "</td>" +
+        '<td class="num">' + (e.pct == null ? "-" : (e.pct < 0 ? '<span class="bad-cell">' + fmt(e.pct) + "%</span>" : fmt(e.pct) + "%")) + "</td></tr>";
+    });
+    box.innerHTML = table(["المنتج", "النوع", "القسم", "سعر البيع", "التكلفة / النسبة", "الإجمالي", "مكسب القطعة", "الهامش"], rows);
+  }
+
+  function renderSim() {
+    const head = $("simHead");
+    if (!head) return;
+    const leaves = unitLeaves().filter((u) => econ(u).ok);
+    const ex = extraCost();
+    const cp = simMode === "coupon" ? COUPONS.find((c) => String(c.id) === String(simCouponId)) : null;
+    const rateOf = (u) => (simMode === "coupon" ? (cp ? couponRateFor(cp, u) : 0) : simPct);
+    let before = 0, after = 0, stockN = 0, commN = 0;
+    const rows = leaves.map((u) => {
+      const e = econ(u);
+      const r = rateOf(u);
+      const np = Math.max(0, u.price * (1 - r / 100));
+      const prof = e.kind === "commission" ? r2((np * e.pct) / 100) : r2(np - e.total);
+      before += e.unit; after += prof;
+      if (e.kind === "stock") stockN++; else commN++;
+      return { u: u, e: e, r: r, np: np, prof: prof, pct: e.pct };
+    }).sort((a, b) => (a.prof - (a.e.kind === "commission" ? 0 : 0)) - (b.prof));
+    const losers = rows.filter((r) => r.e.kind === "stock" && r.prof < 0);
+    const commDrop = rows.filter((r) => r.e.kind === "commission" && r.prof < r.e.unit - 0.004);
+    const stockRows = rows.filter((r) => r.e.kind === "stock");
+    const minMarg = stockRows.length ? stockRows.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
+    const safe = minMarg ? Math.max(0, Math.floor(minMarg.pct * 10) / 10) : 0;
+    const noCost = unitLeaves().filter((u) => !econ(u).ok).length;
+    head.innerHTML = '<div class="sim-top">' +
+      '<div class="card"><div class="l">أعلى نسبة خصم آمنة (منتجات المخزون)</div><div class="v">' + fmt(safe) + "%</div><div class=\"small muted\">" + (minMarg ? "أضعف منتج: " + esc(minMarg.u.name) + (minMarg.u.label ? " · " + esc(minMarg.u.label) : "") + " (" + fmt(minMarg.pct) + "%)" : "محتاج تكاليف الأول") + "</div></div>" +
+      '<div class="card"><div class="l">منتجات هتخسر بالخصم ده</div><div class="v ' + (losers.length ? "neg" : "pos") + '">' + losers.length + '</div><div class="small muted">من ' + stockN + ' منتج مخزون</div></div>' +
+      '<div class="card"><div class="l">منتجات هتقل عمولتها</div><div class="v">' + commDrop.length + '</div><div class="small muted">من ' + commN + ' منتج عمولة (مبتخسروش)</div></div>' +
+      '<div class="card"><div class="l">المكسب بعد الخصم</div><div class="v ' + (after < 0 ? "neg" : "") + '">' + money(after) + '</div><div class="small muted">قبل: ' + money(before) + " · الفرق: " + money(after - before) + "</div></div>" +
+      "</div>" + (noCost ? '<p class="muted small">' + noCost + " وحدة بيع مستثناة لأن بياناتها ناقصة (تكلفة أو نسبة).</p>" : "");
+    const byCat = {};
+    rows.forEach((r) => {
+      if (r.e.kind !== "stock") return;
+      const k = r.u.category || "-";
+      if (!byCat[k] || r.pct < byCat[k].pct) byCat[k] = { pct: r.pct, name: catName(k) };
+    });
+    const catBox = $("simCats");
+    if (catBox) {
+      const list = Object.keys(byCat).map((k) => byCat[k]).sort((a, b) => a.pct - b.pct);
+      catBox.innerHTML = list.length ? '<div class="chips">' + list.map((c) => '<span class="chip' + (c.pct < 0 ? " risk" : "") + '">' + esc(c.name) + ': أقصى خصم <b>' + fmt(Math.max(0, Math.floor(c.pct * 10) / 10)) + "%</b></span>").join("") + "</div>" : "";
+    }
+    const tb = $("simTable");
+    if (tb) {
+      const show = rows.slice(0, 40);
+      tb.innerHTML = show.length ? table(["المنتج", "النوع", "النسبة", "سعر البيع", "بعد الخصم", "التكلفة/العمولة", "المكسب", "الحالة"], show.map((r) => {
+        const bad = r.e.kind === "stock" && r.prof < 0;
+        const drop = r.e.kind === "commission" && r.prof < r.e.unit - 0.004;
+        const kindTxt = r.e.kind === "commission" ? "عمولة " + fmt(r.e.pct) + "%" : "مخزون";
+        const costTxt = r.e.kind === "commission" ? '<span class="muted">—</span>' : money(r.e.total);
+        const status = bad ? '<span class="bad-cell">خسارة</span>' : (drop ? '<span class="warn-cell">عمولة أقل</span>' : '<span class="good-cell">مكسب</span>');
+        return "<tr><td>" + esc(r.u.name) + (r.u.label ? " · " + esc(r.u.label) : "") + "</td>" +
+          '<td class="muted small">' + kindTxt + "</td>" +
+          '<td class="num">' + fmt(r.r) + "%</td>" +
+          '<td class="num">' + money(r.u.price) + "</td>" +
+          '<td class="num">' + money(r.np) + "</td>" +
+          '<td class="num">' + costTxt + "</td>" +
+          '<td class="num">' + (bad ? '<span class="bad-cell">' + money(r.prof) + "</span>" : money(r.prof)) + "</td>" +
+          '<td class="num">' + status + "</td></tr>";
+      })) : '<div class="empty">مفيش منتجات ليها بيانات لسه — املا التكاليف من فوق</div>';
+    }
+    const csel = $("simCoupon");
+    if (csel) {
+      csel.innerHTML = COUPONS.length ? COUPONS.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.id) + "</option>").join("") : '<option value="">مفيش كوبونات</option>';
+      if (!simCouponId && COUPONS.length) simCouponId = COUPONS[0].id;
+      csel.value = simCouponId;
+    }
+  }
+
+  function renderAll() { renderMonths(); renderSummary(); renderSales(); renderPartners(); renderGrocery(); renderPrices(); renderSim(); renderExpenses(); renderSettle(); renderDues(); renderCash(); renderLog(); calc(); }
 
   /* ---------- الحاسبة ---------- */
   function calc() {
@@ -652,10 +997,15 @@
     $("logoutBtn").addEventListener("click", () => { if (DEMO) { localStorage.removeItem(LS); location.reload(); } else auth.signOut(); });
     $("deniedOut").addEventListener("click", () => auth.signOut());
     document.addEventListener("input", (e) => {
-      const t = e.target, n = t.getAttribute("data-bandname"), p = t.getAttribute("data-bandpct");
-      if (n == null && p == null) return;
+      const t = e.target;
+      const n = t.getAttribute("data-bandname"), p = t.getAttribute("data-bandpct");
+      const sn = t.getAttribute("data-subname"), sp = t.getAttribute("data-subpct");
+      if (n == null && p == null && sn == null && sp == null) return;
       const arr = theBands();
-      if (n != null) arr[+n].name = t.value; else arr[+p].percent = num(t.value) || 0;
+      if (n != null) arr[+n].name = t.value;
+      else if (p != null) arr[+p].percent = num(t.value) || 0;
+      else if (sn != null) { if (!arr[+sn].sub) arr[+sn].sub = { name: "", percent: 0 }; arr[+sn].sub.name = t.value; }
+      else if (sp != null) { if (!arr[+sp].sub) arr[+sp].sub = { name: "حصة العاملين", percent: 0 }; arr[+sp].sub.percent = num(t.value) || 0; }
       bandsDirty = true;
       paintBandsOut();
     });
@@ -724,6 +1074,9 @@
     document.addEventListener("click", guard(async (e) => {
       const d = e.target.closest("[data-del]"), p = e.target.closest("[data-pay]"), ep = e.target.closest("[data-editp]"), gt = e.target.closest("[data-got]"), ol = e.target.closest("[data-orderlog]"), bd = e.target.closest("[data-banddel]");
       if (bd) { theBands().splice(+bd.dataset.banddel, 1); bandsDirty = true; renderBands(lastNet); return; }
+      const sa = e.target.closest("[data-subadd]"), sd = e.target.closest("[data-subdel]");
+      if (sa) { theBands()[+sa.dataset.subadd].sub = { name: "حصة العاملين", percent: 0 }; bandsDirty = true; renderBands(lastNet); return; }
+      if (sd) { delete theBands()[+sd.dataset.subdel].sub; bandsDirty = true; renderBands(lastNet); return; }
       if (ol) { await logOrderSales(ol.dataset.orderlog); return; }
       if (gt) {
         const rec = state.sales.find((x) => x.id === gt.dataset.got); if (!rec) return;
@@ -774,6 +1127,60 @@
     if ($("syncOrders")) $("syncOrders").addEventListener("click", guard(syncOrders));
     if ($("grocSearch")) $("grocSearch").addEventListener("input", (e) => { grocTerm = e.target.value; renderGrocery(); });
     if ($("grocRefresh")) $("grocRefresh").addEventListener("click", guard(async () => { await loadOrders(); await loadCatalog(); renderAll(); toast("اتحدّث"); }));
+    if ($("prSearch")) $("prSearch").addEventListener("input", (e) => { prTerm = e.target.value; renderPrices(); });
+    if ($("prOnlyMiss")) $("prOnlyMiss").addEventListener("click", () => {
+      prOnlyMiss = !prOnlyMiss;
+      $("prOnlyMiss").classList.toggle("primary", prOnlyMiss);
+      toast(prOnlyMiss ? "بيوري الناقص بس" : "بيوري الكل");
+      renderPrices();
+    });
+    if ($("prRefresh")) $("prRefresh").addEventListener("click", guard(async () => { await loadCatalog(); await loadPricing(); await loadCoupons(); renderPrices(); renderSim(); toast("اتحدّث"); }));
+    if ($("prTable")) $("prTable").addEventListener("change", guard(async (e) => {
+      const t = e.target;
+      if (t.dataset && t.dataset.pkind != null) { await saveUnitKind(t.dataset.pkind, t.value); return; }
+      if (t.dataset && t.dataset.ppct != null) {
+        await saveUnitPct(t.dataset.ppct, num(t.value));
+        renderPrices(); renderSim();
+        return;
+      }
+      if (!t.dataset || t.dataset.pcost == null) return;
+      const pid = t.dataset.pcost, label = t.dataset.v || "";
+      await saveUnitCost(pid, label, num(t.value));
+      const tr = t.closest("tr");
+      const u = priceUnits().find((x) => String(x.pid) === String(pid) && x.price != null && String(x.label || "") === String(label));
+      paintUnitRow(tr, u);
+      paintMiss();
+      renderSim();
+    }));
+    if ($("prExtra")) {
+      $("prExtra").value = extraCost() || "";
+      $("prExtra").addEventListener("change", guard(async (e) => {
+        const v = num(e.target.value);
+        if (!isFinite(v) || v < 0) { toast("اكتب رقم صح"); e.target.value = extraCost() || ""; return; }
+        state.settings.extraCost = r2(v);
+        if (DEMO) demoSave(); else await db.collection("acctSettings").doc("main").set({ extraCost: r2(v) }, { merge: true });
+        await dbLog("تعديل", "تكلفة إضافية للقطعة = " + money(v));
+        toast("اتحفظ");
+        renderPrices(); renderSim();
+      }));
+    }
+    if ($("simPct")) $("simPct").addEventListener("input", (e) => {
+      const v = num(e.target.value);
+      simPct = isFinite(v) && v >= 0 ? v : 0;
+      if ($("simRange")) $("simRange").value = Math.min(70, simPct);
+      renderSim();
+    });
+    if ($("simRange")) $("simRange").addEventListener("input", (e) => {
+      simPct = Number(e.target.value) || 0;
+      if ($("simPct")) $("simPct").value = simPct;
+      renderSim();
+    });
+    if ($("simMode")) $("simMode").addEventListener("change", (e) => {
+      simMode = e.target.value;
+      if ($("simCoupon")) $("simCoupon").hidden = simMode !== "coupon";
+      renderSim();
+    });
+    if ($("simCoupon")) $("simCoupon").addEventListener("change", (e) => { simCouponId = e.target.value; renderSim(); });
     document.addEventListener("change", guard(async (e) => {
       const t = e.target;
       if (t.dataset && t.dataset.linkp != null) {
@@ -837,11 +1244,13 @@
       me = { email: u.email || "", uid: u.uid }; $("whoAmI").textContent = me.email;
       show("appView"); bind2();
       loadCatalog().then(renderAll).catch(() => {});
+      loadPricing().then(() => { renderPrices(); renderSim(); }).catch(() => {});
+      loadCoupons().then(renderSim).catch(() => {});
       loadOrders().then(renderAll).catch(() => {});
       const watch = (coll) => db.collection(COLLS[coll]).onSnapshot((s) => { state[coll] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderAll(); }, (err) => { console.error(err); toast("مش قادر يقرا البيانات. اتأكد إن الـ rules اتنشرت"); });
       ["partners", "sales", "expenses", "dues", "transfers"].forEach((c) => unsubs.push(watch(c)));
       unsubs.push(db.collection(COLLS.log).orderBy("at", "desc").limit(200).onSnapshot((s) => { state.log = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderLog(); }, console.error));
-      unsubs.push(db.collection("acctSettings").doc("main").onSnapshot((s) => { if (s.exists) Object.assign(state.settings, s.data()); renderAll(); }, console.error));
+      unsubs.push(db.collection("acctSettings").doc("main").onSnapshot((s) => { if (s.exists) Object.assign(state.settings, s.data()); renderAll(); maybeMigrateBands(); }, console.error));
     });
   }
   let bound = false;
@@ -851,5 +1260,7 @@
     Object.assign(state, demoLoad()); $("demoTag").hidden = false; $("whoAmI").textContent = "";
     show("appView"); bind2(); renderAll();
     loadOrders().then(renderAll).catch(() => {});
+    loadPricing().then(() => { renderPrices(); renderSim(); }).catch(() => {});
+    loadCoupons().then(() => { renderPrices(); renderSim(); }).catch(() => {});
   } else startReal();
 })();
