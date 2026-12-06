@@ -185,6 +185,9 @@
         p.oldPrice = p._base.price > p.price ? p._base.price : 0;
         p._adminPrice = true;
       }
+      if (Number(e.cost) > 0) p.cost = Math.round(Number(e.cost));
+      if (e.partnerId) p.partnerId = String(e.partnerId);
+      if (e.sectionId) p.sectionId = String(e.sectionId);
       if (Array.isArray(p.variants) && p.variants.length) {
         p.price = Math.min.apply(null, p.variants.map((v) => Number(v.price) || 0));
         p.oldPrice = 0;
@@ -322,6 +325,9 @@
       if (v.custom === true) { const c = customFromDoc(d.id, v); if (c) { custom.push(c); customRaw.push(Object.assign({ id: d.id }, v, { updatedAt: null, createdAt: null })); } }
       const e = {};
       if (Number(v.price) > 0) e.price = Number(v.price);
+      if (Number(v.cost) > 0) e.cost = Number(v.cost);
+      if (v.partnerId) e.partnerId = String(v.partnerId);
+      if (v.sectionId) e.sectionId = String(v.sectionId);
       if (typeof v.oldPrice === "number" && v.oldPrice >= 0) e.oldPrice = v.oldPrice;
       if (Number(v.offerPercent) > 0) e.offerPercent = Number(v.offerPercent);
       if (typeof v.inOffers === "boolean") e.inOffers = v.inOffers;

@@ -75,6 +75,16 @@ STORE.sweetOn = false;
 // أي لينك تسيبه "" الأيقونة بتاعته متظهرش خالص، ولو التلاتة فاضيين مفيش أيقونات ولا مسافة زيادة.
 // اللينك لازم يبدأ بـ https:// (أي حاجة تانية بتتجاهل).
 // ملاحظة: لينك فيسبوك الحالي لينك "مشاركة" (share) وبيعمل نفس الغرض. لو جبت لينك الصفحة المباشر، بدّله هنا بس.
+// ---------- 6) رقم التواصل وواتساب الستور (مكان واحد بس) ----------
+// كل أرقام الموقع بتتغير من هنا: الفوتر، صفحة المنتج، الشيك أوت، صفحة "قريباً"، وأي زرار واتساب.
+// intl = الصيغة الدولية من غير + ولا صفر (لينكات wa.me) — display = اللي بيتعرض للعميل.
+// ملاحظة: رقم محفظة الدفع (STORE.wallet) في products.js لوحده ومش بيتغير من هنا.
+var storeContact = { intl: "201507656275", display: "01507656275" };
+try {
+  STORE.whatsapp = storeContact.intl;
+  STORE.phone = storeContact.display;
+} catch (e) { console.warn("Kollo: رقم التواصل", e); }
+
 var storeSocial = {
   instagram: "https://www.instagram.com/kollobe7saboo",
   facebook: "https://www.facebook.com/share/1HofaqrNYK/",

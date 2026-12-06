@@ -368,7 +368,8 @@
         if (!Array.isArray(cfg.tiers) || !cfg.tiers.length) cfg.tiers = deep(DEF.tiers);
       }
       //  بنجيب كل الطلبات وبنفلتر هنا: مفيش داعي لفهرس مركّب في Firebase
-      orders = os.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((o) => o.marketerCode);
+      orders = os.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+        .filter((o) => o.marketerCode && !(o.hidden === true || o.deletedAt));
       payouts = ps.docs.map((d) => Object.assign({ id: d.id }, d.data()));
       payouts.sort((a, b) => (toDate(b.createdAt) || 0) - (toDate(a.createdAt) || 0));
 

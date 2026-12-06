@@ -25,6 +25,9 @@
 
   const STATUS_AR = { new: "جديد", confirmed: "اتأكد", shipping: "في التوصيل", delivered: "اتسلّم", canceled: "ملغي" };
   const STATUS_ORDER = ["new", "confirmed", "shipping", "delivered", "canceled"];
+  // الطلب المحذوف: علامة hidden/deletedAt — مش بيتمسح المستند، بس بيختفي من القوائم والإحصائيات
+  const isDeleted = (o) => !!(o && (o.hidden === true || o.deletedAt));
+  const adminWho = () => { try { const u = firebase.auth().currentUser; return (u && (u.email || u.uid)) || "admin"; } catch (e) { return "admin"; } };
 
   /* ---------- فتح التقييم بعد الاستلام ----------
      أول ما طلب يبقى "اتسلّم" (delivered) بنسجّل لكل منتج فيه مستند
@@ -338,7 +341,7 @@
     if (stamping || !window.KOLLO_PARTNER) return;
     stamping = true;
     try {
-      const todo = orders.filter((o) => o.status !== "new" && o.status !== "canceled" && (o.store === "malaz" || o.store === "mixed"));
+      const todo = orders.filter((o) => !isDeleted(o) && o.status !== "new" && o.status !== "canceled" && (o.store === "malaz" || o.store === "mixed"));
       if (todo.length) await KOLLO_PARTNER.load();
       for (const o of todo) {
         const st = await KOLLO_PARTNER.stampFor(o, true);
@@ -350,13 +353,16 @@
 
   /* ---------- الرسم ---------- */
   function render() {
-    const newOnes = orders.filter((o) => o.status === "new").length;
+    const live = orders.filter((o) => !isDeleted(o));
+    const gone = orders.filter(isDeleted);
+    const newOnes = live.filter((o) => o.status === "new").length;
     $("newCount").textContent = newOnes ? `(${newOnes} جديد)` : "";
 
-    const counts = { all: orders.length };
-    STATUS_ORDER.forEach((s) => (counts[s] = orders.filter((o) => o.status === s).length));
+    const counts = { all: live.length };
+    STATUS_ORDER.forEach((s) => (counts[s] = live.filter((o) => o.status === s).length));
     $("filters").innerHTML = [`<button data-f="all" class="${filter === "all" ? "on" : ""}">الكل (${counts.all})</button>`]
       .concat(STATUS_ORDER.map((s) => `<button data-f="${s}" class="${filter === s ? "on" : ""}">${STATUS_AR[s]} (${counts[s]})</button>`))
+      .concat([`<button data-f="deleted" class="${filter === "deleted" ? "on" : ""}">المحذوفة (${gone.length})</button>`])
       .join("");
     $("filters").querySelectorAll("button").forEach((b) =>
       b.addEventListener("click", () => { filter = b.dataset.f; render(); })
@@ -369,12 +375,15 @@
     if (sBox) {
       sBox.hidden = !STORE_LIST.length || !!partner;
       const opts = [["all", "كل المتاجر"], ["kollo", "كلو بحسابو"]].concat(STORE_LIST.map((s) => [s.id, s.name]), [["mixed", "طلبات مشتركة"]]);
-      sBox.innerHTML = opts.map(([k, n]) => `<button data-s="${k}" class="${storeFilter === k ? "on" : ""}">${n} (${k === "all" ? orders.length : orders.filter((o) => storeOf(o) === k).length})</button>`).join("");
+      sBox.innerHTML = opts.map(([k, n]) => `<button data-s="${k}" class="${storeFilter === k ? "on" : ""}">${n} (${k === "all" ? live.length : live.filter((o) => storeOf(o) === k).length})</button>`).join("");
       sBox.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { storeFilter = b.dataset.s; render(); }));
     }
-    const shown = orders.filter((o) => (filter === "all" || o.status === filter) && (storeFilter === "all" || storeOf(o) === storeFilter));
+    const shown = (filter === "deleted" ? gone : live.filter((o) => filter === "all" || o.status === filter))
+      .filter((o) => storeFilter === "all" || storeOf(o) === storeFilter);
     if (!shown.length) {
-      $("ordersList").innerHTML = `<div class="empty">مفيش طلبات هنا. أول ما حد يطلب من الموقع وهو مسجل دخول، طلبه هيظهر لوحده.</div>`;
+      $("ordersList").innerHTML = filter === "deleted"
+        ? `<div class="empty">مفيش طلبات محذوفة. أي طلب تحذفه هيظهر هنا وتقدر ترجّعه.</div>`
+        : `<div class="empty">مفيش طلبات هنا. أول ما حد يطلب من الموقع وهو مسجل دخول، طلبه هيظهر لوحده.</div>`;
       return;
     }
 
@@ -390,7 +399,7 @@
 
     $("ordersList").textContent = "";
     shown.forEach((o) => {
-      if (o.status === "delivered") { ensureRatingAccess(o); ensureReferralGift(o); ensureDeliveredCounters(o); }
+      if (o.status === "delivered" && !isDeleted(o)) { ensureRatingAccess(o); ensureReferralGift(o); ensureDeliveredCounters(o); }
       const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "...";
       const card = el("div", "order");
 
@@ -450,6 +459,7 @@
         if (o.status === s) opt.selected = true;
         sel.appendChild(opt);
       });
+      if (isDeleted(o)) sel.disabled = true;
       foot.appendChild(sel);
       // الأدمن يعدّل الطلب في أي حالة (نفس نافذة العميل)
       const editBtn = el("button", "btn btn-ghost", "تعديل الطلب");
@@ -465,7 +475,7 @@
           }
         });
       });
-      foot.appendChild(editBtn);
+      if (!isDeleted(o)) foot.appendChild(editBtn);
       const contactWhatsapp = PHONE_OK.test(whatsapp) ? whatsapp : phone;
       if (PHONE_OK.test(contactWhatsapp)) {
         const wa = el("a", "btn", "كلّم العميل واتساب");
@@ -473,6 +483,60 @@
         wa.target = "_blank";
         wa.rel = "noopener";
         foot.appendChild(wa);
+      }
+      if (isDeleted(o)) {
+        const restore = el("button", "btn btn-ghost order-restore", "استرجاع الطلب");
+        restore.type = "button";
+        restore.addEventListener("click", async () => {
+          restore.disabled = true;
+          restore.textContent = "بنرجّعه...";
+          try {
+            await db.collection("orders").doc(o.id).update({
+              hidden: false,
+              restoredAt: firebase.firestore.FieldValue.serverTimestamp(),
+              restoredBy: adminWho()
+            });
+          } catch (e) {
+            console.warn(e);
+            alert("مقدرناش نرجّع الطلب، جرب تاني");
+            restore.disabled = false;
+            restore.textContent = "استرجاع الطلب";
+          }
+        });
+        foot.appendChild(restore);
+      } else {
+        const del = el("button", "btn btn-ghost order-del", "حذف الطلب");
+        del.type = "button";
+        del.addEventListener("click", () => {
+          del.hidden = true;
+          const box = el("span", "del-confirm");
+          box.appendChild(el("span", "del-q", "متأكد؟ هيختفي من الطلبات والإحصائيات (مش بيتمسح خالص، تقدر ترجّعه)"));
+          const yes = el("button", "btn del-yes", "أيوه احذف");
+          yes.type = "button";
+          yes.addEventListener("click", async () => {
+            yes.disabled = true;
+            yes.textContent = "بنحذف...";
+            try {
+              await db.collection("orders").doc(o.id).update({
+                hidden: true,
+                deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                deletedBy: adminWho()
+              });
+            } catch (e) {
+              console.warn(e);
+              alert("مقدرناش نحذف الطلب، جرب تاني");
+              yes.disabled = false;
+              yes.textContent = "أيوه احذف";
+            }
+          });
+          const no = el("button", "btn btn-ghost", "إلغاء");
+          no.type = "button";
+          no.addEventListener("click", () => { box.remove(); del.hidden = false; });
+          box.appendChild(yes);
+          box.appendChild(no);
+          foot.appendChild(box);
+        });
+        foot.appendChild(del);
       }
       card.appendChild(foot);
 

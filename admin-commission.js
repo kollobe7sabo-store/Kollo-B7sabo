@@ -91,6 +91,9 @@
       ? "لكل منتج من ملاذ: اكتب نسبتك. عمولتك = النسبة × سعر البيع. سعر التكلفة (اللي ملاذ بياخده) اختياري، بيتستخدم بس عشان يوريك هامش ملاذ ويحذّرك لو عمولتك أكتر من هامشهم. غيّر أي رقم ودوس حفظ."
       : "لكل منتج من ملاذ: اكتب سعر التكلفة (اللي ملاذ بياخده) ونسبتك. العمولة بتتحسب من هامش ملاذ (سعر البيع - التكلفة) وبتتحفظ على المنتج. غيّر أي رقم ودوس حفظ."));
     box.lastChild.style.cssText = "color:var(--muted);line-height:1.8;margin-bottom:14px";
+    const note = el("p", "", "الأرقام الرسمية لعمولات الشركاء بقت في صفحة الحسابات ← تاب الشركاء (نسبة لكل قسم). الحساب هنا لسه بيوريك هامش ملاذ وعمولتك المتوقعة، لكنه مش اللي بيدخل المحاسبة.");
+    note.style.cssText = "background:#fff6e5;border:1px solid #f6c98a;color:#8a4b00;border-radius:10px;padding:8px 10px;font-size:.82rem;line-height:1.7;margin-bottom:14px";
+    box.appendChild(note);
     const list = partnerProducts();
     if (!list.length) { box.appendChild(el("div", "empty", "لسه مفيش منتجات لمتاجر شريكة في products.js.")); return; }
 

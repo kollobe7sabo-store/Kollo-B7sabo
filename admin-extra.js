@@ -40,11 +40,13 @@
     if ($("feedbackView")) $("feedbackView").hidden = name !== "feedback";
     if ($("backupView")) $("backupView").hidden = name !== "backup";
     if ($("marketersView")) $("marketersView").hidden = name !== "marketers";
+    if ($("acctView")) $("acctView").hidden = name !== "acct";
     $("tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
     if (name === "stats") loadStats();
     if (name === "stock") renderStock();
     if (name === "backup") renderBackup();
     if (name === "marketers" && window.KOLLO_ADMIN_MARKETERS) window.KOLLO_ADMIN_MARKETERS.show();
+    if (name === "acct" && window.KOLLO_ADMIN_ACCT) window.KOLLO_ADMIN_ACCT.show();
     if (name === "catalog" && window.KOLLO_ADMIN_CATALOG) window.KOLLO_ADMIN_CATALOG.show();
     if (name === "pricing" && window.KOLLO_ADMIN_CATALOG && window.KOLLO_ADMIN_CATALOG.showPricing) window.KOLLO_ADMIN_CATALOG.showPricing();
     if (name === "home" && window.KOLLO_ADMIN_HOME) window.KOLLO_ADMIN_HOME.show();
@@ -60,7 +62,13 @@
     try {
       const snap = await db.collection("orders").orderBy("createdAt", "desc").limit(3000).get();
       if (window.KOLLO_PARTNER) await KOLLO_PARTNER.load();
-      renderStats(snap.docs.map((d) => d.data()), snap.size);
+      // الطلبات المحذوفة (soft delete) مش بتتحسب في الإحصائيات ولا الأرباح
+      const rows = snap.docs.map((d) => d.data()).filter((o) => !(o && (o.hidden === true || o.deletedAt)));
+      renderStats(rows, snap.size);
+      // توزيع الأرباح بنسب تبويب المحاسبة (acctSettings) — بيتحدث لوحده لما النسب تتغير
+      if (window.KOLLO_ADMIN_ACCT && window.KOLLO_ADMIN_ACCT.renderInto) {
+        window.KOLLO_ADMIN_ACCT.renderInto($("statsView"), rows.filter((o) => o && o.status !== "canceled"));
+      }
     } catch (e) {
       console.warn(e);
       box.textContent = "";

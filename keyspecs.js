@@ -56,7 +56,8 @@
     full.appendChild(sum);
     ["pmDetails", "pmFeatures", "pmSpecs"].forEach((id) => full.appendChild($(id)));
     const actions = document.querySelector("#productModal .pm-actions");
-    actions.parentNode.insertBefore(full, actions.nextSibling);
+    // فوق بار "أضف للسلة" (البار ثابت تحت على الموبايل، فمفيش حاجة تتغطى)
+    actions.parentNode.insertBefore(full, actions);
   }
 
   function fill(p) {

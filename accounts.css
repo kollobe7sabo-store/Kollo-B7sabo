@@ -58,3 +58,17 @@ details summary{cursor:pointer;color:var(--muted);margin-top:10px}
 
 .chk{display:flex;align-items:center;gap:8px;color:var(--text)}.chk input{width:auto}
 .settle-main{background:var(--primary);color:#fff;border-radius:12px;padding:14px;font-size:1.1rem;margin-bottom:10px}.settle-main b{color:var(--accent)}
+
+/* ---------- تقسيم الأرباح بالباندات ---------- */
+.bands-edit{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}
+.bands-edit>summary{cursor:pointer;font-weight:700;color:var(--primary);font-size:.9rem;list-style:none}
+.bands-edit>summary::-webkit-details-marker{display:none}
+.bands-edit>summary::before{content:"✎ ";font-size:.9rem}
+.band-row{display:grid;grid-template-columns:1fr 92px 70px;gap:8px;align-items:center;margin:8px 0}
+.band-row input{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-family:inherit;font-size:.9rem;background:#fff}
+.band-row .band-pct{text-align:center;font-weight:800}
+.bands-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+.bands-btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.split .hl{background:var(--primary-soft,#eef3ef);font-weight:800}
+@media(max-width:560px){.band-row{grid-template-columns:1fr 74px 62px;gap:6px}.bands-btns{width:100%}}

@@ -11,8 +11,28 @@
   const CFG_OK = typeof firebaseConfig !== "undefined" && firebaseConfig.apiKey && firebaseConfig.apiKey !== "PASTE_HERE";
   const DEMO = !CFG_OK || /[?&]demo=1/.test(location.search);
   const COLLS = { partners: "acctPartners", sales: "acctSales", expenses: "acctExpenses", dues: "acctDues", transfers: "acctTransfers", log: "acctLog" };
-  const state = { partners: [], sales: [], expenses: [], dues: [], transfers: [], log: [], settings: { amrPct: 50, cash: {} } };
+  const state = { partners: [], sales: [], expenses: [], dues: [], transfers: [], log: [], settings: { amrPct: 50, cash: {}, bands: null } };
+  // تقسيمة أرباح الشركة الافتراضية (بتتعدل من الصفحة وبتتحفظ في acctSettings/main.bands)
+  const DEFAULT_BANDS = [
+    { name: "الرئيس التنفيذي (عمرو)", percent: 22 },
+    { name: "المدير التنظيمي", percent: 18 },
+    { name: "إعادة استثمار في الشركة", percent: 30 },
+    { name: "احتياطي طوارئ", percent: 20 },
+    { name: "صدقات لله", percent: 10 }
+  ];
+  let bandsDraft = null, bandsDirty = false, lastNet = 0;
+  function normBands(b) {
+    const arr = Array.isArray(b) && b.length ? b : DEFAULT_BANDS;
+    return arr.map((x) => ({ name: String((x && x.name) || "").slice(0, 40), percent: Number(x && x.percent) || 0 }));
+  }
+  function theBands() { if (!bandsDraft) bandsDraft = normBands(state.settings.bands); return bandsDraft; }
+  const bandsTotal = (arr) => r2(arr.reduce((a, b) => a + (+b.percent || 0), 0));
   let me = { email: "", uid: "" };
+  // كتالوج المنتجات من المتجر + تعديلات اللوحة (سعر/تكلفة/شريك/قسم)
+  const CAT = {};            // { pid: {price, cost, partnerId, sectionId} }
+  let ORDERS = [];           // أوردرات الموقع
+  let ordersLoaded = false;
+  let linkOnlyUnlinked = false, linkTerm = "", grocTerm = "";
   let month = "all";
 
   /* ---------- أدوات ---------- */
@@ -32,6 +52,32 @@
   function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (el.hidden = true), 2600); }
   const inMonth = (e) => month === "all" || (e.date || "").startsWith(month);
   const partnerName = (id) => (state.partners.find((p) => p.id === id) || {}).name || "(اتحذف)";
+  const partnerById = (id) => state.partners.find((p) => String(p.id) === String(id)) || null;
+  const staticProducts = () => (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS) ? PRODUCTS : []);
+  // منتج بالكتالوج + تعديلات اللوحة
+  function catalogProduct(p) {
+    const c = CAT[String(p.id)] || {};
+    return Object.assign({}, p, {
+      price: Number(c.price) > 0 ? Number(c.price) : Number(p.price) || 0,
+      cost: Number(c.cost) > 0 ? Number(c.cost) : 0,
+      partnerId: c.partnerId || "",
+      sectionId: c.sectionId || ""
+    });
+  }
+  function customProducts() {
+    return Object.keys(CAT).filter((k) => CAT[k] && CAT[k].custom && CAT[k].name)
+      .map((k) => ({ id: Number(k) || k, name: CAT[k].name, category: CAT[k].category || "", brand: CAT[k].brand || "", price: CAT[k].price, cost: CAT[k].cost, partnerId: CAT[k].partnerId, sectionId: CAT[k].sectionId, custom: true }));
+  }
+  const allProducts = () => staticProducts().map(catalogProduct).concat(customProducts());
+  const groceryProducts = () => allProducts().filter((p) => p.category === "grocery");
+  const isGroceryId = (pid) => { const p = staticProducts().find((x) => String(x.id) === String(pid)); return !!p && p.category === "grocery"; };
+  function sectionsOf(partner) {
+    const arr = partner && Array.isArray(partner.sections) ? partner.sections : [];
+    return arr.map((x, i) => ({ id: String(x.id || "s" + i), name: String(x.name || ""), pct: Number(x.pct) || 0 }));
+  }
+  function sectionOf(partner, sid) {
+    return sectionsOf(partner).find((x) => String(x.id) === String(sid)) || null;
+  }
   const METHOD = { cash: "كاش", vodafone: "فودافون كاش", instapay: "إنستاباي", other: "تانية" };
   const WHO = { company: "كاش الشركة", amr: "عمرو", ahmed: "أحمد" };
 
@@ -94,7 +140,8 @@
     const grossSales = sales.filter((s) => s.kind !== "other").reduce((a, s) => a + (+s.gross || 0), 0);
     const other = sales.filter((s) => s.kind === "other").reduce((a, s) => a + (+s.amount || 0), 0);
     const expenses = exps.reduce((a, e) => a + (+e.amount || 0), 0);
-    const net = commissions + other - expenses;
+    const grocery = groceryProfit();
+    const net = commissions + other + grocery - expenses;
     const paid = { amr: 0, ahmed: 0, company: 0 };
     exps.forEach((e) => { paid[e.paidBy || "company"] += +e.amount || 0; });
     const c = state.settings.cash || {};
@@ -102,7 +149,7 @@
     const dues = state.dues.filter((d) => !d.paid);
     const forUs = dues.filter((d) => d.direction === "forUs").reduce((a, d) => a + (+d.amount || 0), 0);
     const onUs = dues.filter((d) => d.direction === "onUs").reduce((a, d) => a + (+d.amount || 0), 0);
-    return { sales, exps, commissions, grossSales, other, expenses, net, paid, cash, forUs, onUs };
+    return { sales, exps, commissions, grossSales, other, expenses, grocery, net, paid, cash, forUs, onUs };
   }
 
   /* ---------- التسوية ---------- */
@@ -124,6 +171,8 @@
   }
   function renderSettle() {
     const s = settlement(), a = r2(s.a * 100);
+    if ($("splitAmr") && document.activeElement !== $("splitAmr")) $("splitAmr").value = a;
+    if ($("splitAhmed")) $("splitAhmed").value = r2(100 - a);
     const who = s.diff > 0.005 ? "عمرو يدفع لأحمد" : s.diff < -0.005 ? "أحمد يدفع لعمرو" : "";
     $("settleOut").innerHTML =
       '<div class="settle-main">' + (who ? who + ": <b>" + money(Math.abs(s.diff)) + "</b>" : "التسوية متعادلة <b>✓</b>") + "</div>" +
@@ -154,7 +203,7 @@
       ];
     }
     const snap = await db.collection("orders").orderBy("createdAt", "desc").limit(3000).get();
-    return snap.docs.map((x) => x.data());
+    return snap.docs.map((x) => Object.assign({ id: x.id }, x.data()));
   }
   function monthEndDate(m) {
     const [y, mm] = m.split("-").map(Number), last = new Date(y, mm, 0).getDate();
@@ -228,6 +277,7 @@
     $("sumCards").innerHTML = [
       ["مبيعات الشركاء", money(t.grossSales), ""],
       ["العمولات", money(t.commissions), ""],
+      ["أرباح البقالة", money(t.grocery), ""],
       ["إيرادات تانية", money(t.other), ""],
       ["المصاريف", money(t.expenses), ""],
       ["صافي الربح", money(t.net), "hl"],
@@ -236,15 +286,9 @@
       ["علينا لحد", money(t.onUs), ""]
     ].map((c) => '<div class="card ' + c[2] + '"><div class="l">' + c[0] + '</div><div class="v">' + c[1] + "</div></div>").join("");
 
-    const a = Math.min(100, Math.max(0, +state.settings.amrPct || 0));
-    if (document.activeElement !== $("splitAmr")) $("splitAmr").value = a;
-    $("splitAhmed").value = r2(100 - a);
-    const shAmr = t.net * a / 100, shAhmed = t.net * (100 - a) / 100;
-    $("splitOut").innerHTML = '<div class="split">' +
-      '<div><span>نصيب عمرو (' + a + '%)</span><b class="' + cls(shAmr) + '">' + money(shAmr) + "</b></div>" +
-      '<div><span>نصيب أحمد (' + r2(100 - a) + '%)</span><b class="' + cls(shAhmed) + '">' + money(shAhmed) + "</b></div>" +
-      '<div><span>مصاريف دفعها عمرو من جيبه</span><b>' + money(t.paid.amr) + "</b></div>" +
-      '<div><span>مصاريف دفعها أحمد من جيبه</span><b>' + money(t.paid.ahmed) + "</b></div></div>";
+    renderBands(t.net);
+    const pn = $("paidNote");
+    if (pn) pn.innerHTML = "مصاريف دفعها عمرو من جيبه: <b>" + money(t.paid.amr) + "</b> · أحمد: <b>" + money(t.paid.ahmed) + "</b>";
 
     const per = partnerStats();
     const max = Math.max(1, ...per.map((p) => p.commission));
@@ -260,6 +304,50 @@
       "<div><span>الوضع الصافي (كاش + لينا − علينا)</span><b>" + money(t.cash + t.forUs - t.onUs) + "</b></div></div>";
   }
 
+  /* ---------- تقسيم الأرباح بالباندات ---------- */
+  function renderBands(net) {
+    lastNet = +net || 0;
+    if (!bandsDirty) bandsDraft = null;
+    const arr = theBands();
+    const ed = $("bandsEditor");
+    if (ed) ed.innerHTML = arr.map((b, i) =>
+      '<div class="band-row">' +
+      '<input class="band-name" data-bandname="' + i + '" value="' + esc(b.name) + '" placeholder="اسم الباند" maxlength="40">' +
+      '<input class="band-pct" data-bandpct="' + i + '" type="number" min="0" max="100" step="0.5" value="' + (b.percent || 0) + '">' +
+      '<button class="btn small" data-banddel="' + i + '" type="button">حذف</button>' +
+      "</div>").join("");
+    paintBandsOut();
+  }
+
+  function paintBandsOut() {
+    const arr = theBands(), total = bandsTotal(arr), net = lastNet;
+    const out = $("bandsOut");
+    if (out) out.innerHTML = '<div class="split">' + arr.map((b) => {
+      const v = r2(net * (+b.percent || 0) / 100);
+      return "<div><span>" + esc(b.name || "من غير اسم") + " (" + fmt(b.percent) + '%)</span><b class="' + (v >= 0 ? "pos" : "neg") + '">' + money(v) + "</b></div>";
+    }).join("") + '<div class="hl"><span>صافي الربح اللي بيتقسم</span><b>' + money(net) + "</b></div></div>";
+
+    const sum = $("bandsSum");
+    if (sum) {
+      const ok = Math.abs(total - 100) < 0.005;
+      sum.innerHTML = 'المجموع: <b class="' + (ok ? "pos" : "neg") + '">' + fmt(total) + "%</b>" +
+        (ok ? " ✓" : total < 100 ? " — ناقص " + fmt(100 - total) + "%" : " — زايد " + fmt(total - 100) + "%");
+    }
+    const save = $("bandsSave");
+    if (save) save.disabled = !(Math.abs(total - 100) < 0.005 && arr.length && arr.every((b) => String(b.name).trim() && +b.percent > 0));
+    const rst = $("bandsReset");
+    if (rst) rst.disabled = !bandsDirty;
+  }
+
+  async function saveBands() {
+    const arr = theBands().map((b) => ({ name: String(b.name).trim().slice(0, 40), percent: r2(+b.percent || 0) }));
+    if (Math.abs(bandsTotal(arr) - 100) >= 0.005) { toast("المجموع لازم يكون 100% بالظبط"); return; }
+    if (!arr.length || arr.some((b) => !b.name || !(b.percent > 0))) { toast("كل باند لازم يكون له اسم ونسبة أكبر من صفر"); return; }
+    await dbSettings({ bands: arr }, "تقسيمة الأرباح اتعدلت: " + arr.map((b) => b.name + " " + b.percent + "%").join("، "));
+    bandsDirty = false; bandsDraft = null;
+    toast("التقسيمة اتحفظت");
+  }
+
   function partnerStats() {
     return state.partners.map((p) => {
       const s = state.sales.filter((x) => inMonth(x) && x.kind !== "other" && x.partnerId === p.id);
@@ -268,10 +356,17 @@
   }
 
   function renderSales() {
-    $("partnerList").innerHTML = table(["الشريك", "نسبتنا", "اسمه في الأوردرات", ""], state.partners.map((p) =>
-      "<tr><td>" + esc(p.name) + "</td><td>" + p.pct + "%</td><td>" + esc(p.vendor || "(نفس الاسم)") + '</td><td><button class="btn small" data-editp="' + p.id + '">تعديل النسبة</button> ' + delBtn("partners", p.id) + "</td></tr>"));
+    $("partnerList").innerHTML = table(["الشريك", "اسمه في الأوردرات", "أقسامه", ""], state.partners.map((p) => {
+      const secs = sectionsOf(p);
+      return "<tr><td>" + esc(p.name) + "</td><td>" + esc(p.vendor || "(نفس الاسم)") + "</td><td>" +
+        (secs.length ? secs.map((x) => esc(x.name) + " " + fmt(x.pct) + "%").join(" · ") : '<span class="neg">مفيش أقسام</span>') +
+        '</td><td><button class="btn small" data-editp="' + p.id + '">تعديل الاسم</button> ' + delBtn("partners", p.id) + "</td></tr>";
+    }));
     const sel = $("salePartner"), cur = sel.value;
-    sel.innerHTML = '<option value="" disabled selected>اختار الشريك</option>' + state.partners.map((p) => '<option value="' + p.id + '">' + esc(p.name) + " (" + p.pct + "%)</option>").join("");
+    sel.innerHTML = '<option value="" disabled selected>اختار الشريك</option>' + state.partners.map((p) => {
+      const secs = sectionsOf(p);
+      return '<option value="' + p.id + '">' + esc(p.name) + (secs.length ? " (" + secs.map((x) => fmt(x.pct) + "%").join("/") + ")" : "") + "</option>";
+    }).join("");
     if (cur) sel.value = cur;
     $("partnerTable").innerHTML = table(["الشريك", "عدد العمليات", "باعوا بـ", "عمولتنا"], partnerStats().map((p) =>
       "<tr><td>" + esc(p.name) + "</td><td>" + p.count + "</td><td>" + money(p.gross) + "</td><td><b>" + money(p.commission) + "</b></td></tr>"));
@@ -309,7 +404,233 @@
     $("logTable").innerHTML = table(["الوقت", "اللي سجّل", "العملية", "التفاصيل"], rows);
   }
 
-  function renderAll() { renderMonths(); renderSummary(); renderSales(); renderExpenses(); renderSettle(); renderDues(); renderCash(); renderLog(); calc(); }
+
+  /* ---------- الكتالوج والأوردرات ---------- */
+  async function loadCatalog() {
+    if (DEMO) return;
+    try {
+      const snap = await db.collection("catalog").get();
+      snap.forEach((d) => {
+        const v = d.data() || {};
+        CAT[String(d.id)] = {
+          price: Number(v.price) || 0, cost: Number(v.cost) || 0,
+          partnerId: String(v.partnerId || ""), sectionId: String(v.sectionId || ""),
+          name: String(v.name || ""), category: String(v.category || ""), brand: String(v.brand || ""),
+          custom: v.custom === true
+        };
+      });
+    } catch (e) { console.warn("catalog", e); }
+  }
+  async function loadOrders() {
+    try { ORDERS = await fetchOrders(); } catch (e) { console.warn("orders", e); ORDERS = []; }
+    ordersLoaded = true;
+  }
+  async function saveCatalog(pid, patch, logText) {
+    CAT[String(pid)] = Object.assign({}, CAT[String(pid)] || {}, patch);
+    if (!DEMO) await db.collection("catalog").doc(String(pid)).set(patch, { merge: true });
+    if (logText) await dbLog("تعديل", logText);
+    if (DEMO) demoSave();
+    renderAll();
+  }
+  const orderMonth = (o) => {
+    const d = o && o.createdAt && (o.createdAt.toDate ? o.createdAt.toDate() : o.createdAt);
+    return d instanceof Date && !isNaN(d) ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") : "";
+  };
+  const deliveredOrders = () => ORDERS.filter((o) => o && o.status === "delivered" && o.hidden !== true && !o.deletedAt);
+
+  /* ---------- أرباح البقالة ---------- */
+  let grocMiss = 0, grocMissQty = 0;
+  function groceryProfit(monthKey) {
+    let p = 0; grocMiss = 0; grocMissQty = 0;
+    deliveredOrders().forEach((o) => {
+      if (monthKey && monthKey !== "all" && orderMonth(o) !== monthKey) return;
+      (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+        if (!i || !isGroceryId(i.id)) return;
+        const qty = Number(i.qty) || 0, price = Number(i.price) || 0, c = Number(i.cost) || 0;
+        if (!(c > 0)) { grocMiss++; grocMissQty += qty; return; }
+        p += (price - c) * qty;
+      });
+    });
+    return r2(p);
+  }
+
+  /* ---------- تاب الشركاء ---------- */
+  let secSel = "";
+  function renderPartners() {
+    const sel = $("secPartner");
+    if (sel) {
+      const cur = secSel || sel.value;
+      sel.innerHTML = state.partners.map((p) => '<option value="' + p.id + '">' + esc(p.name) + "</option>").join("");
+      if (cur && state.partners.some((p) => String(p.id) === String(cur))) sel.value = cur;
+      secSel = sel.value;
+    }
+    const p = partnerById(secSel);
+    const list = $("secList");
+    if (list) {
+      const secs = sectionsOf(p);
+      list.innerHTML = secs.length
+        ? table(["القسم", "نسبتنا %", "منتجات مربوطة", ""], secs.map((x) => {
+            const n = allProducts().filter((pr) => String(pr.partnerId) === String(p.id) && String(pr.sectionId) === x.id).length;
+            return "<tr><td>" + esc(x.name) + "</td><td><b>" + fmt(x.pct) + "%</b></td><td>" + n + '</td><td><button class="btn small" data-secdel="' + x.id + '">حذف</button></td></tr>';
+          }))
+        : '<div class="empty">' + (p ? "مفيش أقسام للشريك ده لسه" : "ضيف شريك الأول") + "</div>";
+    }
+    renderLinkList();
+    renderComm();
+  }
+
+  function renderLinkList() {
+    const box = $("linkList");
+    if (!box) return;
+    const term = linkTerm.trim();
+    let rows = allProducts();
+    if (term) rows = rows.filter((p) => String(p.name).indexOf(term) >= 0);
+    if (linkOnlyUnlinked) rows = rows.filter((p) => !p.partnerId);
+    const heads = ["المنتج", "القسم", "الشريك", "قسم الشريك"];
+    box.innerHTML = rows.length ? table(heads, rows.slice(0, 400).map((p) => {
+      const partnerOpts = '<option value="">—</option>' + state.partners.map((x) => '<option value="' + x.id + '"' + (String(p.partnerId) === String(x.id) ? " selected" : "") + ">" + esc(x.name) + "</option>").join("");
+      const pp = partnerById(p.partnerId);
+      const secOpts = '<option value="">—</option>' + sectionsOf(pp).map((x) => '<option value="' + x.id + '"' + (String(p.sectionId) === x.id ? " selected" : "") + ">" + esc(x.name) + " (" + fmt(x.pct) + "%)</option>").join("");
+      return "<tr><td>" + esc(p.name) + "</td><td>" + esc(p.category || "") + '</td><td><select data-linkp="' + p.id + '">' + partnerOpts + '</select></td><td><select data-links="' + p.id + '">' + secOpts + "</select></td></tr>";
+    })) + '<p class="muted small">' + rows.length + " منتج</p>" : '<div class="empty">مفيش منتجات بالبحث ده</div>';
+  }
+
+  function renderComm() {
+    const out = $("commOut");
+    if (!out) return;
+    const autos = state.sales.filter((x) => typeof x.auto === "string" && x.auto.indexOf("ord:") === 0);
+    if (!autos.length) {
+      out.innerHTML = '<div class="empty">لسه مفيش عمولات مترحّلة من الأوردرات. دوس "ترحيل أوردرات اتسلّمت".</div>';
+      return;
+    }
+    const by = {};
+    autos.forEach((x) => {
+      const k = String(x.partnerId);
+      by[k] = by[k] || { gross: 0, amount: 0, n: 0, open: 0, secs: {} };
+      by[k].gross += +x.gross || 0; by[k].amount += +x.amount || 0; by[k].n += 1;
+      if (x.received === false) by[k].open += +x.amount || 0;
+      Object.keys(x.sections || {}).forEach((sid) => {
+        const sc = x.sections[sid];
+        by[k].secs[sc.name || sid] = by[k].secs[sc.name || sid] || { gross: 0, amount: 0 };
+        by[k].secs[sc.name || sid].gross += +sc.gross || 0;
+        by[k].secs[sc.name || sid].amount += +sc.amount || 0;
+      });
+    });
+    out.innerHTML = table(["الشريك", "مبيعات", "عمولتنا", "عدد الأوردرات", "لسه متقبضتش"], Object.keys(by).map((k) => {
+      const v = by[k], secs = Object.keys(v.secs).map((n) => esc(n) + ": " + money(v.secs[n].amount)).join(" · ");
+      return "<tr><td><b>" + esc(partnerName(k)) + "</b>" + (secs ? '<div class="muted small">' + secs + "</div>" : "") + "</td><td>" + money(v.gross) + "</td><td><b>" + money(v.amount) + "</b></td><td>" + v.n + "</td><td>" + money(v.open) + "</td></tr>";
+    })) + '<p class="muted small">العمولات دي مسجلة في المحاسبة (غير مقبوضة) وبتظهر في الملخص. بتتقبض من تبويب التسوية.</p>';
+  }
+
+  /* ---------- ترحيل عمولات الأوردرات ---------- */
+  async function syncOrders() {
+    const out = $("commOut");
+    if (out) out.innerHTML = '<p class="muted">بيرحّل...</p>';
+    await loadOrders();
+    await loadCatalog();
+    const legacy = {};   // شهر|شريك مسجل يدوي قبل كده
+    state.sales.forEach((x) => {
+      if (typeof x.auto === "string" && x.auto.indexOf("ord:") === 0) return;
+      if (x.kind === "partner" && x.partnerId) legacy[String(x.date || "").slice(0, 7) + "|" + String(x.partnerId)] = 1;
+    });
+    const existing = {};
+    state.sales.forEach((x) => { if (typeof x.auto === "string" && x.auto.indexOf("ord:") === 0) existing[x.auto + "|" + String(x.partnerId)] = x; });
+    let made = 0, updated = 0, skipped = 0;
+    const jobs = [];
+    deliveredOrders().forEach((o) => {
+      const oid = o.orderId || o.id || "";
+      const byP = {};
+      (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+        if (!i) return;
+        const cp = CAT[String(i.id)] || {};
+        const partnerId = String(i.partner || cp.partnerId || "");
+        if (!partnerId) return;
+        const partner = partnerById(partnerId);
+        if (!partner) { skipped++; return; }
+        const sid = String(i.section || cp.sectionId || "");
+        const sec = sectionOf(partner, sid) || sectionsOf(partner)[0] || null;
+        const qty = Number(i.qty) || 0, price = Number(i.price) || 0;
+        if (!qty || !price) return;
+        const key = partnerId;
+        byP[key] = byP[key] || { gross: 0, amount: 0, sections: {}, est: false };
+        const pct = sec ? sec.pct : 0;
+        if (!i.section && !cp.sectionId) byP[key].est = true;
+        byP[key].gross += price * qty;
+        byP[key].amount += price * qty * pct / 100;
+        const sname = sec ? sec.name : "من غير قسم";
+        byP[key].sections[sname] = byP[key].sections[sname] || { name: sname, pct: pct, gross: 0, amount: 0 };
+        byP[key].sections[sname].gross += price * qty;
+        byP[key].sections[sname].amount += price * qty * pct / 100;
+      });
+      Object.keys(byP).forEach((pid) => {
+        const v = byP[pid];
+        const m = orderMonth(o);
+        if (legacy[m + "|" + pid]) { skipped++; return; }
+        const autoKey = "ord:" + oid;
+        const prev = existing[autoKey + "|" + pid];
+        const rec = {
+          kind: "partner", partnerId: pid, orderId: oid, gross: r2(v.gross), amount: r2(v.amount),
+          date: (o.createdAt && o.createdAt.toDate ? o.createdAt.toDate().toISOString().slice(0, 10) : today()),
+          note: "من أوردرات الموقع" + (v.est ? " (تقديري — ربط حديث)" : ""),
+          auto: autoKey, received: prev ? prev.received !== false : false, receivedBy: prev ? prev.receivedBy : "company", method: "cash", ref: "",
+          sections: v.sections
+        };
+        if (prev) {
+          // بنحافظ على النسب اللي اتثبتت أول مرة
+          const fixed = Object.assign({}, prev.sections || {});
+          Object.keys(rec.sections).forEach((sn) => { if (fixed[sn]) { rec.sections[sn].pct = fixed[sn].pct; rec.sections[sn].amount = r2(rec.sections[sn].gross * fixed[sn].pct / 100); } });
+          rec.amount = r2(Object.keys(rec.sections).reduce((a, sn) => a + rec.sections[sn].amount, 0));
+          jobs.push(dbUpdate("sales", prev.id, rec, null)); updated++;
+        } else {
+          jobs.push(dbAdd("sales", rec, null)); made++;
+        }
+      });
+    });
+    await Promise.all(jobs);
+    await dbLog("تعديل", "ترحيل عمولات الأوردرات: " + made + " جديد، " + updated + " تحديث");
+    renderAll();
+    toast("اترحّل: " + made + " جديد، " + updated + " تحديث" + (skipped ? "، " + skipped + " متخطي" : ""));
+    renderComm();
+  }
+
+  /* ---------- تاب البقالة ---------- */
+  function renderGrocery() {
+    const box = $("grocTable");
+    if (!box) return;
+    const term = grocTerm.trim();
+    let rows = groceryProducts();
+    if (term) rows = rows.filter((p) => String(p.name).indexOf(term) >= 0);
+    const sold = {}, prof = {};
+    deliveredOrders().forEach((o) => {
+      if (month !== "all" && orderMonth(o) !== month) return;
+      (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+        if (!i || !isGroceryId(i.id)) return;
+        const qty = Number(i.qty) || 0, price = Number(i.price) || 0;
+        const cp = CAT[String(i.id)] || {};
+        const c = Number(i.cost) > 0 ? Number(i.cost) : (Number(cp.cost) || 0);
+        sold[String(i.id)] = (sold[String(i.id)] || 0) + qty;
+        if (c > 0) prof[String(i.id)] = (prof[String(i.id)] || 0) + (price - c) * qty;
+      });
+    });
+    const profit = groceryProfit(month);
+    const sumEl = $("grocSum");
+    if (sumEl) sumEl.innerHTML = rows.length + " منتج · مكسب الفترة: <b>" + money(profit) + "</b>" + (grocMiss ? ' · <span class="neg">' + grocMiss + " منتج من غير تكلفة مستثنى (" + grocMissQty + " قطعة)</span>" : "");
+    box.innerHTML = rows.length ? table(["المنتج", "سعر البيع", "التكلفة", "مكسب القطعة", "الهامش", "اتباع", "مكسب الفترة"], rows.map((p) => {
+      const price = Number(p.price) || 0, cost = Number(p.cost) || 0;
+      const unit = cost > 0 ? r2(price - cost) : null;
+      const qty = sold[String(p.id)] || 0;
+      const profitRow = prof[String(p.id)] != null ? r2(prof[String(p.id)]) : null;
+      return "<tr><td>" + esc(p.name) + (p.brand ? ' <span class="muted small">' + esc(p.brand) + "</span>" : "") + "</td>" +
+        '<td><input class="g-in" data-gprice="' + p.id + '" inputmode="decimal" value="' + price + '"></td>' +
+        '<td><input class="g-in" data-gcost="' + p.id + '" inputmode="decimal" value="' + (cost || "") + '" placeholder="—"></td>' +
+        "<td>" + (unit == null ? '<span class="neg">محتاج تكلفة</span>' : "<b>" + money(unit) + "</b>") + "</td>" +
+        "<td>" + (unit == null || !price ? "-" : fmt(r2(unit / price * 100)) + "%") + "</td>" +
+        "<td>" + qty + "</td>" +
+        "<td>" + (profitRow == null ? "-" : "<b>" + money(profitRow) + "</b>") + "</td></tr>";
+    })) : '<div class="empty">مفيش منتجات بقالة</div>';
+  }
+
+  function renderAll() { renderMonths(); renderSummary(); renderSales(); renderPartners(); renderGrocery(); renderExpenses(); renderSettle(); renderDues(); renderCash(); renderLog(); calc(); }
 
   /* ---------- الحاسبة ---------- */
   function calc() {
@@ -330,6 +651,17 @@
     ["cNum", "cPct", "cA", "cB"].forEach((id) => $(id).addEventListener("input", calc));
     $("logoutBtn").addEventListener("click", () => { if (DEMO) { localStorage.removeItem(LS); location.reload(); } else auth.signOut(); });
     $("deniedOut").addEventListener("click", () => auth.signOut());
+    document.addEventListener("input", (e) => {
+      const t = e.target, n = t.getAttribute("data-bandname"), p = t.getAttribute("data-bandpct");
+      if (n == null && p == null) return;
+      const arr = theBands();
+      if (n != null) arr[+n].name = t.value; else arr[+p].percent = num(t.value) || 0;
+      bandsDirty = true;
+      paintBandsOut();
+    });
+    $("bandsAdd").addEventListener("click", () => { theBands().push({ name: "", percent: 0 }); bandsDirty = true; renderBands(lastNet); });
+    $("bandsReset").addEventListener("click", () => { bandsDraft = null; bandsDirty = false; renderBands(lastNet); toast("رجعت لآخر تقسيمة محفوظة"); });
+    $("bandsSave").addEventListener("click", guard(saveBands));
     $("splitAmr").addEventListener("change", guard(async (e) => {
       const v = num(e.target.value); if (!isFinite(v) || v < 0 || v > 100) { toast("النسبة بين 0 و100"); return; }
       await dbSettings({ amrPct: v }, "نسبة عمرو بقت " + v + "% وأحمد " + r2(100 - v) + "%");
@@ -345,7 +677,7 @@
     }));
     const prev = () => {
       const f = $("saleForm"), p = state.partners.find((x) => x.id === f.partnerId.value), g = num(f.gross.value);
-      const pct = f.pct.value ? num(f.pct.value) : p ? p.pct : NaN;
+      const pct = f.pct.value ? num(f.pct.value) : p ? (sectionsOf(p)[0] ? sectionsOf(p)[0].pct : (Number(p.pct) || NaN)) : NaN;
       $("salePreview").textContent = p && isFinite(g) && isFinite(pct) ? "عمولتنا: " + money(g * pct / 100) : "";
     };
     $("saleForm").addEventListener("input", prev);
@@ -390,7 +722,8 @@
     }));
 
     document.addEventListener("click", guard(async (e) => {
-      const d = e.target.closest("[data-del]"), p = e.target.closest("[data-pay]"), ep = e.target.closest("[data-editp]"), gt = e.target.closest("[data-got]"), ol = e.target.closest("[data-orderlog]");
+      const d = e.target.closest("[data-del]"), p = e.target.closest("[data-pay]"), ep = e.target.closest("[data-editp]"), gt = e.target.closest("[data-got]"), ol = e.target.closest("[data-orderlog]"), bd = e.target.closest("[data-banddel]");
+      if (bd) { theBands().splice(+bd.dataset.banddel, 1); bandsDirty = true; renderBands(lastNet); return; }
       if (ol) { await logOrderSales(ol.dataset.orderlog); return; }
       if (gt) {
         const rec = state.sales.find((x) => x.id === gt.dataset.got); if (!rec) return;
@@ -410,9 +743,9 @@
         await dbUpdate("dues", rec.id, { paid: !rec.paid }, (rec.paid ? "رجّع مفتوح: " : "اتدفع: ") + rec.party + " " + money(rec.amount));
       } else if (ep) {
         const rec = state.partners.find((x) => x.id === ep.dataset.editp); if (!rec) return;
-        const v = num(prompt("النسبة الجديدة لـ " + rec.name + " (%)", rec.pct));
-        if (!isFinite(v) || v < 0 || v > 100) return;
-        await dbUpdate("partners", rec.id, { pct: v }, "نسبة " + rec.name + " من " + rec.pct + "% إلى " + v + "% (العمليات القديمة تفضل بنسبتها)");
+        const v = prompt("اسم الشريك الجديد", rec.name);
+        if (!v || !v.trim()) return;
+        await dbUpdate("partners", rec.id, { name: v.trim() }, "اسم الشريك من " + rec.name + " إلى " + v.trim());
       }
     }));
 
@@ -425,7 +758,55 @@
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kollo-accounts-" + month + ".csv"; a.click();
     });
 
-    $("pullOrders").addEventListener("click", guard(pullOrders));
+    if ($("pullOrders")) $("pullOrders").addEventListener("click", guard(pullOrders));
+    if ($("secPartner")) $("secPartner").addEventListener("change", (e) => { secSel = e.target.value; renderPartners(); });
+    if ($("secForm")) $("secForm").addEventListener("submit", guard(async (e) => {
+      e.preventDefault(); const f = e.target;
+      const p = partnerById(secSel); if (!p) { toast("اختار الشريك الأول"); return; }
+      const name = f.name.value.trim(), pctv = num(f.pct.value);
+      if (!name || !isFinite(pctv) || pctv <= 0 || pctv > 100) { toast("اكتب اسم القسم ونسبة بين 1 و100"); return; }
+      const secs = sectionsOf(p).concat([{ id: "s" + Date.now(), name: name, pct: r2(pctv) }]);
+      await dbUpdate("partners", p.id, { sections: secs }, "قسم جديد لـ " + p.name + ": " + name + " بنسبة " + r2(pctv) + "%");
+      f.reset(); toast("اتضاف القسم");
+    }));
+    if ($("linkSearch")) $("linkSearch").addEventListener("input", (e) => { linkTerm = e.target.value; renderLinkList(); });
+    if ($("linkOnly")) $("linkOnly").addEventListener("click", () => { linkOnlyUnlinked = !linkOnlyUnlinked; renderLinkList(); toast(linkOnlyUnlinked ? "بيوري اللي مش مربوط بس" : "بيوري الكل"); });
+    if ($("syncOrders")) $("syncOrders").addEventListener("click", guard(syncOrders));
+    if ($("grocSearch")) $("grocSearch").addEventListener("input", (e) => { grocTerm = e.target.value; renderGrocery(); });
+    if ($("grocRefresh")) $("grocRefresh").addEventListener("click", guard(async () => { await loadOrders(); await loadCatalog(); renderAll(); toast("اتحدّث"); }));
+    document.addEventListener("change", guard(async (e) => {
+      const t = e.target;
+      if (t.dataset && t.dataset.linkp != null) {
+        const pid = t.dataset.linkp, v = t.value;
+        await saveCatalog(pid, { partnerId: v, sectionId: "" }, "ربط المنتج " + pid + " بالشريك " + (partnerName(v) || "بدون"));
+        return;
+      }
+      if (t.dataset && t.dataset.links != null) {
+        const pid = t.dataset.links, v = t.value;
+        await saveCatalog(pid, { sectionId: v }, "قسم المنتج " + pid + " بقى " + v);
+        return;
+      }
+      if (t.dataset && (t.dataset.gprice != null || t.dataset.gcost != null)) {
+        const pid = t.dataset.gprice != null ? t.dataset.gprice : t.dataset.gcost;
+        const isPrice = t.dataset.gprice != null;
+        const v = num(t.value);
+        if (!isFinite(v) || v < 0) { toast("اكتب رقم صح"); renderGrocery(); return; }
+        await saveCatalog(pid, isPrice ? { price: r2(v) } : { cost: r2(v) }, (isPrice ? "سعر بيع " : "تكلفة ") + pid + " بقت " + money(v));
+        toast("اتحفظ");
+        return;
+      }
+      const bd = t.dataset && t.dataset.banddel != null ? t : null;
+      if (bd) return;
+    }));
+    document.addEventListener("click", guard(async (e) => {
+      const sd = e.target.closest("[data-secdel]");
+      if (!sd) return;
+      const p = partnerById(secSel); if (!p) return;
+      const sid = sd.dataset.secdel;
+      const secs = sectionsOf(p).filter((x) => x.id !== sid);
+      await dbUpdate("partners", p.id, { sections: secs }, "حذف قسم " + sid + " من " + p.name);
+      toast("اتحذف القسم");
+    }));
   }
 
   function showTab(t) {
@@ -455,6 +836,8 @@
       if (!isAdmin) { show("deniedView"); return; }
       me = { email: u.email || "", uid: u.uid }; $("whoAmI").textContent = me.email;
       show("appView"); bind2();
+      loadCatalog().then(renderAll).catch(() => {});
+      loadOrders().then(renderAll).catch(() => {});
       const watch = (coll) => db.collection(COLLS[coll]).onSnapshot((s) => { state[coll] = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderAll(); }, (err) => { console.error(err); toast("مش قادر يقرا البيانات. اتأكد إن الـ rules اتنشرت"); });
       ["partners", "sales", "expenses", "dues", "transfers"].forEach((c) => unsubs.push(watch(c)));
       unsubs.push(db.collection(COLLS.log).orderBy("at", "desc").limit(200).onSnapshot((s) => { state.log = s.docs.map((d) => Object.assign({ id: d.id }, d.data())); renderLog(); }, console.error));
@@ -467,5 +850,6 @@
   if (DEMO) {
     Object.assign(state, demoLoad()); $("demoTag").hidden = false; $("whoAmI").textContent = "";
     show("appView"); bind2(); renderAll();
+    loadOrders().then(renderAll).catch(() => {});
   } else startReal();
 })();

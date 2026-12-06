@@ -100,6 +100,7 @@
     const inOffers = typeof e.inOffers === "boolean" ? e.inOffers : seedPct > 0;
     return {
       price: Number(e.price) > 0 ? Number(e.price) : 0,
+      cost: Number(e.cost) > 0 ? Number(e.cost) : 0,
       oldPrice: typeof e.oldPrice === "number" ? e.oldPrice : null,
       offerPercent: Number(e.offerPercent) > 0 ? Number(e.offerPercent) : seedPct || 10,
       inOffers: inOffers,
@@ -323,7 +324,7 @@
 
     const wrap = el("div", "pr-wrap");
     const headRow = el("div", "pr-head");
-    [["المنتج", "pr-c-name"], ["السعر", "pr-c-num"], ["السعر القديم", "pr-c-num"], ["في العروض", "pr-c-off"], ["الأكثر مبيعاً", "pr-c-best"], ["هيظهر بـ", "pr-c-prev"], ["", "pr-c-more"]]
+    [["المنتج", "pr-c-name"], ["السعر", "pr-c-num"], ["سعر التكلفة", "pr-c-num"], ["السعر القديم", "pr-c-num"], ["في العروض", "pr-c-off"], ["الأكثر مبيعاً", "pr-c-best"], ["هيظهر بـ", "pr-c-prev"], ["", "pr-c-more"]]
       .forEach(([t, c]) => headRow.appendChild(el("div", "pr-h " + c, t)));
     wrap.appendChild(headRow);
     const list = el("div", "pr-list");
@@ -384,6 +385,20 @@
     row.appendChild(nm);
 
     row.appendChild(numCell("price", st.price || "", p._base ? p._base.price : p.price, p, row, false));
+
+    const costWrap = el("div", "pr-cell pr-num");
+    const costIn = el("input", "pr-in");
+    costIn.type = "number"; costIn.min = "0"; costIn.step = "1";
+    costIn.dataset.f = "cost";
+    costIn.value = st.cost > 0 ? st.cost : "";
+    costIn.placeholder = "—";
+    costIn.title = "سعر التكلفة للقطعة الواحدة";
+    costIn.addEventListener("input", () => {
+      const v = Number(costIn.value);
+      setField(p.id, "cost", v > 0 ? Math.round(v) : 0);
+    });
+    costWrap.appendChild(costIn);
+    row.appendChild(costWrap);
     row.appendChild(numCell("oldPrice", st.oldPrice == null ? "" : st.oldPrice, Number(p.oldPrice) || 0, p, row, true));
 
     const off = el("div", "pr-cell pr-off");
@@ -598,6 +613,9 @@
       const x = PRODUCTS.find((q) => String(q.id) === String(id));
       return x ? x.name : "منتج مش موجود";
     };
+    const warn = el("div", "upsell-warn", "الربط مش هيظهر للعميل غير لما تكتب الرسالة الأول.");
+    warn.hidden = true;
+    const syncWarn = () => { warn.hidden = !(picked && !txt.value.trim()); };
     const commit = () => {
       if (!picked) return setField(p.id, "upsell", null);
       setField(p.id, "upsell", { productId: String(picked), text: txt.value.trim().slice(0, 120), enabled: chk.checked });
@@ -612,6 +630,7 @@
       chosen.appendChild(el("span", "", "مربوط بـ: "));
       chosen.appendChild(el("b", "", nameOf(picked)));
       remove.hidden = false;
+      syncWarn();
     };
     search.addEventListener("input", () => {
       results.textContent = "";
@@ -632,7 +651,7 @@
         results.appendChild(b);
       });
     });
-    txt.addEventListener("input", () => { count.textContent = txt.value.length + " / 120"; commit(); });
+    txt.addEventListener("input", () => { count.textContent = txt.value.length + " / 120"; commit(); syncWarn(); });
     chk.addEventListener("change", commit);
     remove.addEventListener("click", () => { picked = ""; drawChosen(); commit(); });
 
@@ -641,6 +660,7 @@
     wrap.appendChild(results);
     wrap.appendChild(txt);
     wrap.appendChild(count);
+    wrap.appendChild(warn);
     wrap.appendChild(toggle);
     wrap.appendChild(remove);
     drawChosen();
@@ -682,6 +702,7 @@
           sizeList: sarr.length ? sarr : firebase.firestore.FieldValue.delete(),
           flavours: farr.length ? farr : firebase.firestore.FieldValue.delete(),
           variants: firebase.firestore.FieldValue.delete(),
+          cost: st.cost > 0 ? st.cost : firebase.firestore.FieldValue.delete(),
           oldPrice: st.oldPrice == null ? firebase.firestore.FieldValue.delete() : st.oldPrice,
           offerPercent: st.inOffers ? st.offerPercent : 0,
           inOffers: !!st.inOffers,
@@ -1231,6 +1252,7 @@
         if (v.custom === true) { const c = customFromDoc(d.id, v); if (c) customList.push(c); }
         const e = {};
         if (Number(v.price) > 0) e.price = Number(v.price);
+        if (Number(v.cost) > 0) e.cost = Number(v.cost);
         if (typeof v.oldPrice === "number" && v.oldPrice >= 0) e.oldPrice = v.oldPrice;
         if (Number(v.offerPercent) > 0) e.offerPercent = Number(v.offerPercent);
         if (typeof v.inOffers === "boolean") e.inOffers = v.inOffers;

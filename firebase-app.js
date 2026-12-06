@@ -334,8 +334,17 @@
       box.innerHTML = `<p class="acc-empty">لسه ماعملتش طلبات بحسابك. أول طلب تعمله وإنت مسجل دخول هيظهر هنا.</p>`;
       return;
     }
+    // الطلبات اللي الأدمن حذفها (soft delete) مش بتظهر للعميل خالص
+    const liveDocs = snap.docs.filter((d) => {
+      const o = d.data() || {};
+      return !(o.hidden === true || o.deletedAt);
+    });
+    if (!liveDocs.length) {
+      box.innerHTML = `<p class="acc-empty">لسه ماعملتش طلبات بحسابك. أول طلب تعمله وإنت مسجل دخول هيظهر هنا.</p>`;
+      return;
+    }
     // ترتيب من الأحدث للأقدم (بنعمله هنا عشان منحتاجش فهرس مركّب في Firestore)
-    const docs = snap.docs.slice().sort((a, b) => {
+    const docs = liveDocs.slice().sort((a, b) => {
       const ta = a.data().createdAt ? a.data().createdAt.toMillis() : 0;
       const tb = b.data().createdAt ? b.data().createdAt.toMillis() : 0;
       return tb - ta;

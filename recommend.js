@@ -162,6 +162,7 @@
           const ids = [];
           snap.forEach((d) => {
             const o = d.data() || {};
+            if (o.hidden === true || o.deletedAt) return;   // طلب محذوف من اللوحة مش بيتحسب
             (Array.isArray(o.items) ? o.items : []).forEach((i) => {
               const n = toNum(i && i.id);
               if (n !== null && ids.indexOf(n) < 0) ids.push(n);

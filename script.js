@@ -155,9 +155,20 @@ function setupStore() {
     ? `قريباً | ${STORE.name}`
     : `${STORE.name} - ملابس وكشاكيل وعطور ومذكرات وشنط | ${STORE.city}`;
 
-  const link = `https://wa.me/${STORE.whatsapp}`;
-  $("floatWhats").href = link;
-  $("footerWhats").href = link;
+  // كل أرقام التواصل بتيجي من مكان واحد: storeContact في settings.js
+  const numIntl = String(STORE.whatsapp || "").replace(/\D/g, "");
+  const numShow = STORE.phone || (numIntl ? "0" + numIntl.replace(/^20/, "") : "");
+  const link = `https://wa.me/${numIntl}`;
+  const waIds = ["floatWhats", "footerWhats", "soonWa", "pmHelpWa", "coHelpWa"];
+  waIds.forEach((id) => { const a = $(id); if (a) a.href = link; });
+  ["footerPhone", "soonNum", "pmHelpNum", "coHelpNum"].forEach((id) => {
+    const a = $(id);
+    if (!a) return;
+    a.textContent = numShow;
+    if (a.tagName === "A") a.href = "tel:" + numShow;
+  });
+  const fw = $("floatWhats");
+  if (fw) fw.setAttribute("aria-label", "واتساب " + numShow);
 
   applySocialLinks();
 
@@ -638,7 +649,10 @@ function addToCart(id, qty = 1, size = "", open = true, flavour = "") {
   saveCart();
   renderCart();
   // مش بنفتح السلة لوحدها: تنبيه صغير بينزل من فوق وبيختفي لوحده
-  if (open) cartToast();
+  if (open) {
+    cartToast();
+    queueUpsell(id);     // لو المنتج مربوط بمنتج تاني: نافذة صغيرة بعد الرسالة
+  }
 }
 
 /* ---------- تنبيه "تمت الإضافة للسلة" ---------- */
@@ -665,7 +679,10 @@ function hideCartToast() {
 // في نفس الجلسة: "نعم" بتضيف المنتج المرتبط، و"لا" بتقفل النافذة وخلاص.
 const UPSELL_SEEN = "kollo_upsell_seen";
 let upsellLinked = null;
+let upsellQueue = [];        // طابور: منتجات مستنية دورها (واحدة تظهر والباقي بعد ما تتقفل)
 let upsellTimer = null;
+let upsellQuiet = false;     // بنضيف المنتج المرتبط من غير ما نفتح سلسلة نوافذ ورا بعض
+let upsellTries = 0;         // عدد مرات الانتظار لنافذة تانية مفتوحة (عشان مانعلّقش الطابور للأبد)
 
 function upsellSeenList() {
   try { return JSON.parse(sessionStorage.getItem(UPSELL_SEEN) || "[]"); } catch (e) { return []; }
@@ -677,8 +694,9 @@ function markUpsellSeen(id) {
     sessionStorage.setItem(UPSELL_SEEN, JSON.stringify(a));
   } catch (e) {}
 }
-// بيرجع {linked, text} لو النافذة المفروض تظهر، وإلا null
-function upsellCandidate(source) {
+// بيرجع {source, linked, text} لو النافذة المفروض تظهر، وإلا null
+function upsellCandidate(sourceId) {
+  const source = PRODUCTS.find((p) => String(p.id) === String(sourceId));
   if (!source || !source.upsell) return null;
   const u = source.upsell;
   if (u.enabled === false) return null;                                   // موقوف من اللوحة
@@ -690,27 +708,45 @@ function upsellCandidate(source) {
   if (cart.some((i) => String(i.id) === String(linked.id))) return null;   // المرتبط أصلاً في السلة
   if (!cart.some((i) => String(i.id) === String(source.id))) return null;  // المنتج نفسه اتشال من السلة
   if (upsellSeenList().indexOf(String(source.id)) !== -1) return null;     // اتسأل عليه قبل كده في نفس الجلسة
-  return { linked: linked, text: text };
+  return { source: source, linked: linked, text: text };
 }
 
+// بتتنادى مع كل إضافة للسلة من أي مكان (صفحة المنتج، كارت، براند، بحث، مفضلة...)
 function queueUpsell(sourceId) {
+  if (upsellQuiet) return;
+  if (!upsellCandidate(sourceId)) return;
+  const id = String(sourceId);
+  if (upsellQueue.indexOf(id) === -1) upsellQueue.push(id);
   clearTimeout(upsellTimer);
-  upsellTimer = setTimeout(() => {
-    // لو فيه نافذة تانية مفتوحة (زي نافذة الهدية) منركبش فوقها — بنسيبها للمرة الجاية
-    if (document.querySelector(".modal:not([hidden])")) return;
-    const source = PRODUCTS.find((p) => String(p.id) === String(sourceId));
-    const c = upsellCandidate(source);
-    if (!c) return;
-    showUpsell(source, c);
-  }, 700);
+  upsellTries = 0;
+  upsellTimer = setTimeout(pumpUpsell, 800);   // بنسيب رسالة "تمت الإضافة" تظهر الأول
 }
 
-function showUpsell(source, c) {
+function pumpUpsell() {
+  const m = $("upsellModal");
+  if (!m || !m.hidden) return;                                              // فيه نافذة ربط شغالة
+  // لو فيه نافذة تانية مفتوحة (هدية، حساب...) بنستنى لما تتقفل بدل ما نضيّع الدور
+  if (document.querySelector(".modal:not([hidden])")) {
+    if (++upsellTries > 20) { upsellQueue = []; upsellTries = 0; return; }   // نافذة تانية فضلت مفتوحة، بنلغي الدور
+    upsellTimer = setTimeout(pumpUpsell, 450);
+    return;
+  }
+  upsellTries = 0;
+  while (upsellQueue.length) {
+    const c = upsellCandidate(upsellQueue.shift());
+    if (!c) continue;
+    showUpsell(c);
+    return;
+  }
+}
+
+function showUpsell(c) {
   const m = $("upsellModal");
   if (!m) return;
   upsellLinked = c.linked;
   $("upsellText").textContent = c.text;
-  markUpsellSeen(source.id);
+  markUpsellSeen(c.source.id);
+  hideCartToast();          // مش بنكدّس الرسالة والنافذة فوق بعض
   m.hidden = false;
   document.body.style.overflow = "hidden";
 }
@@ -720,6 +756,7 @@ function closeUpsell() {
   if (m) m.hidden = true;
   upsellLinked = null;
   document.body.style.overflow = "";
+  if (upsellQueue.length) setTimeout(pumpUpsell, 400);   // اللي بعده في الطابور
 }
 
 function changeQty(id, size, flavour, delta) {
@@ -1337,8 +1374,7 @@ function addFromModal() {
   const size = modalSize;
   const flavour = modalFlavour;
   closeProduct();        // نقفل النافذة الأول عشان السلة تفتح بعدها
-  addToCart(id, qty, size, true, flavour);
-  queueUpsell(id);       // لو المنتج مربوط بمنتج تاني، نسأله بعد ما يقفل صفحة المنتج
+  addToCart(id, qty, size, true, flavour);   // addToCart نفسها بتفتح نافذة الربط لو فيه ربط
 }
 
 /* ---------- الدفع ---------- */
@@ -1505,7 +1541,7 @@ function finalizeOrder(data) {
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
         const p = PRODUCTS.find((x) => x.id === i.id);
-        return { id: i.id, name: p.name, size: i.size || "", flavour: i.flavour || "", qty: i.qty, price: sizePrice(p, i.size), vendor: p.vendor || "" };
+        return { id: i.id, name: p.name, size: i.size || "", flavour: i.flavour || "", qty: i.qty, price: sizePrice(p, i.size), cost: Number(p.cost) > 0 ? Math.round(Number(p.cost)) : 0, partner: p.partnerId || "", section: p.sectionId || "", vendor: p.vendor || "" };
       }),
       subtotal: t.subtotal, discount: t.discount,
       coupon: appliedCoupon && !t.giftId ? appliedCoupon.code : "",
@@ -1703,7 +1739,9 @@ if ($("upsellYes")) $("upsellYes").addEventListener("click", () => {
   const size = opts.length ? ((opts.find((o) => o.inStock !== false) || opts[0]).label || "") : "";
   const flavour = hasFlavours(p) ? p.flavours[0] : "";
   closeUpsell();
+  upsellQuiet = true;                        // إضافة المنتج المرتبط مش بتفتح نافذة ربط تانية
   addToCart(p.id, 1, size, true, flavour);   // open=true → نفس رسالة "تمت الإضافة للسلة"
+  upsellQuiet = false;
 });
 if ($("upsellNo")) $("upsellNo").addEventListener("click", closeUpsell);
 if ($("upsellModal")) $("upsellModal").addEventListener("click", (e) => { if (e.target === $("upsellModal")) closeUpsell(); });

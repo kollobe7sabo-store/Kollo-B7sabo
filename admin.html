@@ -217,8 +217,8 @@
     .pr-wrap { background: var(--ink-2); border: 1px solid var(--line-dark); border-radius: 16px; overflow: auto; margin-top: 12px; }
     .pr-head, .pr-row {
       display: grid;
-      grid-template-columns: minmax(210px, 2.2fr) 108px 118px 150px 118px 132px 96px;
-      align-items: center; gap: 10px; min-width: 940px;
+      grid-template-columns: minmax(210px, 2.2fr) 108px 108px 118px 150px 118px 132px 96px;
+      align-items: center; gap: 10px; min-width: 1050px;
     }
     .pr-head { position: sticky; top: 0; z-index: 2; background: #f2eee6; border-bottom: 1px solid var(--line-dark); padding: 10px 14px; }
     .pr-h { font-size: .78rem; font-weight: 800; color: var(--muted); }
@@ -388,6 +388,59 @@
     .upsell-del { align-self: flex-start; font: inherit; font-size: .82rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1px solid #e3ded3; background: #fff; color: #c0392b; cursor: pointer; }
     .upsell-res-item { display: block; width: min(460px, 100%); text-align: right; font: inherit; font-size: .86rem; padding: 7px 10px; margin: 4px 0; border-radius: 9px; border: 1px solid #e3ded3; background: #fff; cursor: pointer; }
     .upsell-none { color: #6b756f; font-size: .82rem; }
+    /* حذف الطلب (soft delete) واسترجاعه */
+    .order-del { color: #c0392b; border-color: #f0c9c2; }
+    .order-del:hover { background: #fdf0ee; }
+    .del-confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; }
+    .del-q { color: #8a4b42; max-width: 320px; }
+    .del-yes { background: #c0392b; color: #fff; border-color: #c0392b; }
+    .del-yes:hover { background: #a5301f; }
+    .order-restore { color: #1e6b4f; border-color: #bcdccd; }
+    .order-restore:hover { background: #eef7f2; }
+    .upsell-warn { color: #c0392b; font-size: .8rem; font-weight: 700; }
+    /* تبويب المحاسبة — تقسيمة النسب */
+    .acct-head { margin-bottom: 10px; }
+    .acct-title { font-size: 1.25rem; font-weight: 900; margin: 0 0 4px; }
+    .acct-sub { color: #6b756f; font-size: .86rem; line-height: 1.8; margin: 0 0 10px; }
+    .acct-warn { background: #fff6e5; border: 1px solid #f0d9a8; color: #8a6116; border-radius: 12px; padding: 10px 12px; font-size: .86rem; line-height: 1.7; margin: 0 0 12px; }
+    .acct-table { border: 1px solid #e3ded3; border-radius: 14px; overflow: hidden; background: #fff; }
+    .acct-row { display: grid; grid-template-columns: minmax(0,1fr) 110px 70px; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid #efe9da; }
+    .acct-row:last-child { border-bottom: 0; }
+    .acct-head-row { background: #F7F5F0; font-size: .8rem; color: #6b756f; font-weight: 700; }
+    .acct-row input { font: inherit; padding: 8px 10px; border: 1px solid #d6d0c2; border-radius: 9px; width: 100%; box-sizing: border-box; background: #fff; color: #26352F; }
+    .acct-row input:focus { outline: 2px solid #26352F; outline-offset: 1px; border-color: #26352F; }
+    .acct-row input[data-k="percent"] { text-align: center; font-weight: 700; }
+    .acct-del { font: inherit; font-size: .78rem; font-weight: 700; padding: 6px 10px; border-radius: 999px; border: 1px solid #f0c9c2; background: #fff; color: #c0392b; cursor: pointer; }
+    .acct-add { margin: 12px 0 0; }
+    .acct-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
+    .acct-sum { font-size: .95rem; }
+    .acct-sum b { font-weight: 900; }
+    .acct-sum .ok { color: #1e6b4f; font-weight: 800; }
+    .acct-sum .bad { color: #c0392b; font-weight: 800; }
+    .acct-save { background: #26352F !important; color: #F7F5F0 !important; border: 1px solid #26352F; font-weight: 800; }
+    .acct-save:disabled { opacity: .6; cursor: not-allowed; }
+    .acct-dist { margin-top: 26px; padding-top: 18px; border-top: 1px dashed #e3ded3; }
+    .acct-h3 { font-size: 1.05rem; font-weight: 900; margin: 0 0 6px; }
+    .acct-note { color: #8a6116; background: #fff6e5; border-radius: 10px; padding: 8px 10px; font-size: .82rem; }
+    .acct-bands { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .acct-sumbox-wrap { margin: 0 0 14px; }
+    .acct-sum-box { background: #fff; border: 1px solid #e3ded3; border-radius: 14px; padding: 12px 14px; }
+    .acct-sum-box .sec-title { margin: 0 0 8px; }
+    .asb-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #eee9df; font-size: .92rem; }
+    .asb-row:last-of-type { border-bottom: 0; }
+    .asb-l { color: #4a544e; font-weight: 700; }
+    .asb-v { font-weight: 900; white-space: nowrap; }
+    .asb-total { border-top: 2px solid #26352F; border-bottom: 0; margin-top: 4px; padding-top: 10px; }
+    .asb-total .asb-l { color: #26352F; font-weight: 900; }
+    .asb-total .asb-v { color: #26352F; font-size: 1.06rem; }
+    .acct-warn { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #fff4e5; border: 1px solid #f6c98a; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+    .acct-warn .aw-txt { font-size: .84rem; font-weight: 700; color: #8a4b00; line-height: 1.7; }
+    .acct-warn .btn { padding: 6px 12px; font-size: .82rem; }
+    .acct-band { display: grid; grid-template-columns: minmax(0,1fr) 70px 120px; gap: 8px; align-items: center; background: #fff; border: 1px solid #e3ded3; border-radius: 12px; padding: 10px 12px; font-size: .9rem; }
+    .acct-band .ab-name { font-weight: 700; }
+    .acct-band .ab-pct { color: #6b756f; text-align: center; }
+    .acct-band .ab-val { text-align: end; font-weight: 900; }
+    .acct-mini { margin-top: 24px; }
 </style>
 </head>
 <body>
@@ -429,6 +482,7 @@
       <button data-tab="feedback" id="fbTab" hidden>الشكاوي والمقترحات</button>
       <button data-tab="backup">نسخة احتياطية</button>
       <button data-tab="marketers">المسوّقين</button>
+      <button data-tab="acct">المحاسبة</button>
     </div>
     <div id="ordersView">
       <div class="filters" id="filters"></div>
@@ -436,6 +490,7 @@
       <div id="ordersList"></div>
     </div>
     <div id="statsView" hidden></div>
+    <div id="acctView" hidden></div>
     <div id="stockView" hidden></div>
     <div id="catalogView" hidden></div>
     <div id="pricingView" hidden></div>
@@ -463,6 +518,7 @@
   <script src="admin-catalog.js"></script>
   <script src="admin-offers.js"></script>
   <script src="admin-marketers.js"></script>
+  <script src="admin-accounting.js"></script>
   <script src="admin-commission.js"></script>
   <script src="admin-feedback.js"></script>
 </body>
