@@ -276,16 +276,21 @@ function startBest() {
     ["touchstart", "mouseenter"].forEach((ev) => row.addEventListener(ev, () => (bestPaused = true), { passive: true }));
     ["touchend", "mouseleave"].forEach((ev) => row.addEventListener(ev, () => setTimeout(() => (bestPaused = false), 2500), { passive: true }));
   }
-  // التمرير الأوتوماتيك اتوقف: بقى فيه أسهم (rows.js) والعميل هو اللي بيحرّك.
-  // لو عايز ترجّعه: شيل // من أول سطر setInterval اللي تحت.
-  // bestTimer = setInterval(() => {
-  const __autoOff = () => {
-    if (bestPaused || row.hidden || !row.offsetParent || row.dataset.userScrolled === "1") return;
-    const step = (row.querySelector(".card") || {}).offsetWidth + 12 || 180;
-    const atEnd = Math.abs(row.scrollLeft) + row.clientWidth >= row.scrollWidth - 6;
-    row.scrollTo({ left: atEnd ? 0 : row.scrollLeft - step, behavior: "smooth" });   // RTL: التحرك للشمال = سالب
-  };
-  void __autoOff;   // (التمرير الأوتوماتيك متوقف — الأسهم هي اللي بتحرّك)
+  // التمرير الأوتوماتيك: بيحرك منتج واحد كل مرة (مش صفحة كاملة)، وبيسيب مكانه
+  // للعميل أول ما يلمس الصف أو يدوس سهم، وبيرجع بعد شوية.
+  bestTimer = setInterval(() => {
+    if (bestPaused || row.hidden || !row.offsetParent) return;
+    const card = row.querySelector(".card");
+    const gap = parseFloat(getComputedStyle(row).columnGap || getComputedStyle(row).gap || "0") || 12;
+    const step = (card ? card.getBoundingClientRect().width : 0) + gap || 180;
+    const max = Math.max(0, row.scrollWidth - row.clientWidth);
+    const pos = Math.abs(row.scrollLeft);
+    const atEnd = pos >= max - 6;
+    // بنقف على حدود الكارت بالظبط عشان الحركة تبان ناعمة
+    let target = atEnd ? 0 : Math.round(pos / step) * step + step;
+    target = Math.max(0, Math.min(max, target));
+    row.scrollTo({ left: -target, behavior: "smooth" });   // RTL: التحرك للشمال = سالب
+  }, 3000);
 }
 
 /* ---------- البانرز ---------- */
