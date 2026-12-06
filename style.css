@@ -678,6 +678,11 @@ form input:focus, form select:focus, form textarea:focus { outline: none; border
 .img-fb-ico .ico { width: 38%; height: 38%; max-width: 34px; max-height: 34px; stroke-width: 1.4; }
 .soon-link { font: inherit; background: none; border: 0; color: #6b756f; text-decoration: underline; cursor: pointer; padding: 4px; }
 .soon-err { color: #c0392b; background: rgba(192,57,43,.08); border-radius: 10px; padding: 8px 12px; font-size: .9rem; margin: 0; }
+.soon-err.ok { color: #1e6b46; background: rgba(30,107,70,.10); }
+.soon-forgot { justify-self: start; font-size: .88rem; margin: -2px 0 2px; }
+.p-sizenote, .pm-sizenote { font-size: .82rem; color: #6b756f; margin: 2px 0 6px; line-height: 1.6; }
+.p-sizenote a, .pm-sizenote a { color: #F47B35; font-weight: 800; text-decoration: none; }
+.soon-forgot:disabled { opacity: .55; cursor: wait; }
 .soon-hi { font-weight: 900; font-size: 1.15rem; color: #26352F; margin: 6px 0 0; }
 .soon-code { display: block; width: 100%; font: inherit; font-weight: 900; font-size: 1.8rem; letter-spacing: 3px; direction: ltr; background: #26352F; color: #F47B35; border: 2px dashed #F47B35; border-radius: 16px; padding: 14px; cursor: pointer; margin: 6px 0 10px; }
 .soon-small { color: #6b756f; font-size: .85rem; margin: 0 0 8px; }

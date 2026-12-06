@@ -161,6 +161,7 @@
           <input type="text" id="soonName" name="name" placeholder="اسمك" autocomplete="name" required>
           <input type="email" id="soonEmail" name="username" placeholder="الإيميل" autocomplete="username" required>
           <input type="password" id="soonPass" name="password" placeholder="باسورد (6 حروف على الأقل)" autocomplete="new-password" required>
+          <button type="button" class="soon-link soon-forgot" id="soonForgot" hidden>نسيت كلمة المرور؟</button>
           <p class="soon-err" id="soonErr" hidden></p>
           <label class="soon-consent"><input type="checkbox" id="soonConsent"> <span>قرأت وموافق على <a href="privacy" target="_blank" rel="noopener">سياسة الخصوصية</a> وعلى إني أستلم رسالة بميعاد الافتتاح وكود الخصم.</span></label>
           <button type="submit" class="soon-btn" id="soonBtn">سجّل واستلم كود الخصم</button>
@@ -181,9 +182,9 @@
 
       <div id="soonDone" hidden>
         <p class="soon-hi" id="soonHi"></p>
-        <p class="soon-offer">ده كود الخصم بتاعك لأول طلب بعد الافتتاح:</p>
+        <p class="soon-offer">ده كود الخصم بتاعك لأول طلب بعد الافتتاح، على منتجات البقالة بس:</p>
         <button type="button" class="soon-code" id="soonCode" aria-label="انسخ الكود"></button>
-        <p class="soon-small">اضغط على الكود عشان تنسخه. هنفتح الستور قريب جداً ونبلغك.</p>
+        <p class="soon-small">اضغط على الكود عشان تنسخه. الخصم بيتطبق على منتجات البقالة بس، وأي حاجة تانية في السلة بالسعر الكامل. هنفتح الستور قريب جداً ونبلغك.</p>
         <button type="button" class="soon-link" id="soonOut">مش أنا، خروج</button>
       </div>
     </div>
@@ -422,6 +423,9 @@
                 <label>المنطقة
                   <select id="custArea" required></select>
                 </label>
+                <label id="custGovWrap" hidden>المحافظة
+                  <select id="custGov"></select>
+                </label>
                 <div id="slotWrap" hidden>
                   <label>موعد التوصيل
                     <select id="custSlot"></select>
@@ -483,6 +487,7 @@
             <span class="old-price" id="pmOldPrice"></span>
           </div>
           <p class="pm-stock" id="pmStock"></p>
+          <p class="pm-sizenote" id="pmSizeNote" hidden></p>
           <p class="pm-help"><span>محتاج مساعدة؟</span> <a id="pmHelpWa" href="#" target="_blank" rel="noopener"><span>كلّمنا على واتساب</span> <span id="pmHelpNum" dir="ltr">01507656275</span></a></p>
           <div class="pm-sizes" id="pmSizesWrap" hidden>
             <div class="pm-sizes-title" id="pmSizesTitle">المقاس</div>
