@@ -15,7 +15,7 @@ const ORDER_SOUND = "sounds/order-success.mp3";   // الملف موجود في 
 //  url: (اختياري) لو ملاذ عندها موقع خارجي اكتبه وهيظهر زرار "زيارة موقع ملاذ" في الصفحة. سيبه "" لو مفيش.
 //  sections: الأقسام اللي ملاذ بتقدمها (من غلاف صفحتهم). icon أيقونة مؤقتة من مجموعة أيقونات الموقع، و image صورة القسم لما تجهز
 //            (مثلاً "images/malath/sec-health.jpg"، سيبها "" ويظهر الإيموجي).
-//            category: (اختياري) لو القسم مربوط بقسم في ستور كلو (زي البقالة "grocery") بيعرض منتجاته اللي supplier بتاعها "malath" أو فاضي.
+//            category: (اختياري) لو القسم مربوط بقسم في ستور كلو بيعرض منتجات ملاذ بس (supplier: "malath"). البقالة اتشالت من ملاذ.
 //            عشان تضيف منتجات لقسم: ضيف المنتج في products.js بـ store: "malath" و msection: "<id القسم>"
 const MALATH = {
   name: "ملاذ",
@@ -50,7 +50,6 @@ const MALATH = {
     { id: "kids",        name: "الأطفال",              icon: "gift", image: "" },
     { id: "appliances",  name: "الأجهزة الكهربائية",   icon: "plug", image: "" },
     { id: "phones",      name: "التليفونات واللابات",  icon: "phone", image: "" },
-    { id: "food",        name: "منتجات البقالة",      icon: "basket", image: "", category: "grocery" },
     { id: "motorcycles", name: "موتوسيكلات",           icon: "bike", image: "" },
     { id: "cars",        name: "عربيات",               icon: "car", image: "" }
   ]

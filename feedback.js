@@ -48,6 +48,9 @@
     </div>`;
   document.body.append(fab, modal);
 
+  // أي زرار في الموقع يقدر يفتح الصندوق: KOLLO.openFeedback()
+  KOLLO.openFeedback = () => open();
+
   const msg = (t, ok) => { const m = $("fbMsg"); m.textContent = t; m.hidden = !t; m.classList.toggle("ok", !!ok); };
   function close() { modal.hidden = true; document.body.classList.remove("no-scroll"); }
   async function open() {

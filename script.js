@@ -212,7 +212,8 @@ function renderHome() {
     .map((id) => PRODUCTS.find((p) => p.id === id))
     .filter((p) => p && !catHidden(p.category));
   $("bestRow").innerHTML = best.map((p) => cardHTML(p, "الأكثر مبيعاً")).join("");
-  $("bestRow").previousElementSibling.hidden = $("bestRow").hidden = !best.length;
+  if (window.KOLLO_ROWS) KOLLO_ROWS.hide("bestRow", !best.length);
+  else $("bestRow").previousElementSibling.hidden = $("bestRow").hidden = !best.length;
 
   // البراندات
   // براند البقالة بيظهر جوه قسم البقالة بس (صف اللوجوهات اللي فوق منتجاته)، مش في صف الرئيسية.
@@ -223,7 +224,8 @@ function renderHome() {
     b.external || b.page || outsideGrocery(b.name)   // ملاذ ودُرة مالهمش منتجات، بيظهروا بالـ external/page
   );
   $("brandRow").innerHTML = brandTilesHTML(brands);
-  $("brandRow").previousElementSibling.hidden = $("brandRow").hidden = !brands.length;
+  if (window.KOLLO_ROWS) KOLLO_ROWS.hide("brandRow", !brands.length);
+  else $("brandRow").previousElementSibling.hidden = $("brandRow").hidden = !brands.length;
 
   renderBanners();
 }
@@ -274,12 +276,16 @@ function startBest() {
     ["touchstart", "mouseenter"].forEach((ev) => row.addEventListener(ev, () => (bestPaused = true), { passive: true }));
     ["touchend", "mouseleave"].forEach((ev) => row.addEventListener(ev, () => setTimeout(() => (bestPaused = false), 2500), { passive: true }));
   }
-  bestTimer = setInterval(() => {
-    if (bestPaused || row.hidden || !row.offsetParent) return;
+  // التمرير الأوتوماتيك اتوقف: بقى فيه أسهم (rows.js) والعميل هو اللي بيحرّك.
+  // لو عايز ترجّعه: شيل // من أول سطر setInterval اللي تحت.
+  // bestTimer = setInterval(() => {
+  const __autoOff = () => {
+    if (bestPaused || row.hidden || !row.offsetParent || row.dataset.userScrolled === "1") return;
     const step = (row.querySelector(".card") || {}).offsetWidth + 12 || 180;
     const atEnd = Math.abs(row.scrollLeft) + row.clientWidth >= row.scrollWidth - 6;
     row.scrollTo({ left: atEnd ? 0 : row.scrollLeft - step, behavior: "smooth" });   // RTL: التحرك للشمال = سالب
-  }, 3000);
+  };
+  void __autoOff;   // (التمرير الأوتوماتيك متوقف — الأسهم هي اللي بتحرّك)
 }
 
 /* ---------- البانرز ---------- */
@@ -525,6 +531,30 @@ function cardHTML(p, badge) {
     </article>`;
 }
 
+/* ---------- آخر صفحة القسم: "مش لاقي المنتج اللي عايزو ؟" + زرار الشكاوي والمقترحات ---------- */
+// عايز البلوك يظهر في أقسام تانية؟ زوّد id القسم هنا (زي grocery: true, clothes: true)
+const CAT_CTA = { grocery: true };
+
+function openFeedbackBox() {
+  if (window.KOLLO && typeof KOLLO.openFeedback === "function") return KOLLO.openFeedback();
+  const wa = $("floatWhats");                                  // لو الصندوق مش متاح: بنرجع لواتساب
+  if (wa && wa.getAttribute("href")) window.open(wa.getAttribute("href"), "_blank", "noopener");
+}
+
+function renderCatCta() {
+  const box = $("catCta");
+  if (!box) return;
+  const on = view.type === "cat" && !searchTerm.trim() && !!CAT_CTA[view.id];
+  box.hidden = !on;
+  if (!on) return;
+  if (box.dataset.built !== "1") {
+    box.dataset.built = "1";
+    box.innerHTML = `<p class="cat-cta-q">مش لاقي المنتج اللي عايزو ؟</p>
+      <button type="button" class="cat-cta-btn" id="catCtaBtn">قدم اقتراح منتج ناقص من هنا</button>`;
+    $("catCtaBtn").addEventListener("click", openFeedbackBox);
+  }
+}
+
 function renderProducts() {
   const term = searchTerm.trim().toLowerCase();
   const searching = !!term;
@@ -588,6 +618,7 @@ function renderProducts() {
   $("productsGrid").innerHTML = list.map((p) => cardHTML(p)).join("");
   $("productsGrid").classList.toggle("solo", view.type === "brand" && !searching && list.length === 1);
   $("productsGrid").classList.toggle("few", view.type === "brand" && !searching && list.length > 1 && list.length <= 3);
+  renderCatCta();
   renderBrandBits();
   updateSavedUI();
   // قسم أكواد الخصم في صفحة العروض متوقف (عشان يرجع: شيل // من السطر اللي تحت)
@@ -1073,7 +1104,14 @@ function chosenSlot() {
   return upcomingSlots().find((s) => slotKey(s) === deliverySlot) || null;
 }
 
+// نوت دعم طلبة المدينة الجامعية: بيظهر بس لما المنطقة تكون من مناطق FREE_SLOTS (بنات/شباب)
+function syncUniNote() {
+  const el = $("uniSupportNote");
+  if (el) el.hidden = !isSlotArea($("custArea").value);
+}
+
 function renderSlots() {
+  syncUniNote();
   const wrap = $("slotWrap");
   wrap.hidden = !isSlotArea($("custArea").value);
   if (wrap.hidden) {
@@ -1146,6 +1184,7 @@ function getTotals() {
 }
 
 function renderCart() {
+  syncUniNote();
   const count = cart.reduce((s, i) => s + i.qty, 0);
   $("cartCount").textContent = count;
 

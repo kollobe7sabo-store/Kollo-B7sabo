@@ -1606,3 +1606,33 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .dorra-switch { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1.5px solid var(--d-accent, #B76E79); color: var(--d-accent, #B76E79); border-radius: 999px; padding: 7px 16px; font: 700 .95rem/1 inherit; font-family: inherit; cursor: pointer; }
 .dorra-switch:active { opacity: .75; }
 @media (max-width: 420px) { .dorra-opt-ico { width: 112px; height: 112px; } .dorra-opt-ico svg { width: 52px; height: 52px; } .dorra-gate-opts { gap: 18px; } }
+
+/* ---------- آخر صفحة القسم: "مش لاقي المنتج اللي عايزو ؟" + زرار الاقتراحات ---------- */
+.cat-cta { max-width: 520px; margin: 26px auto 36px; padding: 22px 16px; text-align: center;
+  background: var(--paper); border: 1.5px dashed var(--line); border-radius: 18px; }
+.cat-cta-q { font-weight: 800; font-size: 1.05rem; color: var(--ink); margin: 0 0 14px; }
+.cat-cta-btn { font-family: inherit; font-weight: 800; font-size: 1rem; line-height: 1;
+  background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 14px 24px; cursor: pointer; }
+.cat-cta-btn:active { transform: scale(.97); }
+
+/* ---------- نوت دعم طلبة المدينة الجامعية (في السلة عند الملاحظات) ---------- */
+.uni-note { margin: 8px 0 2px; padding: 12px 14px; border-radius: 14px; font-size: .92rem; font-weight: 700;
+  line-height: 1.75; background: #E9F7EE; border: 1px solid #C6E9D2; color: #1B6B41; }
+
+/* ---------- صفوف أفقية: بار السكرول بيتخفي والأسهم هي اللي بتحرّك ---------- */
+.hscroll, .brand-row, .thumbs { scrollbar-width: none; -ms-overflow-style: none; }
+.hscroll::-webkit-scrollbar, .brand-row::-webkit-scrollbar, .thumbs::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.hwrap { position: relative; }
+.harrow { position: absolute; top: 46%; transform: translateY(-50%); z-index: 4;
+  width: 38px; height: 38px; display: none; place-items: center; padding: 0; cursor: pointer;
+  border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  box-shadow: 0 4px 14px rgba(20,28,40,.12); transition: transform .12s ease, opacity .12s ease; }
+.harrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.harrow:active { transform: translateY(-50%) scale(.92); }
+.harrow-prev { inset-inline-start: -6px; }
+.harrow-next { inset-inline-end: -6px; }
+.harrow[hidden] { display: none !important; }
+/* الأسهم على الشاشات الكبيرة بس — على الموبايل السحب بالإصبع أنضف */
+.hwrap .harrow { display: grid; }
+.hwrap.no-scroll .harrow { display: none; }
+@media (max-width: 640px) { .hwrap .harrow { display: none; } }

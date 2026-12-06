@@ -46,7 +46,9 @@
   <nav class="tabs" id="tabs">
     <button data-tab="summary" class="on">الملخص</button>
     <button data-tab="calc">الحاسبة</button>
-    <button data-tab="sales">الشركاء والمبيعات</button>
+    <button data-tab="sales">الشركاء</button>
+    <button data-tab="grocery">البقالة</button>
+    <button data-tab="prices">المنتجات والخصم</button>
     <button data-tab="expenses">المصاريف</button>
     <button data-tab="settle">التسوية</button>
     <button data-tab="dues">المستحقات</button>
@@ -62,12 +64,22 @@
       <div class="grid2">
         <div class="box">
           <h3>تقسيم الأرباح</h3>
-          <div class="row-inline">
-            <label>نسبة عمرو %<input type="number" id="splitAmr" min="0" max="100" step="0.5"></label>
-            <label>نسبة أحمد %<input type="number" id="splitAhmed" readonly></label>
-          </div>
-          <div id="splitOut"></div>
-          <p class="muted small">النسبة بتتحفظ للاتنين. صافي الربح = العمولات + إيرادات تانية − المصاريف.</p>
+          <div id="bandsOut"></div>
+          <p class="muted small" id="paidNote"></p>
+          <details class="bands-edit">
+            <summary>تعديل التقسيمة</summary>
+            <div id="bandsEditor"></div>
+            <div class="bands-foot">
+              <span id="bandsSum" class="muted small"></span>
+              <span class="bands-btns">
+                <button class="btn small" id="bandsAdd" type="button">إضافة باند</button>
+                <button class="btn small" id="bandsReset" type="button">رجوع لآخر حفظ</button>
+                <button class="btn primary small" id="bandsSave" type="button">حفظ التقسيمة</button>
+              </span>
+            </div>
+          </details>
+          <p class="muted small">التقسيمة بتتطبق على صافي الربح (العمولات + إيرادات تانية − المصاريف) وبتتحفظ في Firestore.
+          المجموع لازم يكون 100% بالظبط عشان تتحفظ.</p>
         </div>
         <div class="box">
           <h3>عمولة كل شريك</h3>
@@ -144,10 +156,30 @@
         </div>
       </div>
       <div class="box">
-        <h3>سحب مبيعات الشركاء من أوردرات الموقع</h3>
-        <p class="muted small">بيحسب مبيعات كل بائع من الأوردرات اللي اتسلّمت في الشهر المختار أعلى الصفحة (أو الشهر الحالي لو مختار "كل الوقت")، من غير التوصيل والخصم. بعدها تسجّلها كمبيعات بضغطة، وتقدر تحدّثها لو الأرقام اتغيرت.</p>
-        <div class="actions"><button class="btn" id="pullOrders" type="button">سحب من الأوردرات</button></div>
-        <div id="ordersOut"></div>
+        <h3>أقسام الشريك والنسبة</h3>
+        <label>اختار الشريك<select id="secPartner"></select></label>
+        <div id="secList"></div>
+        <form id="secForm" class="form wide">
+          <input name="name" placeholder="اسم القسم (عطور، مكياج، بقالة...)" required>
+          <input name="pct" inputmode="decimal" placeholder="نسبتنا من سعر المنتج %" required>
+          <button class="btn primary" type="submit">إضافة قسم</button>
+        </form>
+        <p class="muted small">النسبة دي بتتخصم من <b>سعر بيع المنتج</b> (مش من الربح). النسبة بتتثبت على الأوردر أول ما يترحّل، فتغييرها بعد كده مبيغيّرش عمولات قديمة.</p>
+      </div>
+      <div class="box">
+        <h3>ربط المنتجات بالشركاء والأقسام</h3>
+        <p class="muted small">اختار لكل منتج الشريك والقسم. الأوردرات الجديدة بتاخد الربط ده وقت الطلب، وتعديله مبيأثرش على الأوردرات القديمة.</p>
+        <div class="actions">
+          <input id="linkSearch" placeholder="ابحث باسم المنتج...">
+          <button class="btn small" id="linkOnly" type="button">اللي مش مربوط بس</button>
+        </div>
+        <div id="linkList"></div>
+      </div>
+      <div class="box">
+        <h3>عمولات الشركاء من أوردرات الموقع</h3>
+        <p class="muted small">بتتحسب من الأوردرات اللي اتسلّمت بس (الملغي والمحذوف مش داخل). زر الترحيل بيسجّل العمولات في المحاسبة أول مرة، وبيعيد الحساب لو الأوردر اتعدّل، من غير ما يغيّر النسبة اللي اتثبتت.</p>
+        <div class="actions"><button class="btn primary" id="syncOrders" type="button">ترحيل أوردرات اتسلّمت</button></div>
+        <div id="commOut"></div>
       </div>
       <div class="box">
         <h3>أرباح كل شريك</h3>
@@ -156,6 +188,58 @@
       <div class="box">
         <h3>سجل المبيعات</h3>
         <div id="salesTable"></div>
+      </div>
+    </section>
+
+    <!-- البقالة -->
+    <section id="tab-grocery" class="panel" hidden>
+      <div class="box">
+        <h3>البقالة</h3>
+        <p class="muted small">منتجات البقالة بتتسحب لوحدها من الكتالوج (قسم البقالة) — أي منتج جديد يتضاف في المتجر بيظهر هنا لوحده.
+        سعر البيع والتكلفة هما نفس اللي في تاب المنتجات في لوحة الطلبات: تعديلهم من هنا بيظهر هناك، وبيأثر على الأوردرات الجديدة بس.
+        المكسب = (سعر البيع − التكلفة) × الكمية من الأوردرات اللي اتسلّمت.</p>
+        <div class="actions">
+          <input id="grocSearch" placeholder="ابحث باسم المنتج...">
+          <span id="grocSum" class="muted small"></span>
+          <button class="btn small" id="grocRefresh" type="button">تحديث</button>
+        </div>
+        <div id="grocTable"></div>
+      </div>
+    </section>
+
+    <!-- المنتجات والخصم -->
+    <section id="tab-prices" class="panel" hidden>
+      <div class="box">
+        <h3>المنتجات والتكلفة</h3>
+        <p class="muted small">كل المنتجات وأسعارها بتتسحب أوتوماتيك من المتجر — إنت بتكتب التكلفة بس.
+        التكلفة بتتحفظ في نفس مكان اللوحة، ولو المنتج ليه تكلفة في تاب عمولة ملاذ بتتاخد لوحدها.
+        الهامش = (سعر البيع اللي العميل بيشوفه − التكلفة) ÷ سعر البيع.</p>
+        <div id="missBox" class="miss"></div>
+        <div class="actions">
+          <input id="prSearch" placeholder="ابحث باسم المنتج...">
+          <input id="prExtra" inputmode="decimal" placeholder="تكلفة إضافية للقطعة (تغليف)">
+          <button class="btn small" id="prOnlyMiss" type="button">وريني الناقص بس</button>
+          <button class="btn small" id="prRefresh" type="button">تحديث</button>
+          <span id="prSum" class="muted small"></span>
+        </div>
+        <div id="prTable"></div>
+      </div>
+
+      <div class="box">
+        <h3>محاكي الخصم</h3>
+        <p class="muted small">جرّب نسبة خصم وشوف مين هيخسر. الحساب بنفس طريقة المتجر: نسبة لكل منتج (براند ← قسم ← متجر)، وبعدها السقف.</p>
+        <div class="actions">
+          <select id="simMode">
+            <option value="flat">نسبة واحدة على الكل</option>
+            <option value="coupon">كوبون بنسب لكل قسم</option>
+          </select>
+          <select id="simCoupon" hidden></select>
+          <input id="simPct" inputmode="decimal" value="10" aria-label="نسبة الخصم">
+          <input id="simRange" type="range" min="0" max="70" step="1" value="10" aria-label="نسبة الخصم">
+        </div>
+        <div id="simHead"></div>
+        <div id="simCats"></div>
+        <div id="simTable"></div>
       </div>
     </section>
 
@@ -181,6 +265,10 @@
     <section id="tab-settle" class="panel" hidden>
       <div class="box">
         <h3>التسوية بين عمرو وأحمد</h3>
+        <div class="row-inline">
+          <label>نسبة عمرو %<input type="number" id="splitAmr" min="0" max="100" step="0.5"></label>
+          <label>نسبة أحمد %<input type="number" id="splitAhmed" readonly></label>
+        </div>
         <div id="settleOut"></div>
         <p class="muted small">التسوية على كل الوقت (مش بتتأثر باختيار الشهر). الفلوس اللي في كاش الشركة المشترك مش داخلة فيها.</p>
       </div>
@@ -246,6 +334,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="products.js"></script>
 <script src="accounts.js"></script>
 </body>
 </html>
