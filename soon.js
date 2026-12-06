@@ -63,7 +63,7 @@
   if (cp) {
     // من غير أي نسبة أو مبلغ مكتوب في الصفحة (النسبة لسه بتتحدد)
     // من غير أي كلام عن مدة صلاحية الكود (اتشال بطلب عمرو)
-    $("soonOffer").textContent = "سجّل حسابك دلوقتي واستلم كود خصم على أول طلب بعد الافتتاح.";
+    $("soonOffer").textContent = "سجّل حسابك دلوقتي واستلم كود خصم على منتجات البقالة في أول طلب بعد الافتتاح.";
   } else {
     $("soonOffer").textContent = "سجّل حسابك دلوقتي وخليك أول واحد يعرف لما نفتح.";
   }
@@ -106,7 +106,14 @@
     if (c === "auth/too-many-requests") return "محاولات كتير، جرب بعد شوية";
     return "حصلت مشكلة، اتأكد من النت وجرب تاني";
   };
-  const showErr = (m) => { $("soonErr").textContent = m; $("soonErr").hidden = !m; };
+  // رسالة عادية (أحمر) أو رسالة نجاح (أخضر)
+  const showMsg = (m, ok) => {
+    const el = $("soonErr");
+    el.textContent = m || "";
+    el.hidden = !m;
+    el.classList.toggle("ok", !!m && !!ok);
+  };
+  const showErr = (m) => showMsg(m, false);
 
   function setMode(login) {
     loginMode = login;
@@ -114,9 +121,33 @@
     $("soonPass").autocomplete = login ? "current-password" : "new-password";
     $("soonBtn").textContent = login ? "دخول وشوف الكود" : "سجّل واستلم كود الخصم";
     $("soonMode").textContent = login ? "مفيش عندي حساب، عايز أسجل" : "عندي حساب بالفعل";
+    $("soonForgot").hidden = !login;   // زرار "نسيت كلمة المرور" بيظهر في وضع الدخول بس
     showErr("");
   }
   $("soonMode").addEventListener("click", () => setMode(!loginMode));
+
+  /* ---------- نسيت كلمة المرور: بيبعت لينك تغيير الباسورد على إيميل الحساب ---------- */
+  $("soonForgot").addEventListener("click", async () => {
+    showErr("");
+    const email = $("soonEmail").value.trim();
+    if (!email) { showErr("اكتب الإيميل بتاعك فوق الأول، وبعدين دوس نسيت كلمة المرور"); $("soonEmail").focus(); return; }
+    const btn = $("soonForgot");
+    btn.disabled = true;
+    try {
+      await auth.sendPasswordResetEmail(email);
+      showMsg(`بعتنالك لينك تغيير كلمة المرور على ${email}. بص على صندوق الوارد والسبام.`, true);
+    } catch (e) {
+      const c = (e && e.code) || "";
+      showErr(
+        c === "auth/user-not-found" ? "الإيميل ده مش متسجل عندنا. اتأكد من الإيميل، أو اعمل حساب جديد"
+        : c === "auth/invalid-email" ? "الإيميل مش مكتوب صح"
+        : c === "auth/too-many-requests" ? "محاولات كتير، استنى شوية وجرب تاني"
+        : c === "auth/network-request-failed" ? "مفيش نت، اتأكد من الاتصال وجرب تاني"
+        : "حصلت مشكلة، جرب تاني"
+      );
+    }
+    btn.disabled = false;
+  });
 
   $("soonSignup").addEventListener("submit", async (e) => {
     e.preventDefault();

@@ -175,6 +175,11 @@ function setupStore() {
   $("custArea").innerHTML =
     `<option value="">اختار المنطقة</option>` +
     STORE.areas.map((a) => `<option value="${a}">${a}</option>`).join("");
+  // المحافظات التانية: بتظهر بس لما يختار "محافظة أخرى"
+  const govSel = $("custGov");
+  if (govSel) govSel.innerHTML = `<option value="">اختار المحافظة</option>` +
+    (typeof OTHER_GOVS !== "undefined" ? OTHER_GOVS : []).map((g) => `<option value="${g}">${g}</option>`).join("");
+  syncGov();
 }
 
 /* ---------- التصنيفات ---------- */
@@ -490,6 +495,15 @@ function toggleSaved(id) {
   if (view.type === "saved" && !searchTerm.trim()) renderProducts(); else updateSavedUI();
 }
 
+// لينك واتساب المتجر (للتفق على المقاس في منتجات معندهاش مقاسات ثابتة)
+function waSizeHref() {
+  const num = String((typeof STORE !== "undefined" && STORE.whatsapp) || "").replace(/\D/g, "");
+  return "https://wa.me/" + num + "?text=" + encodeURIComponent("أهلاً كلو بحسابو، عايز أتفق على المقاس.");
+}
+function sizeNoteHTML(p) {
+  return p.sizeNote ? `<p class="p-sizenote">${esc(p.sizeNote)} <a href="${waSizeHref()}" target="_blank" rel="noopener">كلّمنا على واتساب</a></p>` : "";
+}
+
 function cardHTML(p, badge) {
   const b = p._offer ? p.badge : badge || p.badge;   // شارة الخصم أهم من "الأكثر مبيعاً"
   return `
@@ -503,8 +517,9 @@ function cardHTML(p, badge) {
           <span class="price">${hasSizes(p) && sizeOptions(p).length > 1 ? "من " : ""}${money(priceFrom(p))}</span>
           ${(p.oldPrice || sizeOldPrice(p, "")) && !hasSizes(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
         </div>
+        ${sizeNoteHTML(p)}
         <button class="add-btn" data-add="${p.id}" ${p.inStock ? "" : "disabled"}>
-          ${!p.inStock ? "غير متوفر حالياً" : hasSizes(p) ? "اختار " + sizeWord(p) : "أضف للسلة"}
+          ${!p.inStock ? "غير متوفر حالياً" : p.reserve ? "احجز" : hasSizes(p) ? "اختار " + sizeWord(p) : "أضف للسلة"}
         </button>
       </div>
     </article>`;
@@ -837,7 +852,7 @@ function couponCatNames(c) {
   const list = typeof CATEGORIES !== "undefined" ? CATEGORIES : [];
   return Object.keys(r).filter((k) => k.indexOf("cat:") === 0 && Number(r[k]) > 0).map((k) => {
     const id = k.slice(4);
-    const f = list.find((x) => x.id === id);
+    const f = list.find((x) => x.id === id || x.category === id);   // البقالة: القسم id بتاعه food والمنتجات category بتاعتها grocery
     return f ? f.name : id;
   });
 }
@@ -927,11 +942,11 @@ function renderCoupon(t) {
   input.value = appliedCoupon.code;
   const min = appliedCoupon.minOrder || 0;
   const cats = couponCatNames(appliedCoupon);
-  const catNote = cats.length ? `الكود ده على ${cats.join(" و ")} بس` : "";
+  const catNote = cats.length ? `الخصم على ${cats.join(" و ")} بس` : "";
   const eligible = couponCatSubtotal(appliedCoupon);
   if (t.subtotal < min) showCouponMsg(`الكود هيشتغل لما المنتجات توصل ${money(min)} (ناقص ${money(min - t.subtotal)})`, "warn");
   else if (eligible === 0) showCouponMsg(`${catNote}، ومفيش حاجة منهم في سلتك دلوقتي`, "warn");
-  else showCouponMsg(`تم تطبيق الكود${catNote ? "، " + catNote : ""}، وفّرت ${money(t.discount)}`, "ok");
+  else showCouponMsg(`تم تطبيق الكود: ${catNote || "الخصم على السلة"}، وفّرت ${money(t.discount)}`, "ok");
 }
 
 /* ---------- سلسلة الطلبات (ستريك) ---------- */
@@ -1077,6 +1092,16 @@ function renderSlots() {
   if (before !== deliverySlot) renderCart();
 }
 
+// "محافظة أخرى" = التوصيل بسعر ثابت من settings.js (STORE.otherGovernorateFee)
+const GOV_AREA = "محافظة أخرى";
+const isGovArea = () => $("custArea") && $("custArea").value === GOV_AREA;
+function chosenGov() { const g = $("custGov"); return g && $("custGovWrap") && !$("custGovWrap").hidden ? g.value : ""; }
+function syncGov() {
+  const wrap = $("custGovWrap");
+  if (!wrap) return;
+  wrap.hidden = !isGovArea();
+}
+
 function getTotals() {
   const subtotal = cart.reduce((sum, i) => {
     const p = PRODUCTS.find((x) => x.id === i.id);
@@ -1096,6 +1121,13 @@ function getTotals() {
 
   let delivery = base;
   let reason = "";
+  // محافظة تانية: سعر ثابت، ومفيش خصم سلسلة ولا ميعاد مجاني (المواعيد لأسيوط بس)
+  if (isGovArea()) {
+    const govFee = Number((typeof STORE !== "undefined" && STORE.otherGovernorateFee) || 0) || 0;
+    const gd = hasItems ? govFee : 0;
+    const gOut = { subtotal, discount, delivery: gd, total: subtotal - discount + gd, free: false, note: "", streak: st, slotText: "المركز: هنتفق عليه", gov: true };
+    return typeof window.REF_ADJUST === "function" ? window.REF_ADJUST(gOut) : gOut;
+  }
   if (st.ok) {
     const f = streakFee(st.day);
     if (f < delivery) { delivery = f; reason = "streak"; }
@@ -1316,9 +1348,11 @@ function openProduct(id) {
   $("pmSpecs").innerHTML = specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
   $("pmSpecs").hidden = !specs.length;
 
+  const sn = $("pmSizeNote");
+  if (sn) { sn.hidden = !p.sizeNote; sn.innerHTML = sizeNoteHTML(p); }
   $("pmQty").textContent = modalQty;
   $("pmAdd").disabled = !p.inStock;
-  $("pmAdd").textContent = p.inStock ? "أضف للسلة" : "غير متوفر حالياً";
+  $("pmAdd").textContent = p.inStock ? (p.reserve ? "احجز" : "أضف للسلة") : "غير متوفر حالياً";
 
   renderGallery();
   updateSavedUI();
@@ -1421,10 +1455,16 @@ function validate() {
   const normalizedWhatsapp = whatsapp.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
   if (!/^01[0125]\d{8}$/.test(normalizedWhatsapp)) { errors.push("رقم واتساب مش صحيح"); $("custWhatsapp").classList.add("invalid"); }
   if (!area) { errors.push("اختار المنطقة"); $("custArea").classList.add("invalid"); }
+  const gov = chosenGov();
+  if (isGovArea() && !gov) { errors.push("اختار المحافظة"); $("custGov").classList.add("invalid"); }
+  else $("custGov").classList.remove("invalid");
   if (isSlotArea(area) && !deliverySlot) { errors.push("اختار ميعاد التوصيل"); $("custSlot").classList.add("invalid"); }
   if (address.length < 6) { errors.push("اكتب العنوان بالتفصيل"); $("custAddress").classList.add("invalid"); }
 
-  return { errors, data: { name, phone: normalized, whatsapp: normalizedWhatsapp, area, address, notes: $("custNotes").value.trim() } };
+  // محافظة تانية: المنطقة بتتسجل بالمحافظة، والعنوان بيتكتب فيه "المركز: هنتفق عليه"
+  const finalArea = isGovArea() ? (gov ? "محافظة أخرى — " + gov : area) : area;
+  const finalAddress = isGovArea() ? (address + " · المركز: هنتفق عليه") : address;
+  return { errors, data: { name, phone: normalized, whatsapp: normalizedWhatsapp, area: finalArea, address: finalAddress, notes: $("custNotes").value.trim() } };
 }
 
 function buildMessage(d) {
@@ -1727,7 +1767,8 @@ const fataContinue = () => {
 };
 $("fataGo").addEventListener("click", fataContinue);
 $("fataSkip").addEventListener("click", fataContinue);
-$("custArea").addEventListener("change", () => { renderSlots(); renderCart(); });
+$("custArea").addEventListener("change", () => { syncGov(); renderSlots(); renderCart(); });
+if ($("custGov")) $("custGov").addEventListener("change", () => { renderCart(); });
 $("custSlot").addEventListener("change", (e) => { deliverySlot = e.target.value; renderCart(); });
 if ($("cartToastClose")) $("cartToastClose").addEventListener("click", hideCartToast);
 

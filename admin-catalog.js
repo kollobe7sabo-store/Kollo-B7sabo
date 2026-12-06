@@ -974,7 +974,7 @@
 
   function couponKeyOptions() {
     const opts = [];
-    (typeof CATEGORIES !== "undefined" ? CATEGORIES : []).filter((c) => c.id && c.id !== "all").forEach((c) => opts.push(["cat:" + c.id, "قسم: " + c.name]));
+    (typeof CATEGORIES !== "undefined" ? CATEGORIES : []).filter((c) => c.id && c.id !== "all").forEach((c) => opts.push(["cat:" + (c.category || c.id), "قسم: " + c.name]));   // البقالة: مفتاحها cat:grocery زي category بتاعة المنتجات
     const brands = {};
     (typeof PRODUCTS !== "undefined" ? PRODUCTS : []).forEach((p) => { const b = p.brand || p.vendor; if (b) brands[b] = 1; });
     Object.keys(brands).forEach((b) => opts.push(["brand:" + b, "براند/مورّد: " + b]));
