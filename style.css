@@ -1182,7 +1182,7 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .dorra .card { background: #fff; border: 1px solid var(--d-accent, #B76E79); border-radius: 14px; padding: 12px 10px 14px; }
 .dorra .card .p-name, .dorra .card .price, .dorra .card .p-vendor, .dorra .card .p-cat { color: var(--d-text, #4A2C2A); }
 .dorra .card .old-price { color: #8a8f9c; }
-.dorra #dorra-products .container { padding: 0 12px; }
+.dorra .dorra-block .container { padding: 0 12px; }
 
 /* سويتش اللغة AR | EN جنب زرار البحث */
 .lang-switch { position: relative; display: flex; direction: ltr; align-items: center; height: 34px; border: 1px solid rgba(247,245,240,.35); border-radius: 999px; overflow: hidden; margin-inline-end: 2px; }
@@ -1583,3 +1583,21 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .soon-num { margin-top: 10px; font-family: var(--mono); font-size: .9rem; color: var(--muted); letter-spacing: .04em; }
 .co-help { margin-top: 2px; }
 .co-help a { color: var(--ink); font-weight: 700; }
+
+/* ---------- دُرة: شاشة اختيار القسم (ولد ولا بنت؟) ---------- */
+.dorra-gate { text-align: center; padding: 30px 16px 46px; }
+.dorra-q { font-size: clamp(1.9rem, 7.5vw, 2.8rem); font-weight: 900; color: var(--d-accent, #B76E79); margin: 6px 0 4px; }
+.dorra-q-sub { opacity: .75; margin-bottom: 28px; font-size: 1.05rem; }
+.dorra-gate-opts { display: flex; gap: 26px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+.dorra-opt { display: flex; flex-direction: column; align-items: center; gap: 12px; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+.dorra-opt-ico { width: 138px; height: 138px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px solid var(--d-accent, #B76E79); color: var(--d-accent, #B76E79); box-shadow: 0 6px 18px rgba(0,0,0,.06); transition: transform .16s ease, background .16s ease, color .16s ease; }
+.dorra-opt-ico svg { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.dorra-opt-ico { overflow: hidden; }
+.dorra-opt-ico img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.dorra-opt:active .dorra-opt-ico { transform: scale(.95); }
+@media (hover: hover) { .dorra-opt:hover .dorra-opt-ico { background: var(--d-accent, #B76E79); color: #fff; } }
+.dorra-opt-lbl { font-weight: 800; font-size: 1.15rem; color: var(--d-text, #4A2C2A); }
+.dorra-switch-wrap { text-align: center; padding: 10px 16px 2px; }
+.dorra-switch { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1.5px solid var(--d-accent, #B76E79); color: var(--d-accent, #B76E79); border-radius: 999px; padding: 7px 16px; font: 700 .95rem/1 inherit; font-family: inherit; cursor: pointer; }
+.dorra-switch:active { opacity: .75; }
+@media (max-width: 420px) { .dorra-opt-ico { width: 112px; height: 112px; } .dorra-opt-ico svg { width: 52px; height: 52px; } .dorra-gate-opts { gap: 18px; } }

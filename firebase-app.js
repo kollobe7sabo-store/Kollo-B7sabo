@@ -324,8 +324,22 @@
 
   // الليسنر بتاع طلبات العميل: بنقفله قبل أي رسم جديد عشان ميبقاش فيه أكتر من واحد شغال
   let myOrdersUnsub = null;
+  let myOrdersUnsubGuest = null;
+  const myOrdersMap = new Map();   // طلبات الحساب + طلبات اتعملت كزائر بنفس رقم التليفون
   function stopMyOrders() {
     if (myOrdersUnsub) { try { myOrdersUnsub(); } catch (e) {} myOrdersUnsub = null; }
+    if (myOrdersUnsubGuest) { try { myOrdersUnsubGuest(); } catch (e) {} myOrdersUnsubGuest = null; }
+    myOrdersMap.clear();
+  }
+
+  // تاريخ الطلب ممكن يرجع Timestamp، أو رقم، أو نص، أو {seconds} — بنقراه كله من غير ما نقع
+  function msOf(v) {
+    if (!v) return 0;
+    if (typeof v.toMillis === "function") return v.toMillis();
+    if (typeof v === "number") return v;
+    if (typeof v.seconds === "number") return v.seconds * 1000;
+    const t = Date.parse(v);
+    return isNaN(t) ? 0 : t;
   }
 
   // الطلبات بتترسم من نفس اللقطة اللي جاية من Firestore — مفيش أي نسخة محفوظة في المتصفح
@@ -344,17 +358,17 @@
       return;
     }
     // ترتيب من الأحدث للأقدم (بنعمله هنا عشان منحتاجش فهرس مركّب في Firestore)
-    const docs = liveDocs.slice().sort((a, b) => {
-      const ta = a.data().createdAt ? a.data().createdAt.toMillis() : 0;
-      const tb = b.data().createdAt ? b.data().createdAt.toMillis() : 0;
-      return tb - ta;
-    }).slice(0, 20);
+    const docs = liveDocs.slice().sort((a, b) => msOf((a.data() || {}).createdAt) - msOf((b.data() || {}).createdAt)).reverse().slice(0, 20);
     // بيانات الطلب بتترسم كنص (textContent) مش HTML — حماية من أي كود متخبّي فيها
     const STATUS_KNOWN = Object.keys(STATUS_AR);
     box.textContent = "";
     docs.forEach((d) => {
-      const o = d.data();
-      const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
+      // كل كارت لوحده جوه try: طلب واحد فيه بيانات غريبة ميقفلش القايمة كلها
+      try {
+      const o = d.data() || {};
+      const ms = msOf(o.createdAt);
+      let when = "";
+      try { if (ms) when = new Date(ms).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }); } catch (e) {}
       const items = (Array.isArray(o.items) ? o.items : []).map((i) => `${i.name}${i.size ? " (" + i.size + ")" : ""} × ${i.qty}`).join("، ");
       const card = document.createElement("div");
       card.className = "order-card";
@@ -387,6 +401,7 @@
         card.appendChild(editBtn);
       }
       box.appendChild(card);
+      } catch (err) { console.warn("Kollo: كارت طلب", err); }
     });
   }
 
@@ -402,23 +417,59 @@
     });
   }
 
+  function paintMyOrders() {
+    const box = $("myOrders");
+    if (!box) return;
+    drawMyOrders(box, { empty: myOrdersMap.size === 0, docs: Array.from(myOrdersMap.values()) });
+  }
+
   function renderMyOrders() {
     const box = $("myOrders");
     stopMyOrders();
     if (!KOLLO.user || KOLLO.user.isAnonymous) return;
+    const uid = KOLLO.user.uid;
     box.innerHTML = `<p class="acc-loading">بنحمّل طلباتك...</p>`;
-    // listener على طلبات العميل نفسه: أول ما الأدمن يغيّر الحالة بتظهر هنا على طول من غير ريفريش
+    // 1) طلبات الحساب نفسه — أول ما الأدمن يغيّر الحالة بتظهر هنا على طول من غير ريفريش
     myOrdersUnsub = db.collection("orders")
-      .where("uid", "==", KOLLO.user.uid)
+      .where("uid", "==", uid)
       .limit(50)
       .onSnapshot(
-        (snap) => { try { drawMyOrders(box, snap); } catch (err) { console.warn(err); } },
+        (snap) => {
+          try {
+            snap.docs.forEach((d) => myOrdersMap.set(d.id, d));
+            paintMyOrders();
+          } catch (err) { console.warn("Kollo: طلباتي", err); }
+        },
         (err) => {
           console.warn("Kollo: طلباتي", err);
           box.innerHTML = `<p class="acc-empty">مقدرناش نحمّل الطلبات دلوقتي.</p>`;
         }
       );
+    // 2) طلبات اتعملت كزائر بنفس رقم تليفون الحساب (اللي بيطلب من متصفح واتساب وهو مش مسجل،
+    //    أو من جهاز تاني). من غير كده الطلب بيتسجل على حساب مجهول وميبانش في "طلباتي" خالص.
+    db.collection("users").doc(uid).get().then((prof) => {
+      const phone = prof.exists ? String((prof.data() || {}).phone || "").trim() : "";
+      if (!phone || !myOrdersUnsub) return;
+      myOrdersUnsubGuest = db.collection("orders")
+        .where("phone", "==", phone)
+        .limit(50)
+        .onSnapshot(
+          (snap) => {
+            try {
+              snap.docs.forEach((d) => {
+                const o = d.data() || {};
+                if (o.uid === uid) return;                 // طلبات الحساب نفسه (مش محتاجة تتكرر)
+                if (o.uid && o.guest !== true) return;     // طلب حساب تاني — مش بتاعه
+                myOrdersMap.set(d.id, d);
+              });
+              paintMyOrders();
+            } catch (err) { console.warn("Kollo: طلبات زائر", err); }
+          },
+          (err) => { console.warn("Kollo: طلبات زائر", err && err.code); }
+        );
+    }).catch(() => {});
   }
+
 
   /* ---------- المحفوظات على الحساب ---------- */
   let savedReady = false;

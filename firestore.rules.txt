@@ -187,8 +187,15 @@ service cloud.firestore {
           "subtotal", "discount", "coupon", "delivery", "deliveryFree",
           "total", "slotText", "payLabel",
           "uid", "email", "guest", "status", "createdAt", "store",
-          "giftId", "refWelcome", "refFrom", "marketerCode", "marketerId"
+          "giftId", "refWelcome", "refFrom", "marketerCode", "marketerId",
+          "type", "deposit"
         ])
+        // نوع الطلب: بيع عادي أو حجز. الديبوزيت (لو موجود) رقم من صفر لإجمالي الطلب.
+        && (!("type" in request.resource.data) || request.resource.data.type in ["sale", "reserve"])
+        && (!("deposit" in request.resource.data)
+            || (request.resource.data.deposit is number
+                && request.resource.data.deposit >= 0
+                && request.resource.data.deposit <= request.resource.data.total))
         && isStr(request.resource.data.name, 60)
         && request.resource.data.name.size() >= 2
         && isPhone(request.resource.data.phone)
@@ -238,10 +245,16 @@ service cloud.firestore {
         && (request.resource.data.get("refFrom", false) == false
             || exists(/databases/$(database)/documents/refFriends/$(request.auth.uid)))
         && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery;
-      // العميل يشوف طلباته هو بس، والأدمن يشوف الكل
+      // العميل يشوف طلباته هو بس، والأدمن يشوف الكل.
+      // كمان بيشوف الطلبات اللي اتعملت "كزائر" بنفس رقم التليفون المسجل في حسابه
+      // (العميل اللي بيطلب من متصفح واتساب أو من جهاز تاني وهو مش مسجل دخول) —
+      // عشان الطلب ميبانش ضايع من "طلباتي". الطلبات اللي على حساب تاني مش بتظهر.
       allow read: if request.auth != null
         && (resource.data.uid == request.auth.uid || isAdmin()
-            || (isMalazStaff() && resource.data.get("store", "") == "malaz"));
+            || (isMalazStaff() && resource.data.get("store", "") == "malaz")
+            || (resource.data.get("guest", false) == true
+                && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+                && resource.data.get("phone", "") == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("phone", "")));
       // تغيير الحالة أو المسح: الأدمن بس. موظف ملاذ يغيّر حالة طلبات ملاذ بس (وحقل الحالة وحده)
       allow update: if isAdmin()
         || (isMalazStaff()
