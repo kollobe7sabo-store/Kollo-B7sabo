@@ -462,8 +462,12 @@
     db.collection("users").doc(uid).get().then((prof) => {
       const phone = prof.exists ? String((prof.data() || {}).phone || "").trim() : "";
       if (!phone || !myOrdersUnsub) return;
+      // فلتر guest==true مهم: القاعدة بتسمح بقراءة طلبات الزائر بس، ولو الاستعلام رجّع
+      // طلب حساب تاني (أو طلب قديم من قبل ما يبقى فيه خانة guest) القاعدة بترفض الاستعلام
+      // كله، فالطلبات كانت هتختفي من غير ما العميل يعرف. بالفلاتر دي كل اللي بيرجع مسموح.
       myOrdersUnsubGuest = db.collection("orders")
         .where("phone", "==", phone)
+        .where("guest", "==", true)
         .limit(50)
         .onSnapshot(
           (snap) => {
