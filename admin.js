@@ -70,7 +70,7 @@
       const batch = db.batch();
       batch.set(db.collection("users").doc(o.uid), {
         deliveredCount: firebase.firestore.FieldValue.increment(1),
-        deliveredTotal: firebase.firestore.FieldValue.increment(Number(o.total) || 0),
+        deliveredTotal: firebase.firestore.FieldValue.increment((Number(o.total) || 0) - (Number(o.donation) || 0)),
         deliveredAt: ts
       }, { merge: true });
       batch.update(db.collection("orders").doc(o.id), { deliveredCountedAt: ts });
@@ -457,7 +457,7 @@
         meta.appendChild(txt(`ملاحظات: ${o.notes}`));
       }
       meta.appendChild(document.createElement("br"));
-      meta.appendChild(txt(`الدفع: ${o.payLabel || ""} · المنتجات: ${money(o.subtotal)}${o.discount ? ` · خصم (${o.coupon}): ${money(o.discount)}` : ""} · التوصيل: ${o.deliveryFree ? "مجاني" : money(o.delivery)}`));
+      meta.appendChild(txt(`الدفع: ${o.payLabel || ""} · المنتجات: ${money(o.subtotal)}${o.discount ? ` · خصم (${o.coupon}): ${money(o.discount)}` : ""} · التوصيل: ${o.deliveryFree ? "مجاني" : money(o.delivery)}${Number(o.donation) > 0 ? ` · دعم الطلبة: ${money(o.donation)}` : ""}`));
       card.appendChild(meta);
 
       const foot = el("div", "order-foot");

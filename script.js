@@ -1110,9 +1110,23 @@ function chosenSlot() {
 }
 
 // نوت دعم طلبة المدينة الجامعية: بيظهر بس لما المنطقة تكون من مناطق FREE_SLOTS (بنات/شباب)
+// الزرار بيضيف مبلغ الدعم على الطلب كسطر لوحده — مش منتجات ومش توصيل، وبيتصفّر لو غيّر المنطقة.
+const UNI_SUPPORT = 15;
+let uniSupportOn = false;
+
 function syncUniNote() {
   const el = $("uniSupportNote");
   if (el) el.hidden = !isSlotArea($("custArea").value);
+  renderUniSupport();
+}
+
+function renderUniSupport() {
+  const btn = $("uniSupportBtn");
+  const txt = $("uniSupportTxt");
+  if (!btn || !txt) return;
+  btn.setAttribute("aria-pressed", uniSupportOn ? "true" : "false");
+  btn.classList.toggle("on", uniSupportOn);
+  txt.textContent = uniSupportOn ? "الدعم متضاف — اضغط عشان تشيله" : `أضف ${UNI_SUPPORT} ج للدعم`;
 }
 
 function renderSlots() {
@@ -1151,6 +1165,8 @@ function getTotals() {
     return sum + sizePrice(p, i.size) * i.qty;
   }, 0);
   const discount = couponDiscount(subtotal);
+  // دعم الطلبة: مبلغ ثابت بيتزود على الطلب كسطر لوحده — مش داخل في المنتجات ولا الخصم ولا التوصيل
+  const donation = uniSupportOn && isSlotArea($("custArea").value) && cart.length ? UNI_SUPPORT : 0;
   const hasItems = cart.length > 0;
   const base = STORE.deliveryFee;
 
@@ -1168,7 +1184,7 @@ function getTotals() {
   if (isGovArea()) {
     const govFee = Number((typeof STORE !== "undefined" && STORE.otherGovernorateFee) || 0) || 0;
     const gd = hasItems ? govFee : 0;
-    const gOut = { subtotal, discount, delivery: gd, total: subtotal - discount + gd, free: false, note: "", streak: st, slotText: "المركز: هنتفق عليه", gov: true };
+    const gOut = { subtotal, discount, donation: 0, delivery: gd, total: subtotal - discount + gd, free: false, note: "", streak: st, slotText: "المركز: هنتفق عليه", gov: true };
     return typeof window.REF_ADJUST === "function" ? window.REF_ADJUST(gOut) : gOut;
   }
   if (st.ok) {
@@ -1182,7 +1198,7 @@ function getTotals() {
   if (reason === "slot") note = "توصيل مجاني لأنك اخترت ميعاد من مواعيد التوصيل المجاني";
   else if (reason === "streak") note = delivery === 0 ? "التوصيل مجاني بسبب سلسلة طلباتك" : `خصم السلسلة: التوصيل ${money(delivery)} بدل ${money(base)}`;
 
-  const out = { subtotal, discount, delivery, total: subtotal - discount + delivery, free: hasItems && delivery === 0, note, streak: st, slotText };
+  const out = { subtotal, discount, donation, delivery, total: subtotal - discount + delivery + donation, free: hasItems && delivery === 0, note, streak: st, slotText };
   // هدايا حملة الإحالة (ترحيب / صندوق مفاجأة): referral.js بيعدّل الخصم والتوصيل هنا،
   // فالسلة وشاشة الدفع والطلب المسجل كلهم بيشوفوا نفس الأرقام بالظبط.
   return typeof window.REF_ADJUST === "function" ? window.REF_ADJUST(out) : out;
@@ -1222,6 +1238,8 @@ function renderCart() {
   const t = getTotals();
   $("sumSubtotal").textContent = money(t.subtotal);
   $("sumDelivery").textContent = t.free ? "مجاني" : money(t.delivery);
+  $("donationRow").hidden = !(Number(t.donation) > 0);
+  $("sumDonation").textContent = money(Number(t.donation) || 0);
   $("discountRow").hidden = !(t.discount > 0);
   $("discountCode").textContent = appliedCoupon ? appliedCoupon.code : (t.discountLabel || "");
   $("sumDiscount").textContent = money(t.discount);
@@ -1529,6 +1547,7 @@ function buildMessage(d) {
     `المجموع: ${money(t.subtotal)}`,
     t.discount > 0 ? `الخصم (كود ${appliedCoupon.code}): ${money(t.discount)}` : null,
     `التوصيل: ${t.free ? "مجاني" : money(t.delivery)}`,
+    Number(t.donation) > 0 ? `دعم الطلبة: ${money(t.donation)}` : null,
     t.slotText ? `ميعاد التوصيل: ${t.slotText}` : null,
     t.streak.ok
       ? `🔥 سلسلة الطلبات: يوم ${t.streak.day} من ${STREAK_CFG.fees.length} (${
@@ -1811,7 +1830,17 @@ const fataContinue = () => {
 };
 $("fataGo").addEventListener("click", fataContinue);
 $("fataSkip").addEventListener("click", fataContinue);
-$("custArea").addEventListener("change", () => { syncGov(); renderSlots(); renderCart(); });
+$("custArea").addEventListener("change", () => { if (!isSlotArea($("custArea").value)) uniSupportOn = false; syncGov(); renderSlots(); renderCart(); });
+
+// زرار دعم الطلبة (جوه نوت المدينة الجامعية): بيضيف/بيشيل 15 جنيه من الطلب
+if ($("uniSupportBtn")) {
+  $("uniSupportBtn").addEventListener("click", () => {
+    if (!isSlotArea($("custArea").value)) return;
+    uniSupportOn = !uniSupportOn;
+    renderUniSupport();
+    renderCart();
+  });
+}
 if ($("custGov")) $("custGov").addEventListener("change", () => { renderCart(); });
 $("custSlot").addEventListener("change", (e) => { deliverySlot = e.target.value; renderCart(); });
 if ($("cartToastClose")) $("cartToastClose").addEventListener("click", hideCartToast);

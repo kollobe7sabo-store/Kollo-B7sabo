@@ -185,7 +185,9 @@
       const discount = Math.min(Number(order.discount) || 0, subtotal);
       const freeSlot = state.slot !== "asap" && state.slot !== "__keep";
       const delivery = !items.length ? 0 : freeSlot || origDeliveryFree ? 0 : Number(STORE && STORE.deliveryFee) || 0;
-      return { subtotal, discount, delivery, total: subtotal - discount + delivery };
+      // دعم الطلبة محفوظ على الطلب زي ما هو — بيتحسب في الإجمالي بس، مش منتجات ولا توصيل
+      const donation = !items.length ? 0 : Number(order.donation) || 0;
+      return { subtotal, discount, donation, delivery, total: subtotal - discount + delivery + donation };
     }
 
     function draw() {
@@ -361,6 +363,7 @@
       sum.appendChild(line(T("المجموع"), money(t.subtotal)));
       if (t.discount > 0) sum.appendChild(line(T("الخصم"), "− " + money(t.discount)));
       sum.appendChild(line(T("التوصيل"), t.delivery === 0 ? T("مجاني") : money(t.delivery)));
+      if (t.donation > 0) sum.appendChild(line(T("دعم الطلبة"), money(t.donation)));
       sum.appendChild(line(T("الإجمالي"), money(t.total), "oe-total"));
       body.appendChild(sum);
     }

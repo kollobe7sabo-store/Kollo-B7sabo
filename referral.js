@@ -673,7 +673,7 @@
       const out = Object.assign({}, t);
       out.discount = t.discount + best.discount;
       if (best.freeDelivery) { out.delivery = 0; out.free = true; }
-      out.total = out.subtotal - out.discount + out.delivery;
+      out.total = out.subtotal - out.discount + out.delivery + (Number(out.donation) || 0);
       out.discountLabel = best.label;
       out.giftId = best.giftId;
       out.note = (t.note ? t.note + " · " : "") + best.text + " (من صندوقك)";

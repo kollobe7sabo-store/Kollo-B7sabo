@@ -15,6 +15,9 @@
 
   /* ---------- قاموس الواجهة: النص العربي بالظبط -> الإنجليزي ---------- */
   const DICT = {
+    "دعم الطلبة": "Student support",
+    "أضف 15 ج للدعم": "Add 15 EGP support",
+    "الدعم متضاف — اضغط عشان تشيله": "Support added — tap to remove",
     "محتاج مساعدة؟": "Need help?",
     "كلّمنا على واتساب": "Chat with us on WhatsApp",
     "لو محتاج مساعدة في الطلب:": "Need help with your order?",

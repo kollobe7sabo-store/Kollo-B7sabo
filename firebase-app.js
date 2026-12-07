@@ -267,6 +267,11 @@
         if (err && err.code === "permission-denied" && order.marketerCode) {
           orderId = await commitOrder(Object.assign({}, order, { marketerCode: "", marketerId: "" }));
           KOLLO.marketerDropped = true;
+        } else if (err && err.code === "permission-denied" && Number(order.donation) > 0) {
+          // غالباً قواعد Firestore لسه مش منشورة بخانة الدعم: منسجّلش الطلب بمبلغ
+          // غير اللي العميل شايفه — بنقوله يشيل الدعم ويكمّل.
+          KOLLO.lastError = "donation";
+          return false;
         } else {
           throw err;
         }
@@ -390,6 +395,13 @@
       whenEl.textContent = when;
       card.appendChild(head);
       card.appendChild(itemsEl);
+      // دعم الطلبة: سطر لوحده في الفاتورة، منفصل عن المنتجات والتوصيل
+      if (Number(o.donation) > 0) {
+        const dnEl = document.createElement("div");
+        dnEl.className = "order-when";
+        dnEl.textContent = `دعم الطلبة: ${moneyTxt(o.donation)}`;
+        card.appendChild(dnEl);
+      }
       card.appendChild(whenEl);
       // التعديل متاح للعميل بس طول ما الطلب لسه "جديد" — أول ما يتأكد أو يتسلّم بيقفل تماماً
       if (o.status === "new" && !o.customerConfirmedAt) {

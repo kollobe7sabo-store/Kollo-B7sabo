@@ -80,7 +80,7 @@
     const box = $("statsView");
     box.textContent = "";
     const valid = orders.filter((o) => o.status !== "canceled");
-    const sum = (arr) => arr.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const sum = (arr) => arr.reduce((s, o) => s + (Number(o.total) || 0) - (Number(o.donation) || 0), 0);   // دعم الطلبة مش مبيعات
 
     const now = new Date();
     const sameDay = (d) => d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();

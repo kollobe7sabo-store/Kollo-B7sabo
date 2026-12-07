@@ -1618,6 +1618,14 @@ body.on-extra .float-whats { bottom: 98px !important; }
 /* ---------- نوت دعم طلبة المدينة الجامعية (في السلة عند الملاحظات) ---------- */
 .uni-note { margin: 8px 0 2px; padding: 12px 14px; border-radius: 14px; font-size: .92rem; font-weight: 700;
   line-height: 1.75; background: #E9F7EE; border: 1px solid #C6E9D2; color: #1B6B41; }
+.uni-note-text { margin: 0 0 10px; }
+.uni-support-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+  border: 1px solid #1B6B41; background: #fff; color: #1B6B41; font: inherit; font-weight: 800; cursor: pointer;
+  transition: background .15s ease, color .15s ease, transform .1s ease; }
+.uni-support-btn .ico { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.uni-support-btn:active { transform: scale(.97); }
+.uni-support-btn.on { background: #1B6B41; color: #fff; }
+.donation-row { color: #1B6B41; font-weight: 800; }
 
 /* ---------- صفوف أفقية: بار السكرول بيتخفي والأسهم هي اللي بتحرّك ---------- */
 .hscroll, .brand-row, .thumbs { scrollbar-width: none; -ms-overflow-style: none; }

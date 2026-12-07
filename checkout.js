@@ -215,7 +215,7 @@
     const submitBtns = [$("wizSubmit")];
     submitBtns.forEach((b) => { b.disabled = true; b.textContent = "جاري تسجيل الطلب..."; });
 
-    const orderId = await KOLLO.saveOrder({
+    const payload = {
       name: data.name, phone: data.phone, whatsapp: data.whatsapp, area: data.area,
       address: data.address, notes: data.notes || "",
       items: cart.map((i) => {
@@ -229,10 +229,17 @@
       marketerCode: window.KOLLO_MARKETER ? KOLLO_MARKETER.code : "",
       marketerId: window.KOLLO_MARKETER ? KOLLO_MARKETER.code : "",
       slotText: t.slotText || "", payLabel: PAY_LABELS[selectedPay()]
-    });
+    };
+    // دعم الطلبة: الحقل بيتبعت بس لو العميل دوس الزرار — سطر لوحده، مش داخل في المنتجات ولا الخصم ولا التوصيل
+    if (Number(t.donation) > 0) payload.donation = Number(t.donation);
+    const orderId = await KOLLO.saveOrder(payload);
 
     if (!orderId) {
       submitBtns.forEach((b) => { b.disabled = false; b.textContent = "تأكيد الطلب"; });
+      // الدعم اترفض من القواعد؟ بنشيله من السلة عشان العميل يدوس تأكيد تاني ويتحل الأمر
+      if (KOLLO.lastError === "donation") {
+        try { uniSupportOn = false; renderUniSupport(); renderCart(); } catch (e) {}
+      }
       $("formError").textContent = KOLLO.lastError === "gift-invalid"
         ? "الهدية اللي على السلة مبقاش ينفع تستخدمها (اتستخدمت قبل كده أو انتهت). شيلها من السلة وكمّل الطلب."
         : KOLLO.lastError === "ref-invalid"
@@ -245,6 +252,8 @@
         ? "كود الخصم ده لحسابات مسجلة بس. سجّل دخول أو شيل الكود."
         : KOLLO.lastError === "stock"
         ? "الكمية المطلوبة من منتج في السلة مبقتش متاحة (خلصت أو قربت تخلص). شيل المنتج أو قلّل الكمية وجرب تاني."
+        : KOLLO.lastError === "donation"
+        ? "الدعم مش متاح دلوقتي فشلناه من الطلب. إجماليك رجع زي الأول — دوس تأكيد الطلب تاني وكمّل عادي."
         : "حصلت مشكلة في تسجيل الطلب. اتأكد من النت وجرب تاني.";
       $("formError").hidden = false;
       return;   // السلة لسه زي ما هي، العميل ميخسرش حاجة

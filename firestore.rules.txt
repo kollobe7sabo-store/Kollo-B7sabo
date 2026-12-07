@@ -188,8 +188,13 @@ service cloud.firestore {
           "total", "slotText", "payLabel",
           "uid", "email", "guest", "status", "createdAt", "store",
           "giftId", "refWelcome", "refFrom", "marketerCode", "marketerId",
-          "type", "deposit"
+          "type", "deposit", "donation"
         ])
+        // دعم الطلبة (اختياري): مبلغ ثابت صغير بيتزود على الإجمالي كسطر لوحده، مش منتجات ولا توصيل
+        && (!("donation" in request.resource.data)
+            || (request.resource.data.donation is number
+                && request.resource.data.donation >= 0
+                && request.resource.data.donation <= 500))
         // نوع الطلب: بيع عادي أو حجز. الديبوزيت (لو موجود) رقم من صفر لإجمالي الطلب.
         && (!("type" in request.resource.data) || request.resource.data.type in ["sale", "reserve"])
         && (!("deposit" in request.resource.data)
@@ -244,7 +249,7 @@ service cloud.firestore {
         // علامة إن الطلب جاي من حساب دخل بكود صاحب (اللوحة بتستخدمها لصندوق صاحب اللينك)
         && (request.resource.data.get("refFrom", false) == false
             || exists(/databases/$(database)/documents/refFriends/$(request.auth.uid)))
-        && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery;
+        && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery + request.resource.data.get("donation", 0);
       // العميل يشوف طلباته هو بس، والأدمن يشوف الكل.
       // كمان بيشوف الطلبات اللي اتعملت "كزائر" بنفس رقم التليفون المسجل في حسابه
       // (العميل اللي بيطلب من متصفح واتساب أو من جهاز تاني وهو مش مسجل دخول) —
@@ -283,7 +288,7 @@ service cloud.firestore {
             && request.resource.data.discount >= 0
             && request.resource.data.discount <= request.resource.data.subtotal
             && request.resource.data.subtotal >= request.resource.data.items.size()
-            && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery
+            && request.resource.data.total == request.resource.data.subtotal - request.resource.data.discount + request.resource.data.delivery + resource.data.get("donation", 0)
             && request.resource.data.deliveryFree is bool
             && isPhone(request.resource.data.phone)
             && isStr(request.resource.data.area, 60)
