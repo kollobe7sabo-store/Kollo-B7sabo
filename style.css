@@ -355,6 +355,20 @@ body.is-home .scroll-hint { display: flex; }
 .showroom .add-btn:hover, #listView .add-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 .showroom .add-btn:disabled, #listView .add-btn:disabled { background: transparent; border-color: rgba(247,245,240,.14); color: rgba(247,245,240,.35); }
 
+/* ---- اختيار الحجم على الكارت (منتجات كل حجم بسعره) ---- */
+.card .price-row { flex-wrap: wrap; row-gap: 6px; }
+.card .price-row:empty { min-height: 1.7em; }   /* منتج لسه ماختارش حجمه: مكان السعر فاضي وبنفس الارتفاع */
+.pick-size-btn {
+  align-self: center; padding: 7px 14px; border: 1.5px solid currentColor;
+  border-radius: 999px; background: transparent; color: inherit; opacity: .75;
+  font-weight: 700; font-size: .88rem; transition: border-color .2s, color .2s, background .2s, opacity .2s;
+}
+.pick-size-btn:hover { border-color: var(--accent); color: var(--accent); opacity: 1; }
+.pick-size-btn.mini { font-size: .76rem; padding: 4px 10px; }
+.size-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.size-picks[hidden] { display: none; }
+.size-picks .size-chip { padding: 6px 12px; font-size: .85rem; min-width: 0; }
+
 /* ===== أكواد الخصم ===== */
 .codes { padding-bottom: 50px; }
 .code-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -1644,3 +1658,31 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .hwrap .harrow { display: grid; }
 .hwrap.no-scroll .harrow { display: none; }
 @media (max-width: 640px) { .hwrap .harrow { display: none; } }
+
+/* ---------- أقسام البقالة: بوابة اختيار القسم + زرار "تغيير القسم" ---------- */
+.gsec-gate { grid-column: 1 / -1; text-align: center; padding: 14px 8px 34px; }
+.gsec-q { font-size: clamp(1.35rem, 5.2vw, 1.9rem); font-weight: 900; color: var(--ink); margin: 4px 0 6px; }
+.gsec-q-sub { opacity: .72; margin: 0 0 22px; font-size: 1rem; }
+.gsec-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 14px; max-width: 760px; margin: 0 auto; }
+.gsec-opt { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--paper);
+  border: 1.5px solid var(--line); border-radius: 18px; padding: 14px 10px 12px; cursor: pointer; font-family: inherit;
+  box-shadow: var(--shadow); transition: transform .16s ease, border-color .16s ease; }
+.gsec-opt:active { transform: scale(.97); }
+@media (hover: hover) { .gsec-opt:hover { border-color: var(--accent); } }
+.gsec-ico { width: 88px; height: 88px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: #fff; border: 1.5px solid var(--line); font-size: 2.1rem; line-height: 1; }
+.gsec-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gsec-lbl { font-weight: 800; font-size: 1rem; color: var(--ink); }
+.gsec-n { font-size: .78rem; color: var(--muted); }
+.gsec-opt.off { opacity: .62; }
+.gsec-bar { text-align: center; padding: 6px 0 14px; }
+.gsec-change { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1.5px solid var(--accent);
+  color: var(--accent); border-radius: 999px; padding: 8px 18px; font: 700 .95rem/1 inherit; font-family: inherit; cursor: pointer; }
+.gsec-change:active { opacity: .75; }
+
+/* ---------- نوت أسعار البقالة (صفحة البقالة + السلة) ---------- */
+.cat-note { margin: 10px 0 14px; padding: 12px 14px; border-radius: 14px; font-size: .95rem; font-weight: 800;
+  line-height: 1.7; background: #FFF6E5; border: 1.5px solid #F2D9A6; color: #8A5A12; text-align: center; }
+.grocery-note { margin: 10px 0 12px; padding: 10px 12px; border-radius: 12px; font-size: .86rem; font-weight: 700;
+  line-height: 1.6; background: #FFF6E5; border: 1px solid #F2D9A6; color: #8A5A12; }
+.cat-cta-top { margin: 4px auto 20px; }

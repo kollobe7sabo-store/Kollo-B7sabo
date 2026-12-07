@@ -142,7 +142,9 @@
   function applyPrices() {
     if (typeof PRODUCTS === "undefined") return;
     PRODUCTS.forEach((p) => {
-      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details, sizes: p.sizes, variants: p.variants, flavours: p.flavours };
+      if (!p._base) p._base = { price: Number(p.price) || 0, oldPrice: Number(p.oldPrice) || 0, badge: p.badge || "", details: p.details, sizes: p.sizes, variants: p.variants, flavours: p.flavours, name: p.name, brand: p.brand || "" };
+      p.name = p._base.name;
+      p.brand = p._base.brand;
       p.details = p._base.details;
       p.sizes = p._base.sizes;
       p.variants = p._base.variants;
@@ -160,6 +162,9 @@
     Object.keys(C.edits).forEach((k) => {
       const p = productOf(k), e = C.edits[k];
       if (!p || !e) return;
+      // اسم المنتج والبراند من اللوحة (بيغلبوا اللي في الكود). براند "" = من غير براند.
+      if (typeof e.name === "string" && e.name.trim()) p.name = String(e.name).trim().slice(0, 80);
+      if (typeof e.brand === "string") p.brand = String(e.brand).trim().slice(0, 40);
       // وصف المنتج من اللوحة (عربي، والإنجليزي محفوظ لزرار اللغة)
       if (e.details) p.details = e.details;
       if (e.detailsEn) p.detailsEn = e.detailsEn;
@@ -188,6 +193,7 @@
       if (Number(e.cost) > 0) p.cost = Math.round(Number(e.cost));
       if (e.partnerId) p.partnerId = String(e.partnerId);
       if (e.sectionId) p.sectionId = String(e.sectionId);
+      if (e.gsec) p.gsec = String(e.gsec);
       if (Array.isArray(p.variants) && p.variants.length) {
         p.price = Math.min.apply(null, p.variants.map((v) => Number(v.price) || 0));
         p.oldPrice = 0;
@@ -220,6 +226,28 @@
         }
         p.badge = `خصم ${percent}%`;
       });
+    });
+    // البقالة: مفيش سعر مشطوب خالص (قرار عمرو 8 ديسمبر) — بنصفّر السعر القديم لأي منتج بقالة
+    // بعد كل حسابات الأسعار، سواء جه من الكود أو من اللوحة أو من باند العروض.
+    PRODUCTS.forEach((p) => {
+      if (!p || p.category !== "grocery") return;
+      p.oldPrice = 0;
+      if (Array.isArray(p.variants)) p.variants.forEach((v) => { if (v && typeof v === "object") v.oldPrice = 0; });
+      if (Array.isArray(p.sizes)) p.sizes.forEach((v) => { if (v && typeof v === "object") v.oldPrice = 0; });
+    });
+    ensureBrands();
+  }
+
+  // أي براند مكتوب على منتج من اللوحة ومش موجود في BRANDS: بنضيفه لوحده،
+  // فصفحة البراند تبقى موجودة والقايمة تفضل متسقة. ولو البراند اتشال من كل المنتجات صفحته بتختفي.
+  function ensureBrands() {
+    if (typeof BRANDS === "undefined" || typeof PRODUCTS === "undefined") return;
+    const known = new Set(BRANDS.map((b) => b && b.name));
+    PRODUCTS.forEach((p) => {
+      const b = String((p && p.brand) || "").trim();
+      if (!b || known.has(b)) return;
+      known.add(b);
+      BRANDS.push({ name: b, icon: "star", logo: "" });
     });
   }
 
@@ -328,10 +356,15 @@
       if (Number(v.cost) > 0) e.cost = Number(v.cost);
       if (v.partnerId) e.partnerId = String(v.partnerId);
       if (v.sectionId) e.sectionId = String(v.sectionId);
+      // قسم البقالة اللي الأدمن اختاره للمنتج (مجمدات/مشروبات/بقوليات/...)
+      if (typeof v.gsec === "string" && v.gsec) e.gsec = String(v.gsec).slice(0, 20);
       if (typeof v.oldPrice === "number" && v.oldPrice >= 0) e.oldPrice = v.oldPrice;
       if (Number(v.offerPercent) > 0) e.offerPercent = Number(v.offerPercent);
       if (typeof v.inOffers === "boolean") e.inOffers = v.inOffers;
       if (typeof v.inBest === "boolean") e.inBest = v.inBest;
+      // اسم المنتج والبراند من اللوحة (بيغلبوا اللي في الكود). براند "" = من غير براند.
+      if (typeof v.name === "string" && v.name.trim()) e.name = v.name.slice(0, 80);
+      if (typeof v.brand === "string") e.brand = v.brand.slice(0, 40);
       if (typeof v.details === "string" && v.details.trim()) e.details = v.details.slice(0, 2000);
       if (typeof v.detailsEn === "string" && v.detailsEn.trim()) e.detailsEn = v.detailsEn.slice(0, 2000);
       // ربط منتج (Upsell) من اللوحة: منتج مرتبط واحد + نص الرسالة
@@ -342,6 +375,7 @@
         const sl = v.sizeList.map((x) => ({
           label: String((x && x.label) || "").replace(/[<>"'&`\\]/g, "").trim().slice(0, 20),
           price: Math.max(0, Math.round(Number(x && x.price) || 0)),
+          oldPrice: Math.max(0, Math.round(Number(x && x.oldPrice) || 0)),
           image: typeof (x && x.image) === "string" && /^images\//.test(x.image) ? x.image : "",
           inStock: !(x && x.inStock === false),
           est: !!(x && x.est === true)
