@@ -28,6 +28,10 @@
   window.KOLLO_CATALOG = C;
 
   const LS = "kollo_catalog_v2";
+  // كاش ١٠ دقايق: طول ما النسخة المحفوظة أحدث من كده، منسألش Firebase خالص.
+  // الريفريش اليدوي للصفحة (أو ?fresh=1) بيتخطى الكاش وبيجيب بيانات جديدة دايمًا.
+  const CACHE_MS = 10 * 60 * 1000;
+  let cacheAt = 0;                     // وقت آخر نسخة جت من السيرفر (مش وقت الفتح)
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -300,7 +304,7 @@
 
   /* ---------- كاش المتصفح ---------- */
   function saveCache() {
-    try { localStorage.setItem(LS, JSON.stringify({ edits: C.edits, banners: C.banners, coupons: C.couponList, flags: C.flags })); } catch (e) {}
+    try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), edits: C.edits, banners: C.banners, coupons: C.couponList, flags: C.flags })); } catch (e) {}
     try {
       const j = JSON.stringify(C.customRaw || []);
       if (j.length < 1500000) localStorage.setItem(LS + "_custom", j); else localStorage.removeItem(LS + "_custom");
@@ -315,6 +319,7 @@
       } catch (e2) {}
       syncCustom(C.custom);
       if (!raw) return false;
+      cacheAt = Number(raw.at) || 0;
       if (raw.edits && typeof raw.edits === "object") C.edits = raw.edits;
       if (raw.banners && typeof raw.banners === "object") C.banners = { kollo: raw.banners.kollo || [], malath: raw.banners.malath || [] };
       if (Array.isArray(raw.coupons)) C.couponList = raw.coupons;
@@ -420,19 +425,46 @@
     return true;
   }
 
+  // الكاش لسه طازة؟
+  function cacheFresh() {
+    return !!cacheAt && Date.now() - cacheAt < CACHE_MS;
+  }
+  // ريفريش يدوي للصفحة، أو ?fresh=1: بيانات جديدة دايمًا
+  function forceFresh() {
+    try {
+      if (new URLSearchParams(location.search).has("fresh")) return true;
+      const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      return !!nav && nav.type === "reload";
+    } catch (e) { return false; }
+  }
+  // الكود المحفوظ في السلة: بنجيبه بالاسم (قراية واحدة) — الخصم بيتأكد من السيرفر وقت الطلب مش من الكاش
+  function refreshSavedCoupon() {
+    try {
+      const saved = localStorage.getItem("coupon");
+      if (saved) fetchCoupon(saved).then((cp) => { if (cp && typeof loadCoupon === "function" && typeof appliedCoupon !== "undefined" && !appliedCoupon) { appliedCoupon = loadCoupon(); if (typeof renderCart === "function") renderCart(); } });
+    } catch (e) {}
+  }
+  // نفس اللي بيحصل بعد السحب بالظبط، من غير ما نلمس وقت الكاش
+  function resumeCached() {
+    syncCustom(C.custom);
+    applyPrices();
+    applyCoupons();
+    refreshSavedCoupon();
+    rerender();
+  }
+
   function start() {
     applyPrices();
     applyCoupons();
     if (!fsReady()) return;
+    // الكاش لسه جديد: منسألش Firebase عن المنتجات والأسعار والبانرات والأكواد
+    if (cacheFresh() && !forceFresh()) { resumeCached(); return; }
     pull().then((ok) => {
       if (!ok) return;
       syncCustom(C.custom);
       applyPrices();
       applyCoupons();
-      try {
-        const saved = localStorage.getItem("coupon");
-        if (saved) fetchCoupon(saved).then((cp) => { if (cp && typeof loadCoupon === "function" && typeof appliedCoupon !== "undefined" && !appliedCoupon) { appliedCoupon = loadCoupon(); if (typeof renderCart === "function") renderCart(); } });
-      } catch (e) {}
+      refreshSavedCoupon();
       saveCache();
       rerender();
     }).catch((e) => console.warn("catalog", e));
