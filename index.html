@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <script>if(/\.github\.io$/.test(location.hostname)){location.replace("https://kollobe7sabo.kollo-company.workers.dev"+location.pathname.replace(/^\/Kollo-B7sabo/i,"").replace(/index\.html$/,"")+location.search+location.hash);}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google Analytics 4: قياس الزيارات (معرّف القياس من حساب عمرو) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-2FZEM15YDJ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag("js", new Date());
+    gtag("config", "G-2FZEM15YDJ");
+  </script>
   <!-- شبكة أمان: لو حصل خطأ في السكربت تظهر رسالة مفهومة بدل شاشة فاضية -->
   <script>
   (function () {
@@ -294,8 +302,14 @@
         <h2 id="listTitle"></h2>
       </div>
       <p class="list-sub" id="listSub" hidden></p>
+      <!-- نوت أسعار البقالة: بيظهر في قسم البقالة بس (فوق زي ما هو تحت) -->
+      <p class="cat-note" id="groceryNote" hidden>الاسعار قابلة للزيادة و النقصان نظرا لتغير اسعار السوق المحلي باستمرار</p>
+      <!-- زرار "تغيير القسم" في البقالة (بيظهر لما يكون فيه قسم مختار) -->
+      <div class="gsec-bar" id="gsecBar" hidden></div>
       <div class="brand-hero" id="brandHero" hidden></div>
       <div class="brand-row cat-brands" id="catBrands" hidden></div>
+      <!-- نفس بلوك "مش لاقي المنتج؟" بس فوق كمان (فوق المنتجات على طول) -->
+      <div class="cat-cta cat-cta-top" id="catCtaTop" hidden></div>
       <div class="grid" id="productsGrid"></div>
       <p class="empty" id="emptyMsg" hidden></p>
       <!-- آخر صفحة القسم: "مش لاقي المنتج؟" + زرار يفتح الشكاوي والمقترحات -->
@@ -383,6 +397,9 @@
           </div>
           <p class="coupon-msg" id="couponMsg" hidden></p>
         </div>
+
+        <!-- نوت أسعار البقالة في السلة: بيظهر بس لو في السلة منتجات بقالة -->
+        <p class="grocery-note" id="cartGroceryNote" hidden>الاسعار قابلة للزيادة و النقصان نظرا لتغير اسعار السوق المحلي باستمرار</p>
 
         <div class="summary">
           <div><span>المجموع</span><b id="sumSubtotal">0</b></div>

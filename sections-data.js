@@ -116,3 +116,19 @@ BRANDS.push(
   { name: MALATH.name, icon: "store", logo: MALATH.logo, page: "malath" },
   { name: DORRA.name,  icon: "pearl", logo: DORRA.logo,  page: "dorra" }
 );
+
+// ---------- 5) أقسام البقالة ----------
+//  لما العميل يفتح قسم البقالة بيختار قسم من الأقسام دي الأول، وفيه زرار "تغيير القسم" فوق.
+//  image: صورة القسم (بنجيبها من صور منتجات البقالة الموجودة). سيبه "" ويظهر إيموجي بدالها.
+//  id:    ثابت، متغيّرش. كل منتج بقالة في products.js ليه gsec: "<id القسم>".
+//  القسم اللي مفيهوش منتجات بيظهر ومكتوب عليه "قريباً"، وأول ما تضيف منتج فيه بيتفتح.
+//  تغيير قسم أي منتج: لوحة الطلبات ← المنتجات ← قسم البقالة في سطر المنتج.
+const GROCERY_SECS = [
+  { id: "frozen",  label: "مجمدات",        emoji: "❄️", image: "" },
+  { id: "drinks",  label: "مشروبات",       emoji: "🥤", image: "images/grocery/coca-cola-330.jpg" },
+  { id: "pulses",  label: "بقوليات",       emoji: "🌾", image: "images/grocery/saa-rice-1kg.jpg" },
+  { id: "cooking", label: "مستلزمات طبخ",  emoji: "🍳", image: "images/grocery/mumtaz-oil.jpg" },
+  { id: "food",    label: "منتجات غذائية", emoji: "🧀", image: "images/grocery/obour-feta-250g.jpg" },
+  { id: "treats",  label: "ترفيه وحلويات", emoji: "🍫", image: "images/grocery/pringles-original.jpg" },
+  { id: "home",    label: "مستلزمات البيت", emoji: "🧼", image: "images/grocery/fine-tissues.jpg" }
+];

@@ -249,6 +249,14 @@ const PRODUCTS = [
     specs: [["العلامة", "My Way"], ["التركيز", "Eau de Parfum"]]
   },
   {
+    id: 1156, category: "perfumes", brand: "My Way", name: "عطر Tender My Way - Eau de Parfum 55 مل",
+    price: 250, oldPrice: 300, emoji: "🧴", image: "images/tender-my-way.jpg", images: ["images/tender-my-way.jpg"], badge: "خصم", inStock: true,
+    desc: "عطر Tender My Way Eau de Parfum، 55 مل — من عروض ماي واي القوية: 250 بدل 300.",
+    details: "عطر Tender من ماي واي بتركيز Eau de Parfum وحجم 55 مل. زجاجة مستطيلة شفافة بلون دهبي دافي، وفيونكة دهبية على الغطاء، ومعاها علبتها الأصلية بنقشة ورد. رشّة واحدة بتقعد معاك اليوم، ومناسب كهدية.",
+    features: ["Eau de Parfum — تركيز عالي", "55 مل", "زجاجة دهبية بفيونكة على الغطاء", "معاه العلبة الأصلية"],
+    specs: [["العلامة", "ماي واي - My Way"], ["التركيز", "Eau de Parfum"], ["الحجم", "55 مل"], ["النوع", "حريمي"]]
+  },
+  {
     id: 34, category: "beauty", brand: "My Way", name: "غسول لين للمناطق الحساسة - Leen Intimate Wash",
     price: 90, oldPrice: 0, emoji: "🌸", image: "images/lin-intimate.png", images: ["images/lin-intimate.png"], badge: "", inStock: true,
     desc: "غسول للعناية بالمناطق الحساسة، 200 مل.",
@@ -549,7 +557,7 @@ const PRODUCTS = [
   // صفحة البقالة في كلو وقسم "منتجات البقالة" في ملاذ بيعرضوا نفس المنتجات (اللي supplier بتاعها "malath" أو فاضي).
   // المنتجين المؤقتين (901 و902) اتشالوا. المنتجات الحقيقية بتتضاف من صور عمرو.
   {
-    id: 911, category: "grocery", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة قلم (بيني)",
+    id: 911, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة قلم (بيني)",
     price: 20, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-penne-1kg.jpg", images: ["images/grocery/maleka-penne-1kg.jpg", "images/grocery/maleka-penne-400g.jpg"], badge: "", inStock: true,
     variants: [{ label: "400 جم", price: 20 }, { label: "1 كجم", price: 40 }],
     desc: "مكرونة قلم من الملكة، مابتعتجنش وبتحافظ على قوامها بعد السلق.",
@@ -558,7 +566,7 @@ const PRODUCTS = [
     specs: [["العلامة", "الملكة"], ["النوع", "قلم / بيني"]]
   },
   {
-    id: 912, category: "grocery", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة خواتم كبيرة",
+    id: 912, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة خواتم كبيرة",
     price: 20, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-bigrings-1kg.jpg", images: ["images/grocery/maleka-bigrings-1kg.jpg"], badge: "", inStock: true,
     variants: [{ label: "400 جم", price: 20 }, { label: "1 كجم", price: 40 }],
     desc: "مكرونة خواتم كبيرة من الملكة، حبة سميكة بتشيل الصوص جواها.",
@@ -567,7 +575,7 @@ const PRODUCTS = [
     specs: [["العلامة", "الملكة"], ["النوع", "خواتم كبيرة"]]
   },
   {
-    id: 913, category: "grocery", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة مرمرية (خواتم صغيرة)",
+    id: 913, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة مرمرية (خواتم صغيرة)",
     price: 20, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-smallrings-400g.jpg", images: ["images/grocery/maleka-smallrings-400g.jpg"], badge: "", inStock: true,
     variants: [{ label: "400 جم", price: 20 }],
     desc: "مكرونة مرمرية صغيرة من الملكة، مناسبة للشوربة والسلطات.",
@@ -576,7 +584,7 @@ const PRODUCTS = [
     specs: [["العلامة", "الملكة"], ["النوع", "مرمرية / خواتم صغيرة"]]
   },
   {
-    id: 914, category: "grocery", supplier: "malath", brand: "الملكة", name: "شعرية الملكة",
+    id: 914, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "شعرية الملكة",
     price: 40, oldPrice: 0, emoji: "🍜", image: "images/grocery/maleka-verm-1kg.jpg", images: ["images/grocery/maleka-verm-1kg.jpg"], badge: "", inStock: true,
     variants: [{ label: "1 كجم", price: 40 }],
     desc: "شعرية الملكة للشوربة والأرز بالشعرية.",
@@ -585,7 +593,7 @@ const PRODUCTS = [
     specs: [["العلامة", "الملكة"], ["النوع", "شعرية"]]
   },
   {
-    id: 915, category: "grocery", supplier: "malath", brand: "الملكة", name: "لسان عصفور الملكة",
+    id: 915, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "لسان عصفور الملكة",
     price: 20, oldPrice: 0, emoji: "🍚", image: "images/grocery/maleka-risoni-400g.jpg", images: ["images/grocery/maleka-risoni-400g.jpg"], badge: "", inStock: true,
     variants: [{ label: "400 جم", price: 20 }],
     desc: "لسان عصفور الملكة للشوربة والأرز.",
@@ -594,7 +602,7 @@ const PRODUCTS = [
     specs: [["العلامة", "الملكة"], ["النوع", "لسان عصفور"]]
   },
   {
-    id: 916, category: "grocery", supplier: "malath", brand: "العروسة", name: "شاي العروسة",
+    id: 916, category: "grocery", gsec: "drinks", supplier: "malath", brand: "العروسة", name: "شاي العروسة",
     price: 12, oldPrice: 0, emoji: "🍵", image: "images/grocery/arosa-tea-250g.jpg", images: ["images/grocery/arosa-tea-250g.jpg", "images/grocery/arosa-tea-100g.jpg", "images/grocery/arosa-tea-40g.jpg"], badge: "", inStock: true,
     variants: [{ label: "40 جم", price: 12 }, { label: "100 جم", price: 30 }, { label: "250 جم", price: 65 }],
     desc: "شاي العروسة الأسود، نكهة قوية ومحبوب في البيوت المصرية.",
@@ -603,7 +611,7 @@ const PRODUCTS = [
     specs: [["العلامة", "العروسة"], ["النوع", "شاي أسود"]]
   },
   {
-    id: 917, category: "grocery", supplier: "malath", brand: "الساعة", name: "أرز الساعة مصري أبيض",
+    id: 917, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الساعة", name: "أرز الساعة مصري أبيض",
     price: 38, oldPrice: 0, emoji: "🍚", image: "images/grocery/saa-rice-1kg.jpg", images: ["images/grocery/saa-rice-1kg.jpg"], badge: "", inStock: true,
     variants: [{ label: "1 كجم", price: 38 }, { label: "5 كجم", price: 175 }],
     desc: "أرز مصري أبيض من الساعة، حبة طويلة وبيتفلفل حلو.",
@@ -612,7 +620,7 @@ const PRODUCTS = [
     specs: [["العلامة", "الساعة"], ["النوع", "أرز مصري أبيض"]]
   },
   {
-    id: 918, category: "grocery", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 كلاسيك",
+    id: 918, category: "grocery", gsec: "drinks", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 كلاسيك",
     price: 7, oldPrice: 0, emoji: "☕", image: "images/grocery/nescafe-3in1-sachet.jpg", images: ["images/grocery/nescafe-3in1-sachet.jpg"], badge: "", inStock: true,
     variants: [{ label: "ساشيت", price: 7 }, { label: "علبة 24 ساشيت", price: 145 }],
     desc: "نسكافيه 3 في 1 كلاسيك، قهوة باللبن والسكر في كيس واحد.",
@@ -621,7 +629,7 @@ const PRODUCTS = [
     specs: [["العلامة", "نسكافيه"], ["النوع", "3 في 1 كلاسيك"]]
   },
   {
-    id: 919, category: "grocery", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 أوريجينال",
+    id: 919, category: "grocery", gsec: "drinks", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 أوريجينال",
     price: 7, oldPrice: 0, emoji: "☕", image: "images/grocery/nescafe-3in1-original-sachet.jpg", images: ["images/grocery/nescafe-3in1-original-sachet.jpg"], badge: "", inStock: true,
     variants: [{ label: "ساشيت", price: 7 }, { label: "علبة 24 ساشيت", price: 145 }],
     desc: "نسكافيه 3 في 1 أوريجينال، الطعم الغني الأصلي.",
@@ -630,7 +638,7 @@ const PRODUCTS = [
     specs: [["العلامة", "نسكافيه"], ["النوع", "3 في 1 أوريجينال"]]
   },
   {
-    id: 920, category: "grocery", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 ميلكي",
+    id: 920, category: "grocery", gsec: "drinks", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 ميلكي",
     price: 8, oldPrice: 0, emoji: "☕", image: "images/grocery/nescafe-3in1-milky-sachet.jpg", images: ["images/grocery/nescafe-3in1-milky-sachet.jpg"], badge: "", inStock: true,
     variants: [{ label: "ساشيت", price: 8 }, { label: "علبة 24 ساشيت", price: 160 }],
     desc: "نسكافيه 3 في 1 ميلكي، طعم لبن أكتر.",
@@ -639,7 +647,7 @@ const PRODUCTS = [
     specs: [["العلامة", "نسكافيه"], ["النوع", "3 في 1 ميلكي"]]
   },
   {
-    id: 921, category: "grocery", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 شوكولاتة",
+    id: 921, category: "grocery", gsec: "drinks", supplier: "malath", brand: "نسكافيه", name: "نسكافيه 3 في 1 شوكولاتة",
     price: 8, oldPrice: 0, emoji: "☕", image: "images/grocery/nescafe-3in1-chocolate-sachet.jpg", images: ["images/grocery/nescafe-3in1-chocolate-sachet.jpg"], badge: "", inStock: true,
     variants: [{ label: "ساشيت", price: 8 }, { label: "علبة 24 ساشيت", price: 160 }],
     desc: "نسكافيه 3 في 1 بطعم الشوكولاتة.",
@@ -648,7 +656,7 @@ const PRODUCTS = [
     specs: [["العلامة", "نسكافيه"], ["النوع", "3 في 1 شوكولاتة"]]
   },
   {
-    id: 922, category: "grocery", supplier: "malath", brand: "نسكافيه", name: "نسكافيه كابتشينو",
+    id: 922, category: "grocery", gsec: "drinks", supplier: "malath", brand: "نسكافيه", name: "نسكافيه كابتشينو",
     price: 12, oldPrice: 0, emoji: "☕", image: "images/grocery/nescafe-cappuccino-sachet.jpg", images: ["images/grocery/nescafe-cappuccino-sachet.jpg"], badge: "", inStock: true,
     variants: [{ label: "ساشيت", price: 12 }, { label: "علبة 10 ساشيت", price: 110 }],
     desc: "نسكافيه كابتشينو برغوة على الوش.",
@@ -657,7 +665,7 @@ const PRODUCTS = [
     specs: [["العلامة", "نسكافيه"], ["النوع", "كابتشينو"]]
   },
   {
-    id: 923, category: "grocery", supplier: "malath", brand: "نسكافيه", name: "نسكافيه كلاسيك",
+    id: 923, category: "grocery", gsec: "drinks", supplier: "malath", brand: "نسكافيه", name: "نسكافيه كلاسيك",
     price: 6, oldPrice: 0, emoji: "☕", image: "images/grocery/nescafe-classic-sachet.jpg", images: ["images/grocery/nescafe-classic-sachet.jpg"], badge: "", inStock: true,
     variants: [{ label: "ساشيت 1.8 جم", price: 6 }, { label: "برطمان 50 جم", price: 95 }, { label: "برطمان 100 جم", price: 178 }],
     desc: "نسكافيه كلاسيك، قهوة سادة من غير سكر ولا لبن.",
@@ -666,7 +674,7 @@ const PRODUCTS = [
     specs: [["العلامة", "نسكافيه"], ["النوع", "كلاسيك"]]
   },
   {
-    id: 924, category: "grocery", supplier: "malath", brand: "بونجورنو", name: "بونجورنو كوفي ميكس",
+    id: 924, category: "grocery", gsec: "drinks", supplier: "malath", brand: "بونجورنو", name: "بونجورنو كوفي ميكس",
     price: 7, oldPrice: 0, emoji: "☕", image: "images/grocery/bonjorno-coffee-mix.jpg", images: ["images/grocery/bonjorno-coffee-mix.jpg"], badge: "", inStock: true,
     variants: [{ label: "ساشيت", price: 7 }, { label: "علبة 12 ساشيت", price: 75 }],
     desc: "بونجورنو كوفي ميكس، قهوة باللبن جاهزة.",
@@ -675,7 +683,7 @@ const PRODUCTS = [
     specs: [["العلامة", "بونجورنو"], ["النوع", "كوفي ميكس"]]
   },
   {
-    id: 925, category: "grocery", supplier: "malath", brand: "عبور لاند", name: "جبنة فيتا عبور لاند",
+    id: 925, category: "grocery", gsec: "food", supplier: "malath", brand: "عبور لاند", name: "جبنة فيتا عبور لاند",
     price: 35, oldPrice: 0, emoji: "🧀", image: "images/grocery/obour-feta-250g.jpg", images: ["images/grocery/obour-feta-250g.jpg"], badge: "", inStock: true,
     variants: [{ label: "250 جم", price: 35 }, { label: "500 جم", price: 65 }],
     desc: "جبنة فيتا عبور لاند، مالحة وطرية وبتتقطع حلو.",
@@ -685,7 +693,7 @@ const PRODUCTS = [
   },
   // ---- بقالة الدفعة التانية (PDF كانفا، ديسمبر 2026): priceEst:true = السعر تقديري ولازم يتراجع من لوحة الطلبات (المنتجات). ID من 926 ----
   {
-    id: 926, category: "grocery", supplier: "malath", brand: "بونو", name: "ملح بونو", priceEst: true,
+    id: 926, category: "grocery", gsec: "cooking", supplier: "malath", brand: "بونو", name: "ملح بونو", priceEst: true,
     price: 8, oldPrice: 0, emoji: "🧂", image: "images/grocery/bono-salt.jpg", images: ["images/grocery/bono-salt.jpg"], badge: "", inStock: true,
     desc: "ملح طعام مكرر يودي ناعم من بونو.",
     details: "ملح طعام مكرر يودي ناعم من بونو.",
@@ -693,7 +701,7 @@ const PRODUCTS = [
     specs: [["العلامة", "بونو"]]
   },
   {
-    id: 927, category: "grocery", supplier: "malath", brand: "الخير", name: "ملح الخير", priceEst: true,
+    id: 927, category: "grocery", gsec: "cooking", supplier: "malath", brand: "الخير", name: "ملح الخير", priceEst: true,
     price: 8, oldPrice: 0, emoji: "🧂", image: "images/grocery/alkhair-salt.jpg", images: ["images/grocery/alkhair-salt.jpg"], badge: "", inStock: true,
     desc: "ملح طعام مكرر يودي ناعم من الخير.",
     details: "ملح طعام مكرر يودي ناعم من الخير.",
@@ -701,15 +709,15 @@ const PRODUCTS = [
     specs: [["العلامة", "الخير"]]
   },
   {
-    id: 928, category: "grocery", supplier: "malath", brand: "المميز", name: "زيت المميز", priceEst: true,
+    id: 928, category: "grocery", gsec: "cooking", supplier: "malath", name: "زيت الممتاز", priceEst: true,
     price: 75, oldPrice: 0, emoji: "🫒", image: "images/grocery/mumtaz-oil.jpg", images: ["images/grocery/mumtaz-oil.jpg"], badge: "", inStock: true,
-    desc: "زيت للقلي والطبخ من المميز.",
-    details: "زيت للقلي والطبخ من المميز.",
-    features: [],
-    specs: [["العلامة", "المميز"]]
+    desc: "زيت الممتاز للطبخ والقلي.",
+    details: "زيت الممتاز للطبخ والقلي — زيت نباتي للاستخدام اليومي في المطبخ. (الشركة بتعمل المنتج ده لوحده، فمفيش براند، وكل تفاصيله هنا.)",
+    features: ["مناسب للقلي والطبخ", "زيت نباتي للاستخدام اليومي"],
+    specs: [["النوع", "زيت طبخ وقلي"], ["الاستخدام", "القلي والطبخ اليومي"]]
   },
   {
-    id: 929, category: "grocery", supplier: "malath", brand: "هدية", name: "زيت هدية", priceEst: true,
+    id: 929, category: "grocery", gsec: "cooking", supplier: "malath", brand: "هدية", name: "زيت هدية", priceEst: true,
     price: 70, oldPrice: 0, emoji: "🫒", image: "images/grocery/hadia-oil.jpg", images: ["images/grocery/hadia-oil.jpg"], badge: "", inStock: true,
     desc: "زيت للطبخ والقلي من هدية.",
     details: "زيت للطبخ والقلي من هدية.",
@@ -717,7 +725,7 @@ const PRODUCTS = [
     specs: [["العلامة", "هدية"]]
   },
   {
-    id: 930, category: "grocery", supplier: "malath", brand: "حلوة", name: "زيت حلوة", priceEst: true,
+    id: 930, category: "grocery", gsec: "cooking", supplier: "malath", brand: "حلوة", name: "زيت حلوة", priceEst: true,
     price: 70, oldPrice: 0, emoji: "🫒", image: "images/grocery/halawa-oil.jpg", images: ["images/grocery/halawa-oil.jpg"], badge: "", inStock: true,
     desc: "زيت للقلي والطبخ من حلوة.",
     details: "زيت للقلي والطبخ من حلوة.",
@@ -725,7 +733,7 @@ const PRODUCTS = [
     specs: [["العلامة", "حلوة"]]
   },
   {
-    id: 931, category: "grocery", supplier: "malath", brand: "هارفست", name: "صلصة هارفست", priceEst: true,
+    id: 931, category: "grocery", gsec: "cooking", supplier: "malath", brand: "هارفست", name: "صلصة هارفست", priceEst: true,
     price: 6, oldPrice: 0, emoji: "🍅", image: "images/grocery/harvest-tomato-paste.jpg", images: ["images/grocery/harvest-tomato-paste.jpg"], badge: "", inStock: true,
     desc: "صلصة بيوريه طماطم من هارفست، من غير مواد حافظة.",
     details: "صلصة بيوريه طماطم من هارفست، من غير مواد حافظة.",
@@ -733,7 +741,7 @@ const PRODUCTS = [
     specs: [["العلامة", "هارفست"]]
   },
   {
-    id: 932, category: "grocery", supplier: "malath", brand: "هاينز", name: "صلصة هاينز", priceEst: true,
+    id: 932, category: "grocery", gsec: "cooking", supplier: "malath", brand: "هاينز", name: "صلصة هاينز", priceEst: true,
     price: 8, oldPrice: 0, emoji: "🍅", image: "images/grocery/heinz-tomato-paste.jpg", images: ["images/grocery/heinz-tomato-paste.jpg"], badge: "", inStock: true,
     desc: "صلصة طماطم من هاينز.",
     details: "صلصة طماطم من هاينز.",
@@ -741,7 +749,7 @@ const PRODUCTS = [
     specs: [["العلامة", "هاينز"]]
   },
   {
-    id: 933, category: "grocery", supplier: "malath", brand: "فاين", name: "مناديل فاين فلافي", priceEst: true,
+    id: 933, category: "grocery", gsec: "home", supplier: "malath", brand: "فاين", name: "مناديل فاين فلافي", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🧻", image: "images/grocery/fine-tissues.jpg", images: ["images/grocery/fine-tissues.jpg"], badge: "", inStock: true,
     desc: "10 مناديل معطرة ومعقمة 3 طبقات.",
     details: "10 مناديل معطرة ومعقمة 3 طبقات.",
@@ -749,7 +757,7 @@ const PRODUCTS = [
     specs: [["العلامة", "فاين"]]
   },
   {
-    id: 935, category: "grocery", supplier: "malath", brand: "البوادي", name: "طحينة البوادي", priceEst: true,
+    id: 935, category: "grocery", gsec: "cooking", supplier: "malath", brand: "البوادي", name: "طحينة البوادي", priceEst: true,
     price: 12, oldPrice: 0, emoji: "🥣", image: "images/grocery/bawadi-tahina.jpg", images: ["images/grocery/bawadi-tahina.jpg"], badge: "", inStock: true,
     desc: "طحينة 100% سمسم مطحون.",
     details: "طحينة 100% سمسم مطحون.",
@@ -757,7 +765,7 @@ const PRODUCTS = [
     specs: [["العلامة", "البوادي"]]
   },
   {
-    id: 936, category: "grocery", supplier: "malath", brand: "البوادي", name: "عسل أسود البوادي", priceEst: true,
+    id: 936, category: "grocery", gsec: "cooking", supplier: "malath", brand: "البوادي", name: "عسل أسود البوادي", priceEst: true,
     price: 45, oldPrice: 0, emoji: "🍯", image: "images/grocery/bawadi-black-honey.jpg", images: ["images/grocery/bawadi-black-honey.jpg"], badge: "", inStock: true,
     desc: "عسل أسود طبيعي من البوادي.",
     details: "عسل أسود طبيعي من البوادي.",
@@ -765,7 +773,7 @@ const PRODUCTS = [
     specs: [["العلامة", "البوادي"]]
   },
   {
-    id: 937, category: "grocery", supplier: "malath", brand: "رودس", name: "جبنة رودس",
+    id: 937, category: "grocery", gsec: "food", supplier: "malath", brand: "رودس", name: "جبنة رودس",
     price: 60, oldPrice: 0, emoji: "🧀", image: "images/grocery/rodes-feta.jpg", images: ["images/grocery/rodes-feta.jpg", "images/grocery/rodes-cheddar.jpg"], badge: "", inStock: true,
     variants: [{ label: "فيتا 1 كجم", price: 110, image: "images/grocery/rodes-feta.jpg", est: true }, { label: "شيدر 250 جم", price: 45, image: "images/grocery/rodes-cheddar.jpg", est: true }],
     variantWord: "النوع",
@@ -775,7 +783,7 @@ const PRODUCTS = [
     specs: [["العلامة", "رودس"]]
   },
   {
-    id: 938, category: "grocery", supplier: "malath", brand: "كرانشي", name: "كرانشي سجق حار", priceEst: true,
+    id: 938, category: "grocery", gsec: "treats", supplier: "malath", brand: "كرانشي", name: "كرانشي سجق حار", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🥔", image: "images/grocery/crunchy-sausage-chips.jpg", images: ["images/grocery/crunchy-sausage-chips.jpg"], badge: "", inStock: true,
     desc: "شيبسي كرانشي بطعم السجق الحار.",
     details: "شيبسي كرانشي بطعم السجق الحار.",
@@ -783,7 +791,7 @@ const PRODUCTS = [
     specs: [["العلامة", "كرانشي"]]
   },
   {
-    id: 939, category: "grocery", supplier: "malath", brand: "شيبسي", name: "شيبسي",
+    id: 939, category: "grocery", gsec: "treats", supplier: "malath", brand: "شيبسي", name: "شيبسي",
     price: 10, oldPrice: 0, emoji: "🥔", image: "images/grocery/chipsy-cheese.jpg", images: ["images/grocery/chipsy-cheese.jpg", "images/grocery/chipsy-chili-lime.jpg"], badge: "", inStock: true,
     variants: [{ label: "جبنة متبلة", price: 10, image: "images/grocery/chipsy-cheese.jpg", est: true }, { label: "شطة وليمون", price: 10, image: "images/grocery/chipsy-chili-lime.jpg", est: true }],
     variantWord: "النكهة",
@@ -793,7 +801,7 @@ const PRODUCTS = [
     specs: [["العلامة", "شيبسي"]]
   },
   {
-    id: 940, category: "grocery", supplier: "malath", brand: "تايجر", name: "تايجر",
+    id: 940, category: "grocery", gsec: "food", supplier: "malath", brand: "تايجر", name: "تايجر",
     price: 10, oldPrice: 0, emoji: "🥔", image: "images/grocery/tiger-cheese.jpg", images: ["images/grocery/tiger-cheese.jpg", "images/grocery/tiger-chili.jpg"], badge: "", inStock: true,
     variants: [{ label: "جبنة متبلة", price: 10, image: "images/grocery/tiger-cheese.jpg", est: true }, { label: "شطة وفلفل", price: 10, image: "images/grocery/tiger-chili.jpg", est: true }],
     variantWord: "النكهة",
@@ -803,7 +811,7 @@ const PRODUCTS = [
     specs: [["العلامة", "تايجر"]]
   },
   {
-    id: 941, category: "grocery", supplier: "malath", brand: "شيتوس", name: "شيتوس",
+    id: 941, category: "grocery", gsec: "treats", supplier: "malath", brand: "شيتوس", name: "شيتوس",
     price: 10, oldPrice: 0, emoji: "🧀", image: "images/grocery/cheetos-flamin-hot.jpg", images: ["images/grocery/cheetos-flamin-hot.jpg", "images/grocery/cheetos-puffs.jpg"], badge: "", inStock: true,
     variants: [{ label: "كرنشي فلامين هوت", price: 15, image: "images/grocery/cheetos-flamin-hot.jpg", est: true }, { label: "بافس", price: 5, image: "images/grocery/cheetos-puffs.jpg", est: true }],
     variantWord: "النوع",
@@ -813,7 +821,7 @@ const PRODUCTS = [
     specs: [["العلامة", "شيتوس"]]
   },
   {
-    id: 942, category: "grocery", supplier: "malath", brand: "بيج شيبس", name: "بيج شيبس",
+    id: 942, category: "grocery", gsec: "treats", supplier: "malath", brand: "بيج شيبس", name: "بيج شيبس",
     price: 10, oldPrice: 0, emoji: "🥔", image: "images/grocery/bigchips-sweet-pepper.jpg", images: ["images/grocery/bigchips-sweet-pepper.jpg", "images/grocery/bigchips-sweet-lime.jpg"], badge: "", inStock: true,
     variants: [{ label: "بالفلفل الحلو", price: 10, image: "images/grocery/bigchips-sweet-pepper.jpg", est: true }, { label: "بالليمون الحلو", price: 10, image: "images/grocery/bigchips-sweet-lime.jpg", est: true }],
     variantWord: "النكهة",
@@ -823,7 +831,7 @@ const PRODUCTS = [
     specs: [["العلامة", "بيج شيبس"]]
   },
   {
-    id: 943, category: "grocery", supplier: "malath", brand: "برينجلز", name: "برينجلز",
+    id: 943, category: "grocery", gsec: "treats", supplier: "malath", brand: "برينجلز", name: "برينجلز",
     price: 55, oldPrice: 0, emoji: "🥫", image: "images/grocery/pringles-original.jpg", images: ["images/grocery/pringles-original.jpg", "images/grocery/pringles-sour-cream.jpg"], badge: "", inStock: true,
     variants: [{ label: "أوريجنال 165 جم", price: 90, image: "images/grocery/pringles-original.jpg", est: true }, { label: "كريمة وبصل 40 جم", price: 35, image: "images/grocery/pringles-sour-cream.jpg", est: true }],
     variantWord: "النوع",
@@ -833,7 +841,7 @@ const PRODUCTS = [
     specs: [["العلامة", "برينجلز"]]
   },
   {
-    id: 944, category: "grocery", supplier: "malath", brand: "كوكاكولا", name: "كوكاكولا",
+    id: 944, category: "grocery", gsec: "drinks", supplier: "malath", brand: "كوكاكولا", name: "كوكاكولا",
     price: 15, oldPrice: 0, emoji: "🥤", image: "images/grocery/coca-cola-330.jpg", images: ["images/grocery/coca-cola-330.jpg"], badge: "", inStock: true,
     variants: [{ label: "علبة 330 مل", price: 15, image: "images/grocery/coca-cola-330.jpg", est: true }],
     variantWord: "الحجم",
@@ -843,7 +851,7 @@ const PRODUCTS = [
     specs: [["العلامة", "كوكاكولا"]]
   },
   {
-    id: 945, category: "grocery", supplier: "malath", brand: "بيبسي", name: "بيبسي",
+    id: 945, category: "grocery", gsec: "drinks", supplier: "malath", brand: "بيبسي", name: "بيبسي",
     price: 15, oldPrice: 0, emoji: "🥤", image: "images/grocery/pepsi-355.jpg", images: ["images/grocery/pepsi-355.jpg"], badge: "", inStock: true,
     variants: [{ label: "علبة 355 مل", price: 15, image: "images/grocery/pepsi-355.jpg", est: true }],
     variantWord: "الحجم",
@@ -853,7 +861,7 @@ const PRODUCTS = [
     specs: [["العلامة", "بيبسي"]]
   },
   {
-    id: 946, category: "grocery", supplier: "malath", brand: "ريد بول", name: "ريد بول", priceEst: true,
+    id: 946, category: "grocery", gsec: "drinks", supplier: "malath", brand: "ريد بول", name: "ريد بول", priceEst: true,
     price: 60, oldPrice: 0, emoji: "⚡", image: "images/grocery/redbull-250.jpg", images: ["images/grocery/redbull-250.jpg"], badge: "", inStock: true,
     desc: "مشروب طاقة ريد بول.",
     details: "مشروب طاقة ريد بول.",
@@ -862,7 +870,7 @@ const PRODUCTS = [
   },
   // ---- بقالة جديدة: من صور عمرو (ديسمبر 2026). الأسعار مبدئية (priceEst) لحد ما تتأكد — ID من 1144 ----
   {
-    id: 1144, category: "grocery", supplier: "kollo", brand: "أدم", name: "مكرونة أدم إسباجتي", priceEst: true,
+    id: 1144, category: "grocery", gsec: "pulses", supplier: "kollo", brand: "أدم", name: "مكرونة أدم إسباجتي", priceEst: true,
     price: 20, oldPrice: 0, emoji: "🍝", image: "images/grocery/adm-spaghetti-350g.jpg", images: ["images/grocery/adm-spaghetti-350g.jpg"], badge: "", inStock: true,
     desc: "مكرونة إسباجتي من أدم، عبوة 350 جم.",
     details: "مكرونة إسباجتي من أدم، عبوة 350 جم. تنفع للصوص الأحمر والبشاميل والسلطات.",
@@ -870,7 +878,7 @@ const PRODUCTS = [
     specs: [["العلامة", "أدم"], ["الوزن", "350 جم"]]
   },
   {
-    id: 1145, category: "grocery", supplier: "kollo", brand: "سافانا", name: "صابونة سافانا كلاسيك", priceEst: true,
+    id: 1145, category: "grocery", gsec: "home", supplier: "kollo", brand: "سافانا", name: "صابونة سافانا كلاسيك", priceEst: true,
     price: 25, oldPrice: 0, emoji: "🧼", image: "images/grocery/savannah-classic-soap-120g.jpg", images: ["images/grocery/savannah-classic-soap-120g.jpg"], badge: "", inStock: true,
     desc: "صابونة Savannah كلاسيك بيوتي سوب بريحة الزهور، 120 جم.",
     details: "صابونة Savannah كلاسيك بيوتي سوب، عبوة 120 جم (4.23 أونصة).",
@@ -878,7 +886,7 @@ const PRODUCTS = [
     specs: [["العلامة", "Savannah"], ["الوزن", "120 جم"]]
   },
   {
-    id: 1146, category: "grocery", supplier: "kollo", brand: "دلفين", name: "دلفين تونة مفتتة بالفلفل الحار", priceEst: true,
+    id: 1146, category: "grocery", gsec: "food", supplier: "kollo", brand: "دلفين", name: "دلفين تونة مفتتة بالفلفل الحار", priceEst: true,
     price: 65, oldPrice: 0, emoji: "🐟", image: "images/grocery/delfin-tuna-hot-pepper.jpg", images: ["images/grocery/delfin-tuna-hot-pepper.jpg"], badge: "", inStock: true,
     desc: "تونة مفتتة بالفلفل الحار من دلفين، في علبة معدنية.",
     details: "تونة مفتتة بالفلفل الحار من دلفين، في علبة معدنية.",
@@ -886,7 +894,7 @@ const PRODUCTS = [
     specs: [["العلامة", "دلفين"], ["النوع", "مفتتة بالفلفل الحار"]]
   },
   {
-    id: 1147, category: "grocery", supplier: "kollo", brand: "دلفين", name: "دلفين تونة مفتتة", priceEst: true,
+    id: 1147, category: "grocery", gsec: "food", supplier: "kollo", brand: "دلفين", name: "دلفين تونة مفتتة", priceEst: true,
     price: 60, oldPrice: 0, emoji: "🐟", image: "images/grocery/delfin-tuna-flakes.jpg", images: ["images/grocery/delfin-tuna-flakes.jpg"], badge: "", inStock: true,
     desc: "تونة مفتتة من دلفين، في علبة معدنية.",
     details: "تونة مفتتة من دلفين، في علبة معدنية.",
@@ -894,7 +902,7 @@ const PRODUCTS = [
     specs: [["العلامة", "دلفين"], ["النوع", "مفتتة"]]
   },
   {
-    id: 1148, category: "grocery", supplier: "kollo", brand: "سنيوريتا", name: "ويندوز سناك جبنة", priceEst: true,
+    id: 1148, category: "grocery", gsec: "treats", supplier: "kollo", brand: "سنيوريتا", name: "ويندوز سناك جبنة", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🧀", image: "images/grocery/senyorita-windows-cheese.jpg", images: ["images/grocery/senyorita-windows-cheese.jpg"], badge: "", inStock: true,
     desc: "سناك ويندوز بطعم الجبنة من سنيوريتا.",
     details: "سناك ويندوز بطعم الجبنة من سنيوريتا.",
@@ -902,7 +910,7 @@ const PRODUCTS = [
     specs: [["العلامة", "سنيوريتا"], ["الطعم", "جبنة"]]
   },
   {
-    id: 1149, category: "grocery", supplier: "kollo", brand: "إندومي", name: "سوبر ميني نودلز نكهة خضار", priceEst: true,
+    id: 1149, category: "grocery", gsec: "food", supplier: "kollo", brand: "إندومي", name: "سوبر ميني نودلز نكهة خضار", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🍜", image: "images/grocery/supermini-noodles-vegetables.jpg", images: ["images/grocery/supermini-noodles-vegetables.jpg"], badge: "", inStock: true,
     desc: "نودلز سريعة التحضير سوبر ميني بنكهة الخضار.",
     details: "نودلز سريعة التحضير سوبر ميني بنكهة الخضار.",
@@ -910,7 +918,7 @@ const PRODUCTS = [
     specs: [["العلامة", "SuperMini"], ["النكهة", "خضار"]]
   },
   {
-    id: 1150, category: "grocery", supplier: "kollo", brand: "بريك", name: "بريك فريش بالأعشاب والخضار", priceEst: true,
+    id: 1150, category: "grocery", gsec: "food", supplier: "kollo", brand: "بريك", name: "بريك فريش بالأعشاب والخضار", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🍟", image: "images/grocery/break-fresh-herbs.jpg", images: ["images/grocery/break-fresh-herbs.jpg"], badge: "", inStock: true,
     desc: "شيبس بريك فريش بطعم الأعشاب والخضار.",
     details: "شيبس بريك فريش بطعم الأعشاب والخضار.",
@@ -918,15 +926,15 @@ const PRODUCTS = [
     specs: [["العلامة", "Break"], ["الطعم", "أعشاب وخضار"]]
   },
   {
-    id: 1151, category: "grocery", supplier: "kollo", brand: "ماكين فودز", name: "مرقة دجاجة", priceEst: true,
+    id: 1151, category: "grocery", gsec: "cooking", supplier: "kollo", brand: "فاين فودز", name: "مرقة دجاجة", priceEst: true,
     price: 5, oldPrice: 0, emoji: "🍗", image: "images/grocery/makin-chicken-stock.jpg", images: ["images/grocery/makin-chicken-stock.jpg"], badge: "", inStock: true,
-    desc: "مرقة دجاجة من ماكين فودز.",
-    details: "مرقة دجاجة من ماكين فودز.",
+    desc: "مرقة دجاجة من فاين فودز.",
+    details: "مرقة دجاجة من فاين فودز.",
     features: [],
-    specs: [["العلامة", "ماكين فودز"], ["النوع", "مرقة دجاجة"]]
+    specs: [["العلامة", "فاين فودز"], ["النوع", "مرقة دجاجة"]]
   },
   {
-    id: 1152, category: "grocery", supplier: "kollo", brand: "ماجي", name: "ماجي مرقة الدجاج", priceEst: true,
+    id: 1152, category: "grocery", gsec: "cooking", supplier: "kollo", brand: "ماجي", name: "ماجي مرقة الدجاج", priceEst: true,
     price: 5, oldPrice: 0, emoji: "🍗", image: "images/grocery/maggi-chicken-stock.jpg", images: ["images/grocery/maggi-chicken-stock.jpg"], badge: "", inStock: true,
     desc: "مرقة الدجاج ماجي — طعم وتوفير.",
     details: "مرقة الدجاج ماجي — طعم وتوفير.",
@@ -934,7 +942,7 @@ const PRODUCTS = [
     specs: [["العلامة", "ماجي"], ["النوع", "مرقة دجاج"]]
   },
   {
-    id: 1153, category: "grocery", supplier: "kollo", brand: "دريم", name: "دريم فانيليا بالسكر", priceEst: true,
+    id: 1153, category: "grocery", gsec: "cooking", supplier: "kollo", brand: "دريم", name: "دريم فانيليا بالسكر", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🍮", image: "images/grocery/dream-vanilla-sugar.jpg", images: ["images/grocery/dream-vanilla-sugar.jpg"], badge: "", inStock: true,
     desc: "فانيليا بالسكر من دريم.",
     details: "فانيليا بالسكر من دريم، للكيك والحلويات.",
@@ -942,7 +950,7 @@ const PRODUCTS = [
     specs: [["العلامة", "Dream"], ["النوع", "فانيليا بالسكر"]]
   },
   {
-    id: 1154, category: "grocery", supplier: "kollo", brand: "الملك", name: "فانيلين الملك بالسكر 1 جم", priceEst: true,
+    id: 1154, category: "grocery", gsec: "cooking", supplier: "kollo", brand: "الملك", name: "فانيلين الملك بالسكر 1 جم", priceEst: true,
     price: 5, oldPrice: 0, emoji: "🍦", image: "images/grocery/elmelouk-vanillin-1g.jpg", images: ["images/grocery/elmelouk-vanillin-1g.jpg"], badge: "", inStock: true,
     desc: "فانيلين بالسكر من الملك، كيس 1 جم.",
     details: "فانيلين بالسكر من الملك (T&G Elmelouk)، كيس 1 جم.",
@@ -950,7 +958,7 @@ const PRODUCTS = [
     specs: [["العلامة", "الملك T&G"], ["الوزن", "1 جم"]]
   },
   {
-    id: 1155, category: "grocery", supplier: "kollo", brand: "روابي", name: "روابي", priceEst: true,
+    id: 1155, category: "grocery", gsec: "cooking", supplier: "kollo", brand: "روابي", name: "روابي", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🧈", image: "images/grocery/rawaby-sachet.jpg", images: ["images/grocery/rawaby-sachet.jpg"], badge: "", inStock: true,
     desc: "سمنة روابي بطعم فلاحي، 100% غير مهدرج.",
     details: "سمنة روابي — طعم فلاحي و تحدي. 100% غير مهدرج (non-hydrogenated)، الاختيار الأفضل لصحة عيلتك.",
@@ -1740,12 +1748,12 @@ const BRANDS = [
   { name: "عبور لاند", icon: "basket", logo: "" },
   { name: "بونو", icon: "basket", logo: "", group: "grocery" },
   { name: "الخير", icon: "basket", logo: "", group: "grocery" },
-  { name: "المميز", icon: "drop", logo: "", group: "grocery" },
   { name: "هدية", icon: "drop", logo: "", group: "grocery" },
   { name: "حلوة", icon: "drop", logo: "", group: "grocery" },
   { name: "هارفست", icon: "pot", logo: "", group: "grocery" },
   { name: "هاينز", icon: "pot", logo: "", group: "grocery" },
   { name: "فاين", icon: "basket", logo: "", group: "grocery" },
+  { name: "فاين فودز", icon: "pot", logo: "", group: "grocery" },
   { name: "روابي", icon: "pot", logo: "", group: "grocery" },
   { name: "البوادي", icon: "pot", logo: "", group: "grocery" },
   { name: "رودس", icon: "basket", logo: "", group: "grocery" },

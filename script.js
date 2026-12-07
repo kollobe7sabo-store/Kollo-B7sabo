@@ -124,6 +124,60 @@ function sizeWord(p) {
   if (p && p.variantWord) return p.variantWord;
   return hasSizes(p) ? "الحجم" : "المقاس";
 }
+/* ---------- اختيار الحجم من الكارت ---------- */
+// منتج أحجامه بسعرها: الكارت مبيوريش سعر خالص، بيوري زرار "اختار الحجم".
+// أول ما العميل يختار، سعر الحجم بيظهر على الكارت ويفضل محفوظ على جهازه.
+// (الملابس اللي كل مقاساتها بنفس السعر بتفضل زي ما هي: السعر ظاهر ومحدش محتاج يختار عشان يعرف السعر)
+function sizePricesDiffer(p) {
+  const o = sizeOptions(p);
+  if (o.length < 2) return false;
+  return new Set(o.map((x) => Number(x.price) || 0)).size > 1;
+}
+function needsSizePick(p) { return sizePricesDiffer(p); }
+let cardSizes = {};
+try {
+  const cs = JSON.parse(localStorage.getItem("kollo_card_sizes") || "{}");
+  cardSizes = cs && typeof cs === "object" ? cs : {};
+} catch (e) { cardSizes = {}; }
+// الحجم المختار على الكارت (بيرجع فاضي لو المنتج مش من نوع الأحجام بسعرها أو الحجم اتشال)
+function cardSize(id) {
+  const p = PRODUCTS.find((x) => x.id === Number(id));
+  if (!p || !needsSizePick(p)) return "";
+  const s = cardSizes[String(p.id)] || "";
+  return sizeOf(p, s) ? s : "";
+}
+function saveCardSizes() {
+  try { localStorage.setItem("kollo_card_sizes", JSON.stringify(cardSizes)); } catch (e) {}
+}
+function setCardSize(id, size) {
+  const p = PRODUCTS.find((x) => x.id === Number(id));
+  if (!p) return;
+  if (size && sizeOf(p, size)) cardSizes[String(p.id)] = size;
+  else delete cardSizes[String(p.id)];
+  saveCardSizes();
+  refreshCard(p.id);
+}
+// بنعيد رسم كروت المنتج ده في أي مكان ظاهر (الرئيسية، الأقسام، الأكثر مبيعاً)
+function refreshCard(id) {
+  const p = PRODUCTS.find((x) => x.id === Number(id));
+  if (!p) return;
+  document.querySelectorAll("article.card").forEach((c) => {
+    const b = c.querySelector("[data-add]");
+    if (!b || Number(b.dataset.add) !== p.id) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = cardHTML(p).trim();
+    const fresh = tmp.firstElementChild;
+    if (fresh) c.replaceWith(fresh);
+  });
+}
+// فتح وقفل شرائح الأحجام تحت سعر الكارت
+function toggleSizePicks(id) {
+  const box = document.querySelector(`[data-picks="${Number(id)}"]`);
+  if (!box) return;
+  const willOpen = box.hidden;
+  document.querySelectorAll("[data-picks]").forEach((b) => { b.hidden = true; });
+  box.hidden = !willOpen;
+}
 function saveCart() {
   try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {}
 }
@@ -507,16 +561,51 @@ function toggleSaved(id) {
 }
 
 // لينك واتساب المتجر (للتفق على المقاس في منتجات معندهاش مقاسات ثابتة)
-function waSizeHref() {
+// الرسالة فيها اسم المنتج عشان اللي بيستقبل يعرف العميل بيقصد إيه، والسعر لو المنتج مالوش مقاسات
+function waSizeHref(p) {
   const num = String((typeof STORE !== "undefined" && STORE.whatsapp) || "").replace(/\D/g, "");
-  return "https://wa.me/" + num + "?text=" + encodeURIComponent("أهلاً كلو بحسابو، عايز أتفق على المقاس.");
+  const nm = p && p.name ? String(p.name).trim() : "";
+  const pr = p && !hasSizes(p) ? Number(priceFrom(p)) || 0 : 0;
+  const msg = nm
+    ? `أهلاً كلو بحسابو، عايز أتفق على المقاس بتاع "${nm}"` + (pr > 0 ? ` — السعر ${money(pr)}.` : ".")
+    : "أهلاً كلو بحسابو، عايز أتفق على المقاس.";
+  return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
 }
 function sizeNoteHTML(p) {
-  return p.sizeNote ? `<p class="p-sizenote">${esc(p.sizeNote)} <a href="${waSizeHref()}" target="_blank" rel="noopener">كلّمنا على واتساب</a></p>` : "";
+  return p.sizeNote ? `<p class="p-sizenote">${esc(p.sizeNote)} <a href="${esc(waSizeHref(p))}" target="_blank" rel="noopener">كلّمنا على واتساب</a></p>` : "";
 }
 
 function cardHTML(p, badge) {
   const b = p._offer ? p.badge : badge || p.badge;   // شارة الخصم أهم من "الأكثر مبيعاً"
+  const opts = sizeOptions(p);
+  const pick = needsSizePick(p);                     // أحجام بسعرها: مفيش سعر غير بعد ما العميل يختار
+  const chosen = pick ? cardSize(p.id) : "";
+  const oneSize = !pick && opts.length === 1 ? opts[0] : null;   // مقاس واحد بسعر خاص: بيتضاف على طول
+  const addSize = pick ? chosen : oneSize ? oneSize.label : "";
+  const oldOf = chosen ? sizeOldPrice(p, chosen) : 0;
+  // مفيش سعر ولا زرار في مكان السعر قبل ما العميل يختار الحجم: زرار "اختار الحجم" تحت هو اللي بيفتح الاختيار
+  const priceHTML = pick
+    ? (chosen
+        ? `<span class="price">${money(sizePrice(p, chosen))}</span>`
+          + (oldOf > sizePrice(p, chosen) ? `<span class="old-price">${money(oldOf)}</span>` : "")
+          + `<button type="button" class="pick-size-btn mini" data-sizes="${p.id}">تغيير ${sizeWord(p)}</button>`
+        : "")
+    : `<span class="price">${opts.length > 1 ? "من " : ""}${money(priceFrom(p))}</span>`
+      + `${(p.oldPrice || sizeOldPrice(p, "")) && !hasSizes(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}`;
+  const picksHTML = pick
+    ? `<div class="size-picks" data-picks="${p.id}" hidden>${opts
+        .map((o) => `<button type="button" class="size-chip${o.inStock ? "" : " out"}" data-prod="${p.id}" data-csize="${esc(o.label)}"${o.inStock ? "" : " disabled"}>${esc(o.label)}</button>`)
+        .join("")}</div>`
+    : "";
+  const addLabel = !p.inStock
+    ? "غير متوفر حالياً"
+    : p.reserve
+    ? "احجز"
+    : pick && !chosen
+    ? "اختار " + sizeWord(p)
+    : !pick && hasSizes(p)
+    ? "اختار " + sizeWord(p)
+    : "أضف للسلة";
   return `
     <article class="card">
       ${b ? `<span class="badge">${esc(b)}</span>` : ""}
@@ -524,13 +613,11 @@ function cardHTML(p, badge) {
       <div class="p-img ${p.image ? "has-photo" : ""}" data-open="${p.id}">${productImage(p)}</div>
       <div class="p-body">
         <h3 class="p-name" data-open="${p.id}">${esc(p.name)}</h3>
-        <div class="price-row">
-          <span class="price">${hasSizes(p) && sizeOptions(p).length > 1 ? "من " : ""}${money(priceFrom(p))}</span>
-          ${(p.oldPrice || sizeOldPrice(p, "")) && !hasSizes(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}
-        </div>
+        <div class="price-row">${priceHTML}</div>
+        ${picksHTML}
         ${sizeNoteHTML(p)}
-        <button class="add-btn" data-add="${p.id}" ${p.inStock ? "" : "disabled"}>
-          ${!p.inStock ? "غير متوفر حالياً" : p.reserve ? "احجز" : hasSizes(p) ? "اختار " + sizeWord(p) : "أضف للسلة"}
+        <button class="add-btn" data-add="${p.id}"${addSize ? ` data-size="${esc(addSize)}"` : ""} ${p.inStock ? "" : "disabled"}>
+          ${addLabel}
         </button>
       </div>
     </article>`;
@@ -547,18 +634,56 @@ function openFeedbackBox() {
 }
 
 function renderCatCta() {
-  const box = $("catCta");
-  if (!box) return;
-  const on = view.type === "cat" && !searchTerm.trim() && !!CAT_CTA[view.id];
-  box.hidden = !on;
-  if (!on) return;
-  if (box.dataset.built !== "1") {
-    box.dataset.built = "1";
-    box.innerHTML = `<p class="cat-cta-q">مش لاقي المنتج اللي عايزو ؟</p>
-      <button type="button" class="cat-cta-btn" id="catCtaBtn">قدم اقتراح منتج ناقص من هنا</button>`;
-    $("catCtaBtn").addEventListener("click", openFeedbackBox);
-  }
+  const base = view.type === "cat" && !searchTerm.trim() && !!CAT_CTA[view.id];
+  ["catCta", "catCtaTop"].forEach((id) => {
+    const box = $(id);
+    if (!box) return;
+    const on = base && !(id === "catCtaTop" && gsecGateOpen);   // فوق بوابة الأقسام مش محتاجينها
+    box.hidden = !on;
+    if (!on) return;
+    if (box.dataset.built !== "1") {
+      box.dataset.built = "1";
+      box.innerHTML = `<p class="cat-cta-q">مش لاقي المنتج اللي عايزو ؟</p>
+      <button type="button" class="cat-cta-btn" data-cta-suggest>قدم اقتراح منتج ناقص من هنا</button>`;
+    }
+  });
 }
+
+/* ---------- أقسام البقالة: العميل بيختار قسم الأول (مجمدات/مشروبات/بقوليات/...) ---------- */
+const GSEC_KEY = "kollo_gsec";
+let gsecGateOpen = false;   // بوابة أقسام البقالة مفتوحة؟ (عشان زرار "مش لاقي المنتج" اللي فوق ميبانش معاها)
+function gsecSaved() { try { return localStorage.getItem(GSEC_KEY) || ""; } catch (e) { return ""; } }
+function gsecSave(id) { try { id ? localStorage.setItem(GSEC_KEY, id) : localStorage.removeItem(GSEC_KEY); } catch (e) {} }
+function grocerySecs() { return typeof GROCERY_SECS !== "undefined" && Array.isArray(GROCERY_SECS) ? GROCERY_SECS : []; }
+function groceryGateHTML(counts) {
+  const secs = grocerySecs();
+  if (!secs.length) return "";
+  return `<div class="gsec-gate">
+      <h3 class="gsec-q">عايز تشوف إيه؟</h3>
+      <p class="gsec-q-sub">اختار قسم من أقسام البقالة</p>
+      <div class="gsec-opts">
+        ${secs.map((s) => {
+          const n = counts[s.id] || 0;
+          return `<button type="button" class="gsec-opt${n ? "" : " off"}" data-gsec="${esc(s.id)}">
+            <span class="gsec-ico">${s.image ? `<img src="${esc(s.image)}" alt="${esc(s.label)}" loading="lazy">` : esc(s.emoji || "🛒")}</span>
+            <span class="gsec-lbl">${esc(s.label)}</span>
+            <span class="gsec-n">${n ? n + " منتج" : "قريباً"}</span>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>`;
+}
+// الضغط على قسم أو على "تغيير القسم" (مستمع واحد على الصفحة كلها، بيشتغل مع كل رسم جديد)
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const sg = t.closest("[data-cta-suggest]");
+  if (sg) { e.preventDefault(); openFeedbackBox(); return; }
+  const g = t.closest("[data-gsec]");
+  if (g) { e.preventDefault(); gsecSave(g.dataset.gsec); if (typeof renderProducts === "function") renderProducts(); return; }
+  const ch = t.closest("[data-gsec-change]");
+  if (ch) { e.preventDefault(); gsecSave(""); if (typeof renderProducts === "function") renderProducts(); return; }
+});
 
 function renderProducts() {
   const term = searchTerm.trim().toLowerCase();
@@ -580,6 +705,7 @@ function renderProducts() {
   let title = "";
   let sub = "";
   let empty = "المنتجات هتتضاف قريباً.";
+  let gateHTML = "";
   const byIds = (ids) => ids.map((id) => list.find((p) => p.id === id)).filter(Boolean);
 
   if (searching) {
@@ -590,6 +716,22 @@ function renderProducts() {
     list = list.filter((p) => p.category === view.id);
     const c = CATEGORIES.find((x) => x.id === view.id);
     title = c ? c.name : "";
+    // قسم البقالة: العميل بيختار قسم أول (مجمدات/مشروبات/بقوليات/مستلزمات طبخ/منتجات غذائية/ترفيه وحلويات)
+    if (view.id === "grocery" && grocerySecs().length) {
+      const counts = {};
+      list.forEach((p) => { const k = p.gsec || ""; counts[k] = (counts[k] || 0) + 1; });
+      const chosen = gsecSaved();
+      const cur = grocerySecs().find((s) => s.id === chosen);
+      if (cur) {
+        list = list.filter((p) => (p.gsec || "") === cur.id);
+        title = cur.label;
+        sub = "قسم من أقسام البقالة";
+        empty = "لسه مفيش منتجات في القسم ده — قريباً إن شاء الله.";
+      } else {
+        gateHTML = groceryGateHTML(counts);
+        list = [];
+      }
+    }
   } else if (view.type === "brand") {
     list = list.filter((p) => brandOf(p) === view.name);
     title = `البراند: ${view.name}`;
@@ -618,11 +760,25 @@ function renderProducts() {
   $("listTitle").textContent = title;
   $("listSub").textContent = sub;
   $("listSub").hidden = !sub;
-  $("emptyMsg").hidden = list.length > 0;
+  // نوت أسعار البقالة + زرار تغيير القسم: في قسم البقالة بس
+  const isGrocery = view.type === "cat" && view.id === "grocery" && !searching;
+  const gnote = $("groceryNote");
+  if (gnote) gnote.hidden = !isGrocery;
+  const gbar = $("gsecBar");
+  if (gbar) {
+    const curSec = isGrocery ? grocerySecs().find((s) => s.id === gsecSaved()) : null;
+    const showBar = !!(isGrocery && curSec && !gateHTML);
+    gbar.hidden = !showBar;
+    gbar.innerHTML = showBar
+      ? `<button type="button" class="gsec-change" data-gsec-change>تغيير القسم · ${esc(curSec.label)}</button>`
+      : "";
+  }
+  $("emptyMsg").hidden = !!gateHTML || list.length > 0;
   $("emptyMsg").textContent = empty;
-  $("productsGrid").innerHTML = list.map((p) => cardHTML(p)).join("");
+  $("productsGrid").innerHTML = gateHTML || list.map((p) => cardHTML(p)).join("");
   $("productsGrid").classList.toggle("solo", view.type === "brand" && !searching && list.length === 1);
   $("productsGrid").classList.toggle("few", view.type === "brand" && !searching && list.length > 1 && list.length <= 3);
+  gsecGateOpen = !!gateHTML;
   renderCatCta();
   renderBrandBits();
   updateSavedUI();
@@ -1236,6 +1392,10 @@ function renderCart() {
     .join("");
 
   const t = getTotals();
+  // نوت أسعار البقالة في السلة: بيظهر بس لو في السلة منتجات بقالة
+  const cartGrocery = cart.some((i) => { const pp = PRODUCTS.find((x) => x.id === i.id); return pp && pp.category === "grocery"; });
+  const cgn = $("cartGroceryNote");
+  if (cgn) cgn.hidden = !cartGrocery;
   $("sumSubtotal").textContent = money(t.subtotal);
   $("sumDelivery").textContent = t.free ? "مجاني" : money(t.delivery);
   $("donationRow").hidden = !(Number(t.donation) > 0);
@@ -1335,6 +1495,12 @@ function pickFlavour(f) {
 
 function pickSize(s) {
   modalSize = s;
+  // الحجم اللي بيتختار في النافذة بيتحفظ على الكارت، فالسعر بيفضل ظاهر بعد ما يقفلها
+  if (needsSizePick(modalProduct)) {
+    cardSizes[String(modalProduct.id)] = s;
+    saveCardSizes();
+    refreshCard(modalProduct.id);
+  }
   renderSizes();
   renderFlavours();
   renderModalPrice();
@@ -1386,7 +1552,7 @@ function openProduct(id) {
   modalProduct = p;
   modalQty = 1;
   modalImg = 0;
-  modalSize = "";
+  modalSize = cardSize(p.id);   // لو العميل اختار حجم على الكارت، النافذة بتبدأ بيه
   modalFlavour = "";
 
   const cat = CATEGORIES.find((c) => c.id === p.category);
@@ -1771,9 +1937,16 @@ document.addEventListener("click", (e) => {
   } else if (t.dataset.add) {
     const id = Number(t.dataset.add);
     const p = PRODUCTS.find((x) => x.id === id);
-    // المنتجات اللي ليها مقاسات بتفتح النافذة عشان العميل يختار المقاس
-    if (p && hasSizes(p)) openProduct(id);
-    else addToCart(id);
+    const sz = t.dataset.size || "";
+    // أحجام بسعرها: نفتح شرائح الأحجام على الكارت نفسه، وبعد ما يختار بنضيف الحجم بسعره
+    if (p && needsSizePick(p) && !sz) toggleSizePicks(id);
+    // مقاسات بسعر واحد (الملابس): النافذة عشان يختار المقاس
+    else if (p && hasSizes(p) && !sz) openProduct(id);
+    else addToCart(id, 1, sz);
+  } else if (t.dataset.sizes) {
+    toggleSizePicks(Number(t.dataset.sizes));
+  } else if (t.dataset.csize) {
+    setCardSize(Number(t.dataset.prod), t.dataset.csize);
   } else if (t.dataset.pickSize) pickSize(t.dataset.pickSize);
   else if (t.dataset.pickFlavour) pickFlavour(t.dataset.pickFlavour);
   else if (t.dataset.inc) changeQty(Number(t.dataset.inc), t.dataset.size || "", t.dataset.flavour || "", 1);
