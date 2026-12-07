@@ -162,7 +162,7 @@ const PRODUCTS = [
   },
   {
     id: 23, category: "perfumes", brand: "My Way", name: "برفان حنين - Hanin",
-    price: 180, oldPrice: 0, emoji: "🧴", image: "images/hanin.png", images: ["images/hanin.png"], badge: "", inStock: true,
+    price: 180, oldPrice: 0, emoji: "🧴", image: "images/hanin.jpg", images: ["images/hanin.jpg"], badge: "", inStock: true,
     desc: "برفان حريمي Eau de Toilette بزجاجة دائرية دهبية شيك.",
     details: "برفان حريمي من My Way بزجاجة دائرية بغطاء كريستال ولمسات دهبية، واسم حنين مكتوب بخط عربي زخرفي. مناسب للاستخدام اليومي والمناسبات.",
     features: ["زجاجة دائرية بغطاء كريستال", "خط عربي زخرفي على العبوة", "مناسب للاستخدام اليومي"],
@@ -218,7 +218,7 @@ const PRODUCTS = [
   },
   {
     id: 30, category: "perfumes", brand: "My Way", name: "برفان بوم - Boom",
-    price: 350, oldPrice: 0, emoji: "🧴", image: "images/boom.png", images: ["images/boom.png"], badge: "", inStock: true,
+    price: 350, oldPrice: 0, emoji: "🧴", image: "images/boom.jpg", images: ["images/boom.jpg"], badge: "", inStock: true,
     desc: "برفان Eau de Toilette بزجاجة على شكل قنبلة.",
     details: "برفان Boom من My Way بزجاجة سودة على شكل قنبلة يدوية، تصميم جريء ومختلف ومناسب كهدية.",
     features: ["زجاجة بتصميم قنبلة يدوية", "لون أسود لافت", "مناسب كهدية"],

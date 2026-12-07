@@ -15,15 +15,11 @@
     }
   } catch (e) { return; }
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  firebase.firestore().collection("merchants").get().then((snap) => {
-    const items = [];
-    ["kollo", "malath", "dorra"].forEach((id) => {
-      const d = snap.docs.find((x) => x.id === id);
-      const v = d ? d.data() || {} : {};
-      const rows = FIELDS.filter(([k]) => String(v[k] || "").trim()).map(([k, l]) => [l, String(v[k]).trim().slice(0, 300)]);
-      if (rows.length) items.push([NAMES[id], rows]);
-    });
-    if (!items.length) return;
+  // بيانات البائع نصوص بس، فـ١٠ دقايق كاش فيها مفيش أي ضرر للعميل
+  const LS_M = "kollo_merchants_v1";
+  const M_MS = 10 * 60 * 1000;
+  function draw(items) {
+    if (!items || !items.length) return;
     boxes.forEach((box) => {
       box.textContent = "";
       box.appendChild(el("h3", "legal-h", "بيانات البائع"));
@@ -35,5 +31,20 @@
       });
       box.hidden = false;
     });
+  }
+  try {
+    const hit = JSON.parse(localStorage.getItem(LS_M) || "null");
+    if (hit && hit.at && Date.now() - hit.at < M_MS && Array.isArray(hit.items)) { draw(hit.items); return; }
+  } catch (e) {}
+  firebase.firestore().collection("merchants").get().then((snap) => {
+    const items = [];
+    ["kollo", "malath", "dorra"].forEach((id) => {
+      const d = snap.docs.find((x) => x.id === id);
+      const v = d ? d.data() || {} : {};
+      const rows = FIELDS.filter(([k]) => String(v[k] || "").trim()).map(([k, l]) => [l, String(v[k]).trim().slice(0, 300)]);
+      if (rows.length) items.push([NAMES[id], rows]);
+    });
+    try { localStorage.setItem(LS_M, JSON.stringify({ at: Date.now(), items: items })); } catch (e) {}
+    draw(items);
   }).catch(() => {});
 })();

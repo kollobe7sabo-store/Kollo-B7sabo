@@ -109,10 +109,26 @@
   }
 
   /* ---------- 2) تحميل إعدادات الحملة ---------- */
+  // إعدادات الحملة: كاش ١٠ دقايق. التواريخ بتيجي Timestamp من Firebase،
+  // فبنحفظها رقم (مللي) ونرجّعها بنفس الشكل عشان active() وسطر "الحملة لحد" يفضلوا شغالين.
+  const LS_CAMP = "kollo_campaign_v1";
+  const CAMP_MS = 10 * 60 * 1000;
+  const campSave = (v) => JSON.stringify({ at: Date.now(), data: v || null }, (k, x) =>
+    x && typeof x === "object" && typeof x.seconds === "number" && typeof x.nanoseconds === "number"
+      ? { __ts: x.seconds * 1000 + Math.floor(x.nanoseconds / 1e6) } : x);
+  const campRead = (txt) => JSON.parse(txt, (k, x) =>
+    x && typeof x === "object" && typeof x.__ts === "number"
+      ? { seconds: Math.floor(x.__ts / 1000), nanoseconds: (x.__ts % 1000) * 1e6, toMillis: () => x.__ts, toDate: () => new Date(x.__ts) }
+      : x);
   async function loadCampaign() {
+    try {
+      const hit = campRead(localStorage.getItem(LS_CAMP) || "null");
+      if (hit && hit.at && Date.now() - hit.at < CAMP_MS) { REF.campaign = hit.data || null; return; }
+    } catch (e) {}
     try {
       const d = await db.collection("campaigns").doc("referral").get();
       REF.campaign = d.exists ? d.data() : null;
+      try { localStorage.setItem(LS_CAMP, campSave(REF.campaign)); } catch (e) {}
     } catch (e) {
       REF.campaign = null;
     }
