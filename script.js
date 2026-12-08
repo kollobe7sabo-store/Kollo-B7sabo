@@ -581,7 +581,8 @@ function waSizeHref(p) {
 // ده طلب منتج مش موجود في المتجر — مش طريق أوردر: الأوردر لسه بيمشي من السلة والدفع زي ما هو.
 function waAskHref(withTerm) {
   const num = String((typeof STORE !== "undefined" && STORE.whatsapp) || "").replace(/\D/g, "");
-  const t = withTerm && searchTerm ? String(searchTerm).trim() : "";
+  const q = (searchTerm || gsearch || "").trim();
+  const t = withTerm ? q : "";
   const msg = "أهلاً كلو بحسابو، عايز أطلب منتج مش موجود على الموقع." + (t ? `\nاللي بدور عليه: ${t}` : "\nاسم المنتج: ");
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
 }
