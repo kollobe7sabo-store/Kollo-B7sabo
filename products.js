@@ -1355,6 +1355,16 @@ const PRODUCTS = [
     features: [],
     specs: [["العلامة", "kollo"]]
   },
+  // ---- عيش خبزة (ديسمبر 2026): كارت واحد بخيارين — رغيف 2ج، 5 أرغفة 10ج. أسعاره هو، مفيش +1 ولا تقريب ----
+  {
+    id: 1239, category: "grocery", gsec: "food", supplier: "kollo", brand: "خبزة", name: "عيش خبزة",
+    price: 2, oldPrice: 0, emoji: "🥖", image: "images/grocery/khobza-bread.jpg", images: ["images/grocery/khobza-bread.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "رغيف", price: 2 }, { label: "5 أرغفة", price: 10 }],
+    desc: "عيش خبزة طازة",
+    details: "عيش خبزة طازة — رغيف بـ2 جنيه، أو 5 أرغفة بـ10 جنيه.",
+    features: [],
+    specs: [["العلامة", "خبزة"]]
+  },
   // ---- ملابس دُرة وiCon: اتضافت ديسمبر 2026 (ID من 1001). مفيش مقاسات متسجلة لسه، أضف sizes: ["M","L"] لو عايز اختيار مقاس ----
   // قاعدة دُرة: كل منتجات دُرة بالحجز (reserve: true) — الزرار بيقول "احجز"، والطلب بيتسجل حجز
   // ودفع عند الاستلام من غير عربون (RESERVE.deposit مقفول في settings.js).
@@ -2153,6 +2163,7 @@ const BRANDS = [
   { name: "شيتوس", icon: "basket", logo: "images/brands/cheetos.jpg", fill: true, group: "grocery" },
   { name: "بيج شيبس", icon: "basket", logo: "images/brands/bigchips.jpg", fill: true, group: "grocery" },
   { name: "برينجلز", icon: "basket", logo: "images/brands/pringles.jpg", fill: true, group: "grocery" },
+  { name: "خبزة", icon: "basket", logo: "images/brands/khobza.jpg", fill: true, group: "grocery" },
   { name: "كوكاكولا", icon: "drop", logo: "images/brands/coca-cola.jpg", group: "grocery" },
   { name: "بيبسي", icon: "drop", logo: "images/brands/pepsi.jpg", group: "grocery" },
   { name: "ريد بول", icon: "drop", logo: "images/brands/redbull.jpg", group: "grocery" }
