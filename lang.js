@@ -422,6 +422,7 @@
       translateRoot(document.body);
       translateDetails();
       document.documentElement.lang = "en";
+      document.documentElement.dir = "ltr";
     } finally { busy = false; }
   }
 
@@ -431,6 +432,7 @@
       restoreRoot(document.body);
       translateDetails();
       document.documentElement.lang = "ar-EG";
+      document.documentElement.dir = "rtl";
     } finally { busy = false; }
   }
 
