@@ -151,6 +151,11 @@
 
   function paint() {
     if (!hostEl || !campaign) return;
+    // بنفضّي المكان قبل الرسم. paint() بتتنادى تاني من زراير الصفحة (تشغيل/إيقاف الحملة،
+    // نوع الجايزة، إضافة أو حذف جائزة، تصفير العداد...) ولو رسمنا فوق اللي موجود الصفحة
+    // بتتكرر نسخة كاملة كل مرة. كل القيم بتتقرا من campaign مش من الشاشة، فالتفضية دي
+    // مش بتضيّع أي حاجة العميل كتبها.
+    hostEl.textContent = "";
     const c = campaign;
 
     /* ----- 1) حالة الحملة ----- */
@@ -329,7 +334,7 @@
     card4.appendChild(r5);
 
     const stat = el("p", "camp-stat", `اتسلّم لحد دلوقتي: ${Number(c.giftsGranted) || 0} صندوق` +
-      (Number(c.caps.maxGiftsTotal) > 0 ? ` من ${Number(c.caps.maxGiftsTotal)}` : " (من غير سقف)`"));
+      (Number(c.caps.maxGiftsTotal) > 0 ? ` من ${Number(c.caps.maxGiftsTotal)}` : " (من غير سقف)"));
     card4.appendChild(stat);
 
     const resetBtn = el("button", "btn", "تصفير العداد");
@@ -491,7 +496,14 @@
 
       const w = el("input", "pr-in");
       w.type = "number"; w.min = "0"; w.step = "1"; w.value = Number(p.weight) || 0;
-      w.addEventListener("input", () => { p.weight = Math.max(0, Number(w.value) || 0); markDirty(); paint(); });
+      w.addEventListener("input", () => {
+        p.weight = Math.max(0, Number(w.value) || 0);
+        markDirty();
+        // بنحدّث خانة النسبة بس بدل ما نرسم الصفحة كلها، عشان الخانة متفقدش التركيز وإنت بتكتب
+        const t2 = c.prizes.reduce((s2, x) => s2 + (x.active !== false ? Number(x.weight) || 0 : 0), 0);
+        pct.textContent = t2 > 0 && p.active !== false ? `${Math.round((Number(p.weight) / t2) * 100)}%` : "—";
+      });
+      w.addEventListener("change", () => paint());
       row.appendChild(w);
 
       const pct = el("span", "prize-pct", total > 0 && p.active !== false ? `${Math.round((Number(p.weight) / total) * 100)}%` : "—");
