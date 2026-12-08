@@ -1775,3 +1775,19 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .sugg-item:active { transform: scale(.99); }
 .sugg-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sugg-p { flex: 0 0 auto; color: var(--accent-dark); font-weight: 800; }
+
+/* ---------- شريحة التوصيل حسب المسافة ---------- */
+.band-box { display: block; margin: 8px 0 2px; }
+.band-box[hidden] { display: none; }
+.band-btn { width: 100%; font-family: inherit; font-weight: 800; font-size: .86rem; padding: 9px 12px; border-radius: 10px;
+  border: 1.5px dashed var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.band-btn:active { transform: scale(.99); }
+.band-note { margin: 6px 0 0; font-size: .8rem; color: var(--muted); line-height: 1.5; }
+.band-note[hidden] { display: none; }
+
+/* ---------- الدعم الاختياري ---------- */
+.support-chips { display: flex; gap: 8px; margin-top: 10px; }
+.support-chips button { flex: 1; font-family: inherit; font-weight: 800; font-size: .95rem; padding: 10px 8px;
+  border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.support-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.support-chips button:active { transform: scale(.97); }

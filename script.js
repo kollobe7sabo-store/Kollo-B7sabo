@@ -1560,24 +1560,64 @@ function chosenSlot() {
   return upcomingSlots().find((s) => slotKey(s) === deliverySlot) || null;
 }
 
-// نوت دعم طلبة المدينة الجامعية: بيظهر بس لما المنطقة تكون من مناطق FREE_SLOTS (بنات/شباب)
-// الزرار بيضيف مبلغ الدعم على الطلب كسطر لوحده — مش منتجات ومش توصيل، وبيتصفّر لو غيّر المنطقة.
-const UNI_SUPPORT = 15;
-let uniSupportOn = false;
+// الدعم الاختياري: 5 / 10 / 15 جنيه. مش ملزم، وافتراضيًا صفر —
+// مفيش أي مبلغ بيتضاف للطلب غير لما العميل يختار بنفسه، وبيظهر سطر لوحده غير التوصيل.
+const SUPPORT_AMOUNTS = [5, 10, 15];
+let supportAmount = 0;
 
-function syncUniNote() {
-  const el = $("uniSupportNote");
-  if (el) el.hidden = !isSlotArea($("custArea").value);
-  renderUniSupport();
+function syncUniNote() { renderSupport(); }
+
+function renderSupport() {
+  const chips = $("supportChips");
+  if (!chips) return;
+  chips.querySelectorAll("[data-support]").forEach((b) => {
+    const on = Number(b.dataset.support) === supportAmount;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
 }
 
-function renderUniSupport() {
-  const btn = $("uniSupportBtn");
-  const txt = $("uniSupportTxt");
-  if (!btn || !txt) return;
-  btn.setAttribute("aria-pressed", uniSupportOn ? "true" : "false");
-  btn.classList.toggle("on", uniSupportOn);
-  txt.textContent = uniSupportOn ? "الدعم متضاف — اضغط عشان تشيله" : `أضف ${UNI_SUPPORT} ج للدعم`;
+/* ---------- شرائح التوصيل حسب المسافة ---------- */
+// المسافة بتتحسب من مكان الستور (STORE_POINT في settings.js) لمكان العميل على خط مستقيم.
+// الشرائح نفسها في settings.js: 0-2 كم 15ج · 2-5 كم 20ج · أبعد من 5 كم 25ج.
+let myKm = null;
+let locDenied = false;
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+// سعر الشريحة: لو مفيش مسافة معروفة بنرجع للسعر العادي STORE.deliveryFee
+function bandFee(km) {
+  const bands = (typeof DELIVERY_BANDS !== "undefined" && Array.isArray(DELIVERY_BANDS)) ? DELIVERY_BANDS : [];
+  const fallback = Number((typeof STORE !== "undefined" && STORE.deliveryFee) || 0) || 0;
+  if (km == null || !bands.length) return fallback;
+  for (let i = 0; i < bands.length; i++) if (km <= Number(bands[i].maxKm)) return Number(bands[i].fee) || 0;
+  return Number(bands[bands.length - 1].fee) || 0;
+}
+
+function askMyLocation() {
+  const btn = $("bandBtn");
+  if (!navigator.geolocation) { locDenied = true; renderCart(); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "بنجيب مكانك..."; }
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const pt = (typeof STORE_POINT !== "undefined" && STORE_POINT) ? STORE_POINT : null;
+    if (!pt) { locDenied = true; if (btn) { btn.disabled = false; btn.textContent = "حدد مكاني — نحدد شريحة التوصيل"; } renderCart(); return; }
+    myKm = haversineKm(pos.coords.latitude, pos.coords.longitude, pt.lat, pt.lng);
+    locDenied = false;
+    if (btn) { btn.disabled = false; btn.textContent = "تحديث مكاني"; }
+    renderCart();
+  }, () => {
+    myKm = null;
+    locDenied = true;
+    if (btn) { btn.disabled = false; btn.textContent = "حدد مكاني — نحدد شريحة التوصيل"; }
+    renderCart();
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
 }
 
 function renderSlots() {
@@ -1616,10 +1656,11 @@ function getTotals() {
     return sum + sizePrice(p, i.size) * i.qty;
   }, 0);
   const discount = couponDiscount(subtotal);
-  // دعم الطلبة: مبلغ ثابت بيتزود على الطلب كسطر لوحده — مش داخل في المنتجات ولا الخصم ولا التوصيل
-  const donation = uniSupportOn && isSlotArea($("custArea").value) && cart.length ? UNI_SUPPORT : 0;
+  // الدعم الاختياري: سطر لوحده — مش داخل في المنتجات ولا الخصم ولا التوصيل
+  const donation = cart.length ? (Number(supportAmount) || 0) : 0;
   const hasItems = cart.length > 0;
-  const base = STORE.deliveryFee;
+  // التوصيل: شريحة المسافة لو العميل حدد مكانه، وإلا السعر العادي
+  const base = bandFee(myKm);
 
   // رسوم التوصيل: بنبدأ بالعادية وبعدين أي حاجة تخفضها (السلسلة أو ميعاد مجاني).
   // مفيش أي توصيل مجاني مربوط بمبلغ الطلب — اتشال خلاص، التوصيل بيتحسب عادي.
@@ -1697,6 +1738,16 @@ function renderCart() {
   if (cgn) cgn.hidden = !cartGrocery;
   $("sumSubtotal").textContent = money(t.subtotal);
   $("sumDelivery").textContent = t.free ? "مجاني" : money(t.delivery);
+  // شريحة التوصيل: الزرار والنوت بتاع المسافة (مش في محافظة تانية ومش على سلة فاضية)
+  const bb = $("bandBox");
+  if (bb) bb.hidden = !cart.length || isGovArea();
+  const bn = $("bandNote");
+  if (bn && !isGovArea() && cart.length) {
+    bn.hidden = false;
+    if (myKm != null) bn.textContent = `المسافة من الستور حوالي ${myKm.toFixed(1)} كم — التوصيل ${money(t.delivery)}`;
+    else if (locDenied) bn.textContent = "مقدرناش نعرف مكانك — التوصيل بالسعر العادي. لو مكانك بعيد كلّمنا على واتساب.";
+    else bn.textContent = `التوصيل ${money(t.delivery)} — دوس «حدد مكاني» ونحسبه على المسافة (15 / 20 / 25).`;
+  }
   $("donationRow").hidden = !(Number(t.donation) > 0);
   $("sumDonation").textContent = money(Number(t.donation) || 0);
   $("discountRow").hidden = !(t.discount > 0);
@@ -2359,17 +2410,22 @@ const fataContinue = () => {
 };
 $("fataGo").addEventListener("click", fataContinue);
 $("fataSkip").addEventListener("click", fataContinue);
-$("custArea").addEventListener("change", () => { if (!isSlotArea($("custArea").value)) uniSupportOn = false; syncGov(); renderSlots(); renderCart(); });
+$("custArea").addEventListener("change", () => { syncGov(); renderSlots(); renderCart(); });
 
-// زرار دعم الطلبة (جوه نوت المدينة الجامعية): بيضيف/بيشيل 15 جنيه من الطلب
-if ($("uniSupportBtn")) {
-  $("uniSupportBtn").addEventListener("click", () => {
-    if (!isSlotArea($("custArea").value)) return;
-    uniSupportOn = !uniSupportOn;
-    renderUniSupport();
+// الدعم الاختياري: دوسة على 5 أو 10 أو 15 بتضيفها، ودوسة تانية على نفس الرقم بتشيلها (يرجع صفر)
+if ($("supportChips")) {
+  $("supportChips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-support]");
+    if (!b) return;
+    const amt = Number(b.dataset.support) || 0;
+    supportAmount = supportAmount === amt ? 0 : amt;
+    renderSupport();
     renderCart();
   });
 }
+
+// زرار «حدد مكاني»: بيطلب إذن المكان ويحسب شريحة التوصيل
+if ($("bandBtn")) $("bandBtn").addEventListener("click", askMyLocation);
 if ($("custGov")) $("custGov").addEventListener("change", () => { renderCart(); });
 $("custSlot").addEventListener("change", (e) => { deliverySlot = e.target.value; renderCart(); });
 if ($("cartToastClose")) $("cartToastClose").addEventListener("click", hideCartToast);
