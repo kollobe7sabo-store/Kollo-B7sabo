@@ -41,12 +41,14 @@
     if ($("backupView")) $("backupView").hidden = name !== "backup";
     if ($("marketersView")) $("marketersView").hidden = name !== "marketers";
     if ($("acctView")) $("acctView").hidden = name !== "acct";
+    if ($("customersView")) $("customersView").hidden = name !== "customers";
     $("tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
     if (name === "stats") loadStats();
     if (name === "stock") renderStock();
     if (name === "backup") renderBackup();
     if (name === "marketers" && window.KOLLO_ADMIN_MARKETERS) window.KOLLO_ADMIN_MARKETERS.show();
     if (name === "acct" && window.KOLLO_ADMIN_ACCT) window.KOLLO_ADMIN_ACCT.show();
+    if (name === "customers") loadCustomers();
     if (name === "catalog" && window.KOLLO_ADMIN_CATALOG) window.KOLLO_ADMIN_CATALOG.show();
     if (name === "pricing" && window.KOLLO_ADMIN_CATALOG && window.KOLLO_ADMIN_CATALOG.showPricing) window.KOLLO_ADMIN_CATALOG.showPricing();
     if (name === "home" && window.KOLLO_ADMIN_HOME) window.KOLLO_ADMIN_HOME.show();
@@ -426,4 +428,93 @@
       if (aggUnsub) { aggUnsub(); aggUnsub = null; }
     }
   });
+
+  /* ---------- العملاء: الاسم + رقم الواتساب + تاريخ التسجيل ---------- */
+  // القايمة دي هي سبب جمع الأرقام: زرار واحد بياخد كل الأرقام لرسالة واحدة يوم الافتتاح.
+  function custDate(u) {
+    const v = u && u.createdAt;
+    if (!v) return null;
+    if (typeof v.toDate === "function") { try { return v.toDate(); } catch (e) { return null; } }
+    if (typeof v.seconds === "number") return new Date(v.seconds * 1000);
+    if (typeof v === "number") return new Date(v);
+    const d = new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const two = (n) => (n < 10 ? "0" + n : String(n));
+  function custWhen(d) {
+    if (!d) return "تاريخ التسجيل مش متسجل";
+    return d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear() + " · " + two(d.getHours()) + ":" + two(d.getMinutes());
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    return new Promise((res, rej) => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); res();
+      } catch (e) { rej(e); }
+    });
+  }
+
+  let custLoading = false;
+  async function loadCustomers() {
+    const box = $("customersView");
+    if (!box || custLoading) return;
+    custLoading = true;
+    box.textContent = "";
+    box.appendChild(el("div", "empty", "بنجهّز قايمة العملاء..."));
+    let snap;
+    try {
+      snap = await db.collection("users").limit(1000).get();
+    } catch (e) {
+      box.textContent = "";
+      box.appendChild(el("div", "empty", "مقدرناش نقرأ قايمة العملاء. اتأكد إن قواعد Firestore بتسمح للأدمن يقرأ users."));
+      custLoading = false;
+      return;
+    }
+    const all = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+    const list = all.filter((u) => u && u.whatsapp).sort((a, b) => {
+      const da = custDate(a), db2 = custDate(b);
+      return (db2 ? db2.getTime() : 0) - (da ? da.getTime() : 0);
+    });
+    box.textContent = "";
+
+    const bar = el("div", "filters");
+    bar.appendChild(el("button", "on", "الأرقام: " + list.length));
+    const copyBtn = el("button", "", "انسخ كل الأرقام");
+    copyBtn.type = "button";
+    bar.appendChild(copyBtn);
+    box.appendChild(bar);
+    const hint = el("div", "empty", list.length ? "اللي مسجل من غير رقم واتساب مش ظاهر هنا. العدد الكلي للحسابات: " + all.length : "لسه مفيش حد سجل رقم واتساب. الأرقام بتتجمع من فورم التسجيل في صفحة قريبًا ومن حسابي.");
+    hint.style.padding = "0 0 16px";
+    box.appendChild(hint);
+
+    copyBtn.addEventListener("click", () => {
+      const txt = list.map((u) => u.whatsapp).join("\n");
+      copyText(txt).then(() => {
+        const old = copyBtn.textContent;
+        copyBtn.textContent = "اتنسخ ✓";
+        setTimeout(() => (copyBtn.textContent = old), 1600);
+      }).catch(() => {
+        copyBtn.textContent = "النسخ مش شغال هنا";
+      });
+    });
+
+    list.forEach((u) => {
+      const card = el("div", "order");
+      const head = el("div", "order-head");
+      head.appendChild(el("span", "name", u.name || "من غير اسم"));
+      const wa = el("a", "when", u.whatsapp);
+      wa.href = "https://wa.me/2" + String(u.whatsapp).replace(/\D/g, "");
+      wa.target = "_blank";
+      wa.rel = "noopener";
+      wa.style.direction = "ltr";
+      head.appendChild(wa);
+      head.appendChild(el("span", "when", custWhen(custDate(u))));
+      card.appendChild(head);
+      box.appendChild(card);
+    });
+    custLoading = false;
+  }
+
 })();
