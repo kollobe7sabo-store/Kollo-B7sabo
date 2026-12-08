@@ -307,6 +307,16 @@
         <h2 id="listTitle"></h2>
       </div>
       <p class="list-sub" id="listSub" hidden></p>
+      <!-- الترتيب والعدّاد: الأرخص / الأغلى / عليه عرض + عدد المنتجات -->
+      <div class="lsort" id="lsortBar" hidden>
+        <span class="lsort-count" id="lsortCount"></span>
+        <div class="lsort-btns" id="lsortBtns">
+          <button type="button" data-sort="new" class="on">الأحدث</button>
+          <button type="button" data-sort="cheap">الأرخص</button>
+          <button type="button" data-sort="exp">الأغلى</button>
+          <button type="button" data-sort="offers">عليه عرض</button>
+        </div>
+      </div>
       <!-- بحث جوه البقالة بس: بيدور في أسماء منتجات البقالة، وبيمشي مع اختيار "الكل" أو قسم معيّن -->
       <div class="gsearch" id="gsearchWrap" hidden>
         <svg class="ico"><use href="#i-search"/></svg>
@@ -322,6 +332,8 @@
       <!-- نفس بلوك "مش لاقي المنتج؟" بس فوق كمان (فوق المنتجات على طول) -->
       <div class="cat-cta cat-cta-top" id="catCtaTop" hidden></div>
       <div class="grid" id="productsGrid"></div>
+      <!-- شوف المزيد: بدل ما نعرض القسم كله مرة واحدة -->
+      <div class="more-wrap" id="moreWrap" hidden><button type="button" class="more-btn" id="moreBtn">شوف المزيد</button></div>
       <p class="empty" id="emptyMsg" hidden></p>
       <!-- مفيش نتايج خالص: بلوك واحد بس، آخر الصفحة (طلب منتج مش موجود، مش أوردر) -->
       <div class="cat-cta empty-ask" id="emptyAsk" hidden>

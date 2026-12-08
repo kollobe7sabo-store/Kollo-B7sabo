@@ -1733,3 +1733,18 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .grocery-note { margin: 10px 0 12px; padding: 10px 12px; border-radius: 12px; font-size: .86rem; font-weight: 700;
   line-height: 1.6; background: #FFF6E5; border: 1px solid #F2D9A6; color: #8A5A12; }
 .cat-cta-top { margin: 4px auto 20px; }
+
+/* ---------- الترتيب + العدّاد + شوف المزيد ---------- */
+.lsort { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
+.lsort[hidden] { display: none; }
+.lsort-count { font-weight: 800; font-size: .9rem; color: var(--muted); }
+.lsort-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.lsort-btns button { font-family: inherit; font-weight: 800; font-size: .86rem; padding: 8px 12px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.lsort-btns button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lsort-btns button:active { transform: scale(.97); }
+.more-wrap { text-align: center; margin: 18px 0 10px; }
+.more-wrap[hidden] { display: none; }
+.more-btn { font-family: inherit; font-weight: 800; font-size: 1rem; padding: 14px 30px; border-radius: 14px;
+  border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.more-btn:active { transform: scale(.97); }

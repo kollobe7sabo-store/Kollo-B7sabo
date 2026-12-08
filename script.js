@@ -811,6 +811,25 @@ function normAr(v) {
     .trim();
 }
 
+// ---------- الترتيب + العدّاد + شوف المزيد ----------
+// العميل بيشوف 18 منتج الأول، وكل دوسة على «شوف المزيد» بتزود 18. الترتيب بيتم على الليستة كلها.
+const PAGE_SIZE = 18;
+let listSort = "new";      // new | cheap | exp | offers
+let listLimit = PAGE_SIZE;
+let listSurface = "";      // مفتاح الصفحة الحالية: لما يتغير بنرجع لأول 18
+function isDiscounted(p) {
+  const pr = priceFrom(p);
+  const old = Number(p && p.oldPrice) || 0;
+  return !!p._offer || (old > 0 && old > pr);
+}
+function sortList(arr, mode) {
+  let a = arr.slice();
+  if (mode === "offers") a = a.filter(isDiscounted);
+  else if (mode === "cheap") a.sort((x, y) => priceFrom(x) - priceFrom(y));
+  else if (mode === "exp") a.sort((x, y) => priceFrom(y) - priceFrom(x));
+  return a;
+}
+
 function renderProducts() {
   pruneHiddenProducts();
   const term = searchTerm.trim().toLowerCase();
@@ -911,6 +930,13 @@ function renderProducts() {
     sub = "اخترناها لك";
   }
 
+  // الترتيب + العدّاد + أول 18
+  const surfaceKey = `${viewKey(view)}|${searchTerm}|${gsearch}|${gsecCurrent()}|${csecSaved()}|${gsecShowGate}`;
+  if (surfaceKey !== listSurface) { listSurface = surfaceKey; listLimit = PAGE_SIZE; }
+  list = sortList(list, listSort);
+  const listTotal = list.length;
+  const shownList = list.slice(0, listLimit);
+
   $("listTitle").textContent = title;
   $("listSub").textContent = sub;
   $("listSub").hidden = !sub;
@@ -939,7 +965,7 @@ function renderProducts() {
       ? `<button type="button" class="gsec-change" ${isClothes ? "data-csec-change" : "data-gsec-change"}>تغيير القسم · ${esc(curSec.label)}</button>`
       : "";
   }
-  $("emptyMsg").hidden = !!gateHTML || list.length > 0;
+  $("emptyMsg").hidden = !!gateHTML || listTotal > 0;
   $("emptyMsg").textContent = empty;
   // مش لاقي حاجة؟ يطلبها على واتساب من نفس المكان (طلب منتج مش موجود، مش أوردر)
   const askBox = $("emptyAsk");
@@ -948,9 +974,23 @@ function renderProducts() {
     const askLink = $("emptyAskWa");
     if (askLink) askLink.href = waAskHref(true);
   }
-  $("productsGrid").innerHTML = gateHTML || list.map((p) => cardHTML(p)).join("");
-  $("productsGrid").classList.toggle("solo", view.type === "brand" && !searching && list.length === 1);
-  $("productsGrid").classList.toggle("few", view.type === "brand" && !searching && list.length > 1 && list.length <= 3);
+  $("productsGrid").innerHTML = gateHTML || shownList.map((p) => cardHTML(p)).join("");
+  $("productsGrid").classList.toggle("solo", view.type === "brand" && !searching && listTotal === 1);
+  $("productsGrid").classList.toggle("few", view.type === "brand" && !searching && listTotal > 1 && listTotal <= 3);
+  // شريط الترتيب + عدّاد المنتجات
+  const sbar = $("lsortBar");
+  if (sbar) {
+    const showSort = !gateHTML && listTotal > 0;
+    sbar.hidden = !showSort;
+    if (showSort) {
+      $("lsortCount").textContent = shownList.length < listTotal
+        ? `${listTotal} منتج · ظاهر ${shownList.length}`
+        : `${listTotal} منتج`;
+      document.querySelectorAll("#lsortBtns [data-sort]").forEach((b) => b.classList.toggle("on", b.dataset.sort === listSort));
+    }
+  }
+  const mw = $("moreWrap");
+  if (mw) mw.hidden = !!gateHTML || !(listTotal > shownList.length);
   gsecGateOpen = !!gateHTML;
   listIsEmpty = !gateHTML && list.length === 0;
   renderCatCta();
@@ -2199,6 +2239,15 @@ document.addEventListener("keydown", (e) => {
 $("searchInput").addEventListener("input", (e) => {
   searchTerm = e.target.value;
   renderProducts();   // لو الخانة فضيت بيرجع للرئيسية تلقائياً
+});
+
+// الترتيب و«شوف المزيد» (مستمع واحد على الصفحة كلها)
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const sb = t.closest("#lsortBtns [data-sort]");
+  if (sb) { listSort = sb.dataset.sort; listLimit = PAGE_SIZE; renderProducts(); return; }
+  if (t.closest("#moreBtn")) { listLimit += PAGE_SIZE; renderProducts(); }
 });
 
 // بحث جوه البقالة: بيفلتر منتجات القسم بس، ومش بيلمس بحث المتجر
