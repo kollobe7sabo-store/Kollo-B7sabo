@@ -447,6 +447,10 @@
           <div><span>المجموع</span><b id="sumSubtotal">0</b></div>
           <div id="discountRow" class="discount-row" hidden><span>الخصم (<span id="discountCode"></span>)</span><b id="sumDiscount">0</b></div>
           <div><span>التوصيل</span><b id="sumDelivery">0</b></div>
+          <div id="bandBox" class="band-box">
+            <button type="button" class="band-btn" id="bandBtn">حدد مكاني — نحدد شريحة التوصيل</button>
+            <p class="band-note" id="bandNote" hidden></p>
+          </div>
           <div id="donationRow" class="donation-row" hidden><span>دعم الطلبة</span><b id="sumDonation">0</b></div>
           <div class="total"><span>الإجمالي</span><b id="sumTotal">0</b></div>
           <small id="freeNote"></small>
@@ -504,14 +508,14 @@
                 <label>ملاحظات (اختياري)
                   <textarea id="custNotes" rows="2"></textarea>
                 </label>
-                <!-- نوت دعم الطلبة: بيظهر بس لما المنطقة تكون المدينة الجامعية (بنات أو شباب).
-                     الزرار بيضيف 15 جنيه على الطلب كسطر لوحده (دعم)، مش منتجات ومش توصيل. -->
-                <div class="uni-note" id="uniSupportNote" hidden>
-                  <p class="uni-note-text">لو حابب ممكن تدفع 15 جنيه تدعمنا بيها عشان نقدر نوصل لعدد طلبة اكتر نخفف عليهم ❤️</p>
-                  <button type="button" class="uni-support-btn" id="uniSupportBtn" aria-pressed="false">
-                    <svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg>
-                    <span id="uniSupportTxt">أضف 15 ج للدعم</span>
-                  </button>
+                <!-- دعم اختياري: مش ملزم، وبيدخل بس لو العميل اختار مبلغ. بيتحسب سطر لوحده غير التوصيل. -->
+                <div class="uni-note" id="uniSupportNote">
+                  <p class="uni-note-text">لو حابب تدعمنا، تقدر تضيف مبلغ صغير — اختياري خالص ومش ملزم، وبيتحسب لوحده غير التوصيل ❤️</p>
+                  <div class="support-chips" id="supportChips" role="group" aria-label="مبلغ الدعم الاختياري">
+                    <button type="button" data-support="5">5 ج</button>
+                    <button type="button" data-support="10">10 ج</button>
+                    <button type="button" data-support="15">15 ج</button>
+                  </div>
                 </div>
               </div>
 
