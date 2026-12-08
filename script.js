@@ -1493,6 +1493,7 @@ function closeDrawer() {
 let modalProduct = null;
 let modalQty = 1;
 let modalImg = 0;
+let modalOptImg = "";   // صورة الحجم المختار (لو الحجم ليه صورة مخصوصة)
 let modalSize = "";
 let modalFlavour = "";
 
@@ -1568,14 +1569,12 @@ function pickSize(s) {
   renderSizes();
   renderFlavours();
   renderModalPrice();
-  // لو الحجم ليه صورة مخصوصة، نعرضها
+  // لو الحجم المختار ليه صورة مخصوصة، الصورة الكبيرة في النافذة بتبقى هي.
+  // ولو الحجم من غير صورة، الصورة بترجع لصورة المنتج زي الأصل.
   const o = sizeOf(modalProduct, s);
-  if (o && o.image) {
-    const imgs = productGallery(modalProduct);
-    const idx = imgs.indexOf(o.image);
-    modalImg = idx >= 0 ? idx : modalImg;
-    renderGallery();
-  }
+  modalOptImg = o && o.image ? String(o.image) : "";
+  modalImg = 0;
+  renderGallery();
 }
 
 // صور المعرض: images لو موجودة، وإلا image، وإلا يظهر الإيموجي
@@ -1586,7 +1585,8 @@ function productGallery(p) {
 
 function renderGallery() {
   const p = modalProduct;
-  const imgs = productGallery(p);
+  // صورة الحجم المختار بتحل مكان صورة المنتج في النافذة بس (كارت الشبكة بيفضل بصورة المنتج)
+  const imgs = modalOptImg ? [modalOptImg] : productGallery(p);
 
   $("pmMain").classList.toggle("has-photo", imgs.length > 0);
   $("pmMain").innerHTML = imgs.length ? `<img src="${esc(imgs[modalImg])}" alt="" data-icon="${catIconOf(p)}">` : ico(catIconOf(p));
@@ -1616,6 +1616,7 @@ function openProduct(id) {
   modalProduct = p;
   modalQty = 1;
   modalImg = 0;
+  modalOptImg = "";
   modalSize = cardSize(p.id);   // لو العميل اختار حجم على الكارت، النافذة بتبدأ بيه
   modalFlavour = "";
 
@@ -1668,6 +1669,7 @@ function changeModalQty(delta) {
 function shiftModalImage(step) {
   const n = productGallery(modalProduct).length;
   if (n < 2) return;
+  modalOptImg = "";
   modalImg = (modalImg + step + n) % n;
   renderGallery();
 }
@@ -1983,6 +1985,7 @@ document.addEventListener("click", (e) => {
 
   if (t.dataset.nav) shiftModalImage(Number(t.dataset.nav));
   else if (t.dataset.thumb) {
+    modalOptImg = "";
     modalImg = Number(t.dataset.thumb);
     renderGallery();
   } else if (t.dataset.view) {
