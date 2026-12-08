@@ -36,6 +36,7 @@ const offerEnd = () => {
 };
 applyOffers();
 let searchTerm = "";
+let gsearch = "";   // بحث جوه البقالة بس — مش بيأثر على بحث المتجر كله
 let cart = loadCart();
 
 /* ---------- تخزين السلة في المتصفح ---------- */
@@ -576,6 +577,14 @@ function waSizeHref(p) {
     : "أهلاً كلو بحسابو، عايز أتفق على المقاس.";
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
 }
+// زرار "اطلب واتساب": للعميل اللي مش لاقي المنتج اللي عايزه.
+// ده طلب منتج مش موجود في المتجر — مش طريق أوردر: الأوردر لسه بيمشي من السلة والدفع زي ما هو.
+function waAskHref(withTerm) {
+  const num = String((typeof STORE !== "undefined" && STORE.whatsapp) || "").replace(/\D/g, "");
+  const t = withTerm && searchTerm ? String(searchTerm).trim() : "";
+  const msg = "أهلاً كلو بحسابو، عايز أطلب منتج مش موجود على الموقع." + (t ? `\nاللي بدور عليه: ${t}` : "\nاسم المنتج: ");
+  return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
+}
 function sizeNoteHTML(p) {
   return p.sizeNote ? `<p class="p-sizenote">${esc(p.sizeNote)} <a href="${esc(waSizeHref(p))}" target="_blank" rel="noopener">كلّمنا على واتساب</a></p>` : "";
 }
@@ -673,7 +682,8 @@ function renderCatCta() {
     if (box.dataset.built !== "1") {
       box.dataset.built = "1";
       box.innerHTML = `<p class="cat-cta-q">مش لاقي المنتج اللي عايزو ؟</p>
-      <button type="button" class="cat-cta-btn" data-cta-suggest>قدم اقتراح منتج ناقص من هنا</button>`;
+      <a class="cat-cta-btn cat-cta-wa" href="${esc(waAskHref(false))}" target="_blank" rel="noopener">${ico("chat")} اطلبه على واتساب</a>
+      <button type="button" class="cat-cta-btn cat-cta-btn2" data-cta-suggest>قدم اقتراح منتج ناقص من هنا</button>`;
     }
   });
 }
@@ -683,6 +693,10 @@ const GSEC_KEY = "kollo_gsec";
 let gsecGateOpen = false;   // بوابة أقسام البقالة مفتوحة؟ (عشان زرار "مش لاقي المنتج" اللي فوق ميبانش معاها)
 function gsecSaved() { try { return localStorage.getItem(GSEC_KEY) || ""; } catch (e) { return ""; } }
 function gsecSave(id) { try { id ? localStorage.setItem(GSEC_KEY, id) : localStorage.removeItem(GSEC_KEY); } catch (e) {} }
+// "الكل" جوه البقالة: مش قسم في الداتا، ده اختيار بيوري كل منتجات البقالة، وهو الافتراضي أول ما تفتح القسم
+const GSEC_ALL = "all";
+let gsecShowGate = false;   // العميل داس "تغيير القسم" → نعرض بوابة الأقسام
+function gsecCurrent() { return gsecSaved() || GSEC_ALL; }
 const CSEC_KEY = "kollo_clothes_sec";
 function csecSaved() { try { return localStorage.getItem(CSEC_KEY) || ""; } catch (e) { return ""; } }
 function csecSave(id) { try { id ? localStorage.setItem(CSEC_KEY, id) : localStorage.removeItem(CSEC_KEY); } catch (e) {} }
@@ -723,6 +737,11 @@ function groceryGateHTML(counts) {
       <h3 class="gsec-q">عايز تشوف إيه؟</h3>
       <p class="gsec-q-sub">اختار قسم من أقسام البقالة</p>
       <div class="gsec-opts">
+        <button type="button" class="gsec-opt" data-gsec="${GSEC_ALL}">
+          <span class="gsec-ico">🛒</span>
+          <span class="gsec-lbl">الكل</span>
+          <span class="gsec-n">${Object.keys(counts).reduce((a, k) => a + (counts[k] || 0), 0)} منتج</span>
+        </button>
         ${secs.map((s) => {
           const n = counts[s.id] || 0;
           return `<button type="button" class="gsec-opt${n ? "" : " off"}" data-gsec="${esc(s.id)}">
@@ -741,9 +760,9 @@ document.addEventListener("click", (e) => {
   const sg = t.closest("[data-cta-suggest]");
   if (sg) { e.preventDefault(); openFeedbackBox(); return; }
   const g = t.closest("[data-gsec]");
-  if (g) { e.preventDefault(); gsecSave(g.dataset.gsec); if (typeof renderProducts === "function") renderProducts(); return; }
+  if (g) { e.preventDefault(); gsecSave(g.dataset.gsec); gsecShowGate = false; if (typeof renderProducts === "function") renderProducts(); return; }
   const ch = t.closest("[data-gsec-change]");
-  if (ch) { e.preventDefault(); gsecSave(""); if (typeof renderProducts === "function") renderProducts(); return; }
+  if (ch) { e.preventDefault(); gsecShowGate = true; if (typeof renderProducts === "function") renderProducts(); return; }
   const cs = t.closest("[data-csec]");
   if (cs) { e.preventDefault(); csecSave(cs.dataset.csec); if (typeof renderProducts === "function") renderProducts(); return; }
   const cch = t.closest("[data-csec-change]");
@@ -807,22 +826,32 @@ function renderProducts() {
     empty = "مفيش منتجات مطابقة للبحث.";
   } else if (view.type === "cat") {
     list = list.filter((p) => p.category === view.id);
+    if (view.id !== "grocery") { gsecShowGate = false; gsearch = ""; }
     const c = CATEGORIES.find((x) => x.id === view.id);
     title = c ? c.name : "";
     // قسم البقالة: العميل بيختار قسم أول (مجمدات/مشروبات/بقوليات/مستلزمات طبخ/منتجات غذائية/ترفيه وحلويات)
     if (view.id === "grocery" && grocerySecs().length) {
       const counts = {};
       list.forEach((p) => { const k = p.gsec || ""; counts[k] = (counts[k] || 0) + 1; });
-      const chosen = gsecSaved();
-      const cur = grocerySecs().find((s) => s.id === chosen);
-      if (cur) {
+      const chosen = gsecCurrent();
+      const cur = chosen === GSEC_ALL ? null : grocerySecs().find((s) => s.id === chosen);
+      if (gsecShowGate) {
+        gateHTML = groceryGateHTML(counts);
+        list = [];
+      } else if (cur) {
         list = list.filter((p) => (p.gsec || "") === cur.id);
         title = cur.label;
         sub = "قسم من أقسام البقالة";
         empty = "لسه مفيش منتجات في القسم ده — قريباً إن شاء الله.";
       } else {
-        gateHTML = groceryGateHTML(counts);
-        list = [];
+        // "الكل" (الافتراضي): كل منتجات البقالة من غير فلتر قسم
+        sub = "كل منتجات البقالة";
+      }
+      // بحث جوه البقالة: بيدور في الاسم والبراند جوه اللي ظاهر (الكل أو قسم معيّن)
+      if (!gsecShowGate && gsearch.trim()) {
+        const gq = gsearch.trim().toLowerCase();
+        list = list.filter((p) => `${p.name} ${p.brand || ""}`.toLowerCase().indexOf(gq) >= 0);
+        empty = "مفيش منتجات مطابقة للبحث في البقالة.";
       }
     }
     // قسم الملابس: نسائي / رجالي (نفس بوابة البقالة)
@@ -869,6 +898,15 @@ function renderProducts() {
   $("listTitle").textContent = title;
   $("listSub").textContent = sub;
   $("listSub").hidden = !sub;
+  // خانة بحث البقالة: بتظهر في قسم البقالة بس
+  const gw = $("gsearchWrap");
+  if (gw) {
+    gw.hidden = !(view.type === "cat" && view.id === "grocery" && !searching);
+    const gi = $("gsearchInput");
+    if (gi && gi.value !== gsearch) gi.value = gsearch;
+    const gc = $("gsearchClear");
+    if (gc) gc.hidden = !gsearch;
+  }
   // نوت أسعار البقالة + زرار تغيير القسم: في قسم البقالة بس
   const isGrocery = view.type === "cat" && view.id === "grocery" && !searching;
   const gnote = $("groceryNote");
@@ -876,7 +914,8 @@ function renderProducts() {
   const gbar = $("gsecBar");
   if (gbar) {
     const isClothes = view.type === "cat" && view.id === "clothes" && !searching;
-    const curSec = isGrocery ? grocerySecs().find((s) => s.id === gsecSaved())
+    const gsecId = gsecCurrent();
+    const curSec = isGrocery ? (gsecId === GSEC_ALL ? { id: GSEC_ALL, label: "الكل" } : grocerySecs().find((s) => s.id === gsecId))
                  : isClothes ? clothesSecs().find((s) => s.id === csecSaved()) : null;
     const showBar = !!((isGrocery || isClothes) && curSec && !gateHTML);
     gbar.hidden = !showBar;
@@ -886,6 +925,13 @@ function renderProducts() {
   }
   $("emptyMsg").hidden = !!gateHTML || list.length > 0;
   $("emptyMsg").textContent = empty;
+  // مش لاقي حاجة؟ يطلبها على واتساب من نفس المكان (طلب منتج مش موجود، مش أوردر)
+  const askBox = $("emptyAsk");
+  if (askBox) {
+    askBox.hidden = $("emptyMsg").hidden;
+    const askLink = $("emptyAskWa");
+    if (askLink) askLink.href = waAskHref(true);
+  }
   $("productsGrid").innerHTML = gateHTML || list.map((p) => cardHTML(p)).join("");
   $("productsGrid").classList.toggle("solo", view.type === "brand" && !searching && list.length === 1);
   $("productsGrid").classList.toggle("few", view.type === "brand" && !searching && list.length > 1 && list.length <= 3);
@@ -2136,6 +2182,18 @@ document.addEventListener("keydown", (e) => {
 $("searchInput").addEventListener("input", (e) => {
   searchTerm = e.target.value;
   renderProducts();   // لو الخانة فضيت بيرجع للرئيسية تلقائياً
+});
+
+// بحث جوه البقالة: بيفلتر منتجات القسم بس، ومش بيلمس بحث المتجر
+$("gsearchInput").addEventListener("input", (e) => {
+  gsearch = e.target.value;
+  renderProducts();
+});
+$("gsearchClear").addEventListener("click", () => {
+  gsearch = "";
+  $("gsearchInput").value = "";
+  renderProducts();
+  $("gsearchInput").focus();
 });
 
 document.querySelectorAll('input[name="pay"]').forEach((r) => r.addEventListener("change", renderPayInfo));
