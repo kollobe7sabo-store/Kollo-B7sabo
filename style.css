@@ -287,6 +287,8 @@ body.is-home .scroll-hint { display: flex; }
 .gsearch .ico { width: 18px; height: 18px; opacity: .55; flex: 0 0 auto; }
 .gsearch input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font: inherit; }
 .gsearch input::placeholder { color: var(--muted); }
+/* شيل زرار المسح اللي المتصفح بيحطه لوحده عشان مايبقاش فيه X مرتين */
+.gsearch input::-webkit-search-cancel-button, .gsearch input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .gsearch-x { display: inline-flex; background: transparent; border: 0; padding: 4px; cursor: pointer; color: var(--text); opacity: .6; }
 .gsearch-x[hidden] { display: none; }
 .gsearch-x .ico { width: 16px; height: 16px; }
