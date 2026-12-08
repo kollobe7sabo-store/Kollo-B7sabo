@@ -20,7 +20,8 @@
     return Array.from(a).map((b) => b.toString(16).padStart(2, "0")).join("");
   }
   function linkFor(tok) {
-    return location.origin + location.pathname.replace(/[^/]*$/, "") + "share.html?t=" + tok;
+    // نفس شكل باقي صفحات الموقع (/share مش /share.html)
+    return location.origin + location.pathname.replace(/[^/]*$/, "") + "share?t=" + tok;
   }
 
   function init() {
