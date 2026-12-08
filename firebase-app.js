@@ -129,17 +129,20 @@
         const name = $("accRegName").value.trim();
         if (name.length < 2) throw { code: "kollo/no-name" };
         if (!$("accConsent").checked) throw { code: "kollo/no-consent" };
-        // رقم الواتساب: بناخده وقت التسجيل عشان نقدر نبلغه بالعروض والافتتاح
+        // رقم الواتساب اختياري: لو اتساب فاضي الحساب بيتسجل عادي من غير رقم،
+        // ولو اتكتب لازم يكون رقم مصري صح.
         const wa = normWa($("accWa") ? $("accWa").value : "");
-        if (!WA_OK.test(wa)) throw { code: "kollo/bad-wa" };
+        if (wa && !WA_OK.test(wa)) throw { code: "kollo/bad-wa" };
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         await cred.user.updateProfile({ displayName: name });
         try {
-          await db.collection("users").doc(cred.user.uid).set({
-            name: name, whatsapp: wa, email: cred.user.email || "",
+          const rec = {
+            name: name, email: cred.user.email || "",
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        } catch (e) { console.warn("Kollo: حفظ رقم الواتساب فشل", e); }
+          };
+          if (wa) rec.whatsapp = wa;
+          await db.collection("users").doc(cred.user.uid).set(rec, { merge: true });
+        } catch (e) { console.warn("Kollo: حفظ بيانات الحساب فشل", e); }
       } else {
         await auth.signInWithEmailAndPassword(email, pass);
       }

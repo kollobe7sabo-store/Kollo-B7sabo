@@ -159,16 +159,19 @@
       if (loginMode) await auth.signInWithEmailAndPassword(email, pass);
       else {
         if (name.length < 2) throw { code: "kollo/no-name" };
+        // رقم الواتساب اختياري: فاضي = نسجل من غير رقم، ومكتوب = لازم يكون رقم صح
         const wa = String(($("soonWa") || {}).value || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s-]/g, "");
-        if (!/^01[0125]\d{8}$/.test(wa)) throw { code: "kollo/bad-wa" };
+        if (wa && !/^01[0125]\d{8}$/.test(wa)) throw { code: "kollo/bad-wa" };
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         await cred.user.updateProfile({ displayName: name });
         try {
-          await firebase.firestore().collection("users").doc(cred.user.uid).set({
-            name: name, whatsapp: wa, email: cred.user.email || "",
+          const rec = {
+            name: name, email: cred.user.email || "",
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        } catch (e) { console.warn("Kollo: حفظ رقم الواتساب فشل", e); }
+          };
+          if (wa) rec.whatsapp = wa;
+          await firebase.firestore().collection("users").doc(cred.user.uid).set(rec, { merge: true });
+        } catch (e) { console.warn("Kollo: حفظ بيانات الحساب فشل", e); }
         refresh(cred.user);
       }
     } catch (err) { showErr(err && err.code === "kollo/bad-wa" ? "رقم واتساب مش صحيح" : errText(err)); }
