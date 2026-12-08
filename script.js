@@ -1740,9 +1740,9 @@ function renderCart() {
   $("sumDelivery").textContent = t.free ? "مجاني" : money(t.delivery);
   // شريحة التوصيل: الزرار والنوت بتاع المسافة (مش في محافظة تانية ومش على سلة فاضية)
   const bb = $("bandBox");
-  if (bb) bb.hidden = !cart.length || isGovArea();
+  if (bb) bb.hidden = !cart.length || isGovArea() || t.free;   // توصيل مجاني (ميعاد المدينة الجامعية أو كود): مفيش شريحة تتحدد
   const bn = $("bandNote");
-  if (bn && !isGovArea() && cart.length) {
+  if (bn && !isGovArea() && cart.length && !t.free) {
     bn.hidden = false;
     if (myKm != null) bn.textContent = `المسافة من الستور حوالي ${myKm.toFixed(1)} كم — التوصيل ${money(t.delivery)}`;
     else if (locDenied) bn.textContent = "مقدرناش نعرف مكانك — التوصيل بالسعر العادي. لو مكانك بعيد كلّمنا على واتساب.";
