@@ -300,6 +300,7 @@ body.is-home .scroll-hint { display: flex; }
 .empty-ask-btn { display: inline-flex; align-items: center; gap: 8px; background: #25D366; color: #06331B;
   font-weight: 800; font-size: .95rem; text-decoration: none; border-radius: 999px; padding: 12px 22px; }
 .empty-ask-btn .ico { width: 18px; height: 18px; }
+.empty-ask .cat-cta-btn2 { margin-top: 10px; }
 .empty-ask-btn:active { transform: scale(.97); }
 
 /* ===== المنتجات: عايمة من غير كروت ولا خلفيات (ستايل الشوروم) ===== */

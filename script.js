@@ -665,6 +665,7 @@ function cardHTML(p, badge) {
 /* ---------- آخر صفحة القسم: "مش لاقي المنتج اللي عايزو ؟" + زرار الشكاوي والمقترحات ---------- */
 // عايز البلوك يظهر في أقسام تانية؟ زوّد id القسم هنا (زي grocery: true, clothes: true)
 const CAT_CTA = { grocery: true };
+let listIsEmpty = false;   // آخر رسم طلع مفيش منتجات؟ (عشان بلوك "مش لاقي المنتج" يظهر مرة واحدة بس)
 
 function openFeedbackBox() {
   if (window.KOLLO && typeof KOLLO.openFeedback === "function") return KOLLO.openFeedback();
@@ -673,7 +674,8 @@ function openFeedbackBox() {
 }
 
 function renderCatCta() {
-  const base = view.type === "cat" && !searchTerm.trim() && !!CAT_CTA[view.id];
+  // لو مفيش نتايج خالص: بنسيب بلوك واحد بس (emptyAsk آخر الصفحة) — مفيش بلوك فوق ومفيش بلوك تحت
+  const base = view.type === "cat" && !searchTerm.trim() && !!CAT_CTA[view.id] && !listIsEmpty;
   ["catCta", "catCtaTop"].forEach((id) => {
     const box = $(id);
     if (!box) return;
@@ -937,6 +939,7 @@ function renderProducts() {
   $("productsGrid").classList.toggle("solo", view.type === "brand" && !searching && list.length === 1);
   $("productsGrid").classList.toggle("few", view.type === "brand" && !searching && list.length > 1 && list.length <= 3);
   gsecGateOpen = !!gateHTML;
+  listIsEmpty = !gateHTML && list.length === 0;
   renderCatCta();
   renderBrandBits();
   updateSavedUI();

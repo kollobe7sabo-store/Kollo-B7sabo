@@ -323,10 +323,11 @@
       <div class="cat-cta cat-cta-top" id="catCtaTop" hidden></div>
       <div class="grid" id="productsGrid"></div>
       <p class="empty" id="emptyMsg" hidden></p>
-      <!-- مش لاقي اللي بيدور عليه: يطلبه على واتساب (طلب منتج مش موجود، مش أوردر) -->
-      <div class="empty-ask" id="emptyAsk" hidden>
-        <p>مش لاقي اللي بتدور عليه؟</p>
-        <a class="empty-ask-btn" id="emptyAskWa" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#i-chat"/></svg> اطلبه على واتساب</a>
+      <!-- مفيش نتايج خالص: بلوك واحد بس، آخر الصفحة (طلب منتج مش موجود، مش أوردر) -->
+      <div class="cat-cta empty-ask" id="emptyAsk" hidden>
+        <p class="cat-cta-q">مش لاقي المنتج اللي عايزو ؟</p>
+        <a class="cat-cta-btn cat-cta-wa" id="emptyAskWa" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#i-chat"/></svg> اطلبه على واتساب</a>
+        <button type="button" class="cat-cta-btn cat-cta-btn2" data-cta-suggest>قدم اقتراح منتج ناقص من هنا</button>
       </div>
       <!-- آخر صفحة القسم: "مش لاقي المنتج؟" + زرار يفتح الشكاوي والمقترحات -->
       <div class="cat-cta" id="catCta" hidden></div>
