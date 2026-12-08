@@ -178,6 +178,8 @@
     "بيانات التوصيل": "Delivery details",
     "تعديل المكان": "Edit location",
     "الاسم": "Name",
+    "سياسة الشحن": "Shipping policy",
+    "الدفع عند الاستلام": "Cash on delivery",
     "رقم الواتساب": "WhatsApp number",
     "رقم الواتساب (01xxxxxxxxx)": "WhatsApp number (01xxxxxxxxx)",
     "رقم الواتساب (اختياري)": "WhatsApp number (optional)",

@@ -575,6 +575,30 @@ function sizeNoteHTML(p) {
   return p.sizeNote ? `<p class="p-sizenote">${esc(p.sizeNote)} <a href="${esc(waSizeHref(p))}" target="_blank" rel="noopener">كلّمنا على واتساب</a></p>` : "";
 }
 
+// ---------- سياسات المتجر في كارت المنتج (الشحن + الدفع عند الاستلام) ----------
+// النصوص في POLICIES جوه products.js. كل سياسة بلوك مقفول بيتفتح بالضغط (details/summary).
+// البقالة (category = grocery) مستثناة تماماً: مفيش أي بلوك خالص.
+function policyText(key, p) {
+  const def = (typeof POLICIES !== "undefined" && POLICIES) ? POLICIES[key] : null;
+  if (!def) return "";
+  const cat = p && p.category ? String(p.category) : "";
+  const own = (def.byCategory && cat && def.byCategory[cat]) || "";
+  const t = String(own || def.text || "").trim();
+  if (!t || t === "PASTE_POLICY_HERE") return "";
+  return t;
+}
+function policyHTML(p) {
+  if (typeof POLICIES === "undefined" || !POLICIES) return "";
+  if (!p || p.category === "grocery") return "";   // البقالة مش بتاخد سياسات
+  const rows = Object.keys(POLICIES).map((k) => {
+    const txt = policyText(k, p);
+    if (!txt) return "";
+    const title = String((POLICIES[k] && POLICIES[k].title) || "").trim() || k;
+    return `<details class="ship-pol"><summary>${esc(title)}</summary><p>${esc(txt)}</p></details>`;
+  }).join("");
+  return rows;
+}
+
 function cardHTML(p, badge) {
   const b = p._offer ? p.badge : badge || p.badge;   // شارة الخصم أهم من "الأكثر مبيعاً"
   const opts = sizeOptions(p);
@@ -1609,6 +1633,7 @@ function openProduct(id) {
   renderFlavours();
 
   $("pmDetails").textContent = p.details || p.desc;
+  $("pmPolicies").innerHTML = policyHTML(p);   // سياسات الشحن والدفع عند الاستلام
   // مسامحين مع أخطاء الكتابة في products.js: أي مواصفة مش [اسم, قيمة] بتتجاهل بدل ما الموقع يقع
   const features = Array.isArray(p.features) ? p.features.filter(Boolean) : [];
   const specs = Array.isArray(p.specs) ? p.specs.filter((x) => Array.isArray(x) && x.length >= 2) : [];
