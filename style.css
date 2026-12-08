@@ -1778,6 +1778,7 @@ body.on-extra .float-whats { bottom: 98px !important; }
 
 /* ---------- شريحة التوصيل حسب المسافة ---------- */
 .band-box { display: block; margin: 8px 0 2px; }
+.summary > #bandBox { display: block; }   /* السطر ده في .summary أصلاً flex، فبنرجّعه block عشان الزرار والنوت يبقوا تحت بعض */
 .band-box[hidden] { display: none; }
 .band-btn { width: 100%; font-family: inherit; font-weight: 800; font-size: .86rem; padding: 9px 12px; border-radius: 10px;
   border: 1.5px dashed var(--line); background: #fff; color: var(--ink); cursor: pointer; }
