@@ -136,7 +136,8 @@
         await cred.user.updateProfile({ displayName: name });
         try {
           await db.collection("users").doc(cred.user.uid).set({
-            name: name, whatsapp: wa, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            name: name, whatsapp: wa, email: cred.user.email || "",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
         } catch (e) { console.warn("Kollo: حفظ رقم الواتساب فشل", e); }
       } else {
@@ -538,8 +539,26 @@
     // والعميل يحس إن الزرار مش شغال.
     if ($("accountModal") && !$("accountModal").hidden) renderAccount();
     if (realUser) syncSaved(realUser.uid);
+    if (realUser && realUser.email) backfillEmail(realUser);
     window.dispatchEvent(new Event("kollo-auth"));   // checkout.js بيسمعها عشان البيانات المحفوظة
   });
+
+  /* ---------- إيميل الحسابات القديمة ----------
+     الحسابات اللي اتسجلت قبل ما نخزّن الإيميل مالهاش إيميل في Firestore (الإيميل موجود في
+     Firebase Auth بس). أول ما صاحب الحساب يدخل الموقع، بنكتب إيميله على مستنده لو مش موجود،
+     عشان يبان في تبويب العملاء. مرة واحدة في الجلسة، ولو فشلت مش بنزعّج العميل. */
+  let emailTried = false;
+  async function backfillEmail(u) {
+    if (emailTried) return;
+    emailTried = true;
+    try {
+      const ref = db.collection("users").doc(u.uid);
+      const snap = await ref.get();
+      if (!snap.exists) return;
+      if ((snap.data() || {}).email) return;
+      await ref.update({ email: u.email });
+    } catch (e) { console.warn("Kollo: تسجيل إيميل الحساب القديم", (e && e.code) || e); }
+  }
 
   /* ---------- ربط الأزرار ---------- */
   document.addEventListener("DOMContentLoaded", () => {

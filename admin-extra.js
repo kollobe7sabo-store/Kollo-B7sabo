@@ -473,43 +473,62 @@
       return;
     }
     const all = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
-    const list = all.filter((u) => u && u.whatsapp).sort((a, b) => {
+    const list = all.filter((u) => u && (u.whatsapp || u.email)).sort((a, b) => {
       const da = custDate(a), db2 = custDate(b);
       return (db2 ? db2.getTime() : 0) - (da ? da.getTime() : 0);
     });
     box.textContent = "";
 
+    const withWa = list.filter((u) => u.whatsapp);
+    const withMail = list.filter((u) => u.email);
     const bar = el("div", "filters");
-    bar.appendChild(el("button", "on", "الأرقام: " + list.length));
-    const copyBtn = el("button", "", "انسخ كل الأرقام");
-    copyBtn.type = "button";
-    bar.appendChild(copyBtn);
+    bar.appendChild(el("button", "on", "العملاء: " + list.length));
+    const copyWa = el("button", "", "انسخ كل الأرقام (" + withWa.length + ")");
+    copyWa.type = "button";
+    const copyMail = el("button", "", "انسخ كل الإيميلات (" + withMail.length + ")");
+    copyMail.type = "button";
+    bar.append(copyWa, copyMail);
     box.appendChild(bar);
-    const hint = el("div", "empty", list.length ? "اللي مسجل من غير رقم واتساب مش ظاهر هنا. العدد الكلي للحسابات: " + all.length : "لسه مفيش حد سجل رقم واتساب. الأرقام بتتجمع من فورم التسجيل في صفحة قريبًا ومن حسابي.");
+    const hint = el("div", "empty", list.length
+      ? "زرار «انسخ كل الإيميلات» بيديك الإيميلات سطر تحت بعض، جاهزة تتلزق في Gmail. اللي مسجل من غير إيميل أو رقم مش ظاهر هنا. العدد الكلي للحسابات: " + all.length
+      : "لسه مفيش حد سجل. البيانات بتتجمع من فورم التسجيل في صفحة قريبًا ومن حسابي.");
     hint.style.padding = "0 0 16px";
     box.appendChild(hint);
 
-    copyBtn.addEventListener("click", () => {
-      const txt = list.map((u) => u.whatsapp).join("\n");
-      copyText(txt).then(() => {
-        const old = copyBtn.textContent;
-        copyBtn.textContent = "اتنسخ ✓";
-        setTimeout(() => (copyBtn.textContent = old), 1600);
-      }).catch(() => {
-        copyBtn.textContent = "النسخ مش شغال هنا";
+    // زرار نسخ: بياخد الحقل المطلوب من كل عميل، سطر لكل واحد
+    const wireCopy = (btn, rows, pick, emptyMsg) => {
+      btn.addEventListener("click", () => {
+        const txt = rows.map(pick).filter(Boolean).join("\n");
+        const old = btn.textContent;
+        if (!txt) {
+          btn.textContent = emptyMsg;
+          setTimeout(() => (btn.textContent = old), 1800);
+          return;
+        }
+        copyText(txt).then(() => {
+          btn.textContent = "اتنسخ ✓ (" + txt.split("\n").length + ")";
+          setTimeout(() => (btn.textContent = old), 1600);
+        }).catch(() => { btn.textContent = "النسخ مش شغال هنا"; });
       });
-    });
+    };
+    wireCopy(copyWa, withWa, (u) => u.whatsapp, "مفيش أرقام لسه");
+    wireCopy(copyMail, withMail, (u) => String(u.email || "").trim(), "مفيش إيميلات لسه");
 
     list.forEach((u) => {
       const card = el("div", "order");
       const head = el("div", "order-head");
       head.appendChild(el("span", "name", u.name || "من غير اسم"));
-      const wa = el("a", "when", u.whatsapp);
-      wa.href = "https://wa.me/2" + String(u.whatsapp).replace(/\D/g, "");
-      wa.target = "_blank";
-      wa.rel = "noopener";
-      wa.style.direction = "ltr";
-      head.appendChild(wa);
+      const mail = el("span", "when", u.email || "من غير إيميل");
+      mail.style.direction = "ltr";
+      head.appendChild(mail);
+      if (u.whatsapp) {
+        const wa = el("a", "when", u.whatsapp);
+        wa.href = "https://wa.me/2" + String(u.whatsapp).replace(/\D/g, "");
+        wa.target = "_blank";
+        wa.rel = "noopener";
+        wa.style.direction = "ltr";
+        head.appendChild(wa);
+      }
       head.appendChild(el("span", "when", custWhen(custDate(u))));
       card.appendChild(head);
       box.appendChild(card);

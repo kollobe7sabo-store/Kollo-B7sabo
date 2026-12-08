@@ -12,8 +12,10 @@
 //  تحديث v39 (المسوّقين): مجموعة marketers (أدمن بس) + marketerSettings + marketerPayouts،
 //  والطلب بقى بيحمل marketerCode/marketerId، وكود المسوّق بيتثبت على حساب العميل مرة واحدة.
 //  تحديث v40 (العملاء): تبويب «العملاء» في لوحة الطلبات بيقرا مستندات العملاء، فبقى الأدمن
-//  يقدر يقرا users/{uid}، والعميل بقى يقدر يحط رقم واتسابه لحظة التسجيل قبل ما يعمل أي طلب
-//  (من غير ما يكون معاه رقم موبايل). مفيش أي حاجة تانية اتغيرت في الملف ده.
+//  يقدر يقرا users/{uid}، والعميل بقى يقدر يحط اسمه ورقم واتسابه وإيميله لحظة التسجيل قبل ما
+//  يعمل أي طلب (من غير ما يكون معاه رقم موبايل)، والإيميل لازم يكون نفس إيميل الحساب نفسه.
+//  وكمان الحسابات القديمة: أول ما صاحبها يدخل، بيتكتب إيميله على مستنده (الحقل ده بس).
+//  مفيش أي حاجة تانية اتغيرت في الملف ده.
 // ============================================================
 rules_version = '2';
 service cloud.firestore {
@@ -448,24 +450,32 @@ service cloud.firestore {
         && isStr(request.resource.data.slotText, 100)
         && noTags(request.resource.data.slotText);
 
-      // التسجيل: العميل بيكتب اسمه ورقم واتسابه على مستنده هو، لحظة إنشاء الحساب، قبل أي طلب.
-      // مسموح بثلاث حقول بس (name / whatsapp / createdAt) والرقم لازم يبقى صح، فمفيش أي مجال
-      // لحد يكتب حاجة تانية من المسار ده.
+      // التسجيل: العميل بيكتب اسمه ورقم واتسابه وإيميله على مستنده هو، لحظة إنشاء الحساب،
+      // قبل أي طلب. مسموح بالحقول دي بس (name / whatsapp / email / createdAt) والرقم لازم يبقى
+      // صح، والإيميل لازم يكون نفس إيميل الحساب اللي سجل بيه (محدش يقدر يكتب إيميل حد تاني).
       allow create: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(["name", "whatsapp", "createdAt"])
+        && request.resource.data.keys().hasOnly(["name", "whatsapp", "email", "createdAt"])
         && isStr(request.resource.data.name, 60)
         && noTags(request.resource.data.name)
         && isPhone(request.resource.data.whatsapp)
+        && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == request.time;
       // نفس الحاجة لو المستند موجود أصلاً (عميل عمل طلب قبل كده): بيتغيّر في الحقول دي بس.
       allow update: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name", "whatsapp", "createdAt"])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name", "whatsapp", "email", "createdAt"])
         && isStr(request.resource.data.name, 60)
         && noTags(request.resource.data.name)
         && isPhone(request.resource.data.whatsapp)
+        && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == request.time;
+      // الحسابات القديمة (اتسجلت قبل ما نخزّن الإيميل): أول ما صاحبها يدخل الموقع، بيتكتب
+      // إيميله على مستنده — الحقل ده لوحده وبس، ونفس إيميل الحساب.
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["email"])
+        && request.resource.data.email == request.auth.token.email;
 
       // كود المسوّق على حساب العميل: بيتكتب مرة واحدة بس (أول كود يستخدمه)، ومينفعش يتغيّر ولا يتمسح بعد كده.
       // ده اللي بيثبّت العميل على مسوّقه مهما دخل من لينكات تانية.

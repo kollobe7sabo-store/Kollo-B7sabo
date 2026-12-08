@@ -165,7 +165,8 @@
         await cred.user.updateProfile({ displayName: name });
         try {
           await firebase.firestore().collection("users").doc(cred.user.uid).set({
-            name: name, whatsapp: wa, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            name: name, whatsapp: wa, email: cred.user.email || "",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
         } catch (e) { console.warn("Kollo: حفظ رقم الواتساب فشل", e); }
         refresh(cred.user);
