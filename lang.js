@@ -178,6 +178,9 @@
     "بيانات التوصيل": "Delivery details",
     "تعديل المكان": "Edit location",
     "الاسم": "Name",
+    "رقم الواتساب": "WhatsApp number",
+    "رقم الواتساب (01xxxxxxxxx)": "WhatsApp number (01xxxxxxxxx)",
+    "رقم واتساب مش صحيح": "Invalid WhatsApp number",
     "اكتب اسمك": "Enter your name",
     "رقم التليفون": "Phone number",
     "رقم واتساب للتواصل": "WhatsApp number",
@@ -422,6 +425,7 @@
       translateRoot(document.body);
       translateDetails();
       document.documentElement.lang = "en";
+      document.documentElement.dir = "ltr";
     } finally { busy = false; }
   }
 
@@ -431,6 +435,7 @@
       restoreRoot(document.body);
       translateDetails();
       document.documentElement.lang = "ar-EG";
+      document.documentElement.dir = "rtl";
     } finally { busy = false; }
   }
 

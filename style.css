@@ -438,6 +438,9 @@ body.is-home .scroll-hint { display: flex; }
 /* في RTL الدرج بيفتح من الشمال */
 html[dir="rtl"] .drawer { inset-inline-end: auto; left: 0; right: auto; transform: translateX(-100%); }
 html[dir="rtl"] .drawer.open { transform: translateX(0); }
+/* في LTR الدرج بيفتح من اليمين (الاتجاه الافتراضي في الملف ده كان مكتوب للعربي) */
+html[dir="ltr"] .drawer { inset-inline-end: 0; left: auto; right: 0; transform: translateX(100%); }
+html[dir="ltr"] .drawer.open { transform: translateX(0); }
 
 .drawer-head {
   display: flex; justify-content: space-between; align-items: center;

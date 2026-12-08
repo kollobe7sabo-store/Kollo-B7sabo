@@ -112,6 +112,10 @@
   });
 
   /* ---------- تسجيل دخول / إنشاء حساب ---------- */
+  // رقم مصري: 01 + 9 أرقام، وبنقبل الأرقام العربي (نفس قاعدة فورم الطلب)
+  const WA_OK = /^01[0125]\d{8}$/;
+  const normWa = (v) => String(v || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s-]/g, "");
+
   async function doLogin(e) {
     e.preventDefault();
     const btn = $("accLoginBtn");
@@ -125,13 +129,21 @@
         const name = $("accRegName").value.trim();
         if (name.length < 2) throw { code: "kollo/no-name" };
         if (!$("accConsent").checked) throw { code: "kollo/no-consent" };
+        // رقم الواتساب: بناخده وقت التسجيل عشان نقدر نبلغه بالعروض والافتتاح
+        const wa = normWa($("accWa") ? $("accWa").value : "");
+        if (!WA_OK.test(wa)) throw { code: "kollo/bad-wa" };
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         await cred.user.updateProfile({ displayName: name });
+        try {
+          await db.collection("users").doc(cred.user.uid).set({
+            name: name, whatsapp: wa, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        } catch (e) { console.warn("Kollo: حفظ رقم الواتساب فشل", e); }
       } else {
         await auth.signInWithEmailAndPassword(email, pass);
       }
     } catch (err) {
-      $("accError").textContent = err.code === "kollo/no-name" ? "اكتب اسمك" : err.code === "kollo/no-consent" ? "لازم توافق على سياسة الخصوصية الأول" : errText(err);
+      $("accError").textContent = err.code === "kollo/no-name" ? "اكتب اسمك" : err.code === "kollo/no-consent" ? "لازم توافق على سياسة الخصوصية الأول" : err.code === "kollo/bad-wa" ? "رقم واتساب مش صحيح" : errText(err);
       $("accError").hidden = false;
     }
     btn.disabled = false;
@@ -544,6 +556,7 @@
         const signingUp = $("accModeSignUp").checked;
         $("accNameWrap").hidden = !signingUp;
         $("accConsentWrap").hidden = !signingUp;
+        if ($("accWaWrap")) $("accWaWrap").hidden = !signingUp;
         $("accForgot").hidden = signingUp;
         $("accPass").autocomplete = signingUp ? "new-password" : "current-password";
         $("accLoginBtn").textContent = signingUp ? "إنشاء الحساب" : "تسجيل الدخول";

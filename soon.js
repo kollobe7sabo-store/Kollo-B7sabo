@@ -159,11 +159,18 @@
       if (loginMode) await auth.signInWithEmailAndPassword(email, pass);
       else {
         if (name.length < 2) throw { code: "kollo/no-name" };
+        const wa = String(($("soonWa") || {}).value || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s-]/g, "");
+        if (!/^01[0125]\d{8}$/.test(wa)) throw { code: "kollo/bad-wa" };
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         await cred.user.updateProfile({ displayName: name });
+        try {
+          await firebase.firestore().collection("users").doc(cred.user.uid).set({
+            name: name, whatsapp: wa, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        } catch (e) { console.warn("Kollo: حفظ رقم الواتساب فشل", e); }
         refresh(cred.user);
       }
-    } catch (err) { showErr(errText(err)); }
+    } catch (err) { showErr(err && err.code === "kollo/bad-wa" ? "رقم واتساب مش صحيح" : errText(err)); }
     $("soonBtn").disabled = false;
   });
   $("soonGoogle").addEventListener("click", async () => {
