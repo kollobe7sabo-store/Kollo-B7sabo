@@ -11,6 +11,9 @@
 //
 //  تحديث v39 (المسوّقين): مجموعة marketers (أدمن بس) + marketerSettings + marketerPayouts،
 //  والطلب بقى بيحمل marketerCode/marketerId، وكود المسوّق بيتثبت على حساب العميل مرة واحدة.
+//  تحديث v40 (العملاء): تبويب «العملاء» في لوحة الطلبات بيقرا مستندات العملاء، فبقى الأدمن
+//  يقدر يقرا users/{uid}، والعميل بقى يقدر يحط رقم واتسابه لحظة التسجيل قبل ما يعمل أي طلب
+//  (من غير ما يكون معاه رقم موبايل). مفيش أي حاجة تانية اتغيرت في الملف ده.
 // ============================================================
 rules_version = '2';
 service cloud.firestore {
@@ -420,7 +423,8 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      // العميل بيقرا مستنده هو بس. الأدمن بيقرا كل المستندات (تبويب «العملاء» في لوحة الطلبات).
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
       // الأدمن بس: يزوّد عدّاد الطلبات المسلّمة وقيمتها (بتستخدمه قواعد حملة الإحالة في فتح لينكات الدعوة)
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["deliveredCount", "deliveredTotal", "deliveredAt"]);
@@ -443,6 +447,25 @@ service cloud.firestore {
         && noTags(request.resource.data.notes)
         && isStr(request.resource.data.slotText, 100)
         && noTags(request.resource.data.slotText);
+
+      // التسجيل: العميل بيكتب اسمه ورقم واتسابه على مستنده هو، لحظة إنشاء الحساب، قبل أي طلب.
+      // مسموح بثلاث حقول بس (name / whatsapp / createdAt) والرقم لازم يبقى صح، فمفيش أي مجال
+      // لحد يكتب حاجة تانية من المسار ده.
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(["name", "whatsapp", "createdAt"])
+        && isStr(request.resource.data.name, 60)
+        && noTags(request.resource.data.name)
+        && isPhone(request.resource.data.whatsapp)
+        && request.resource.data.createdAt == request.time;
+      // نفس الحاجة لو المستند موجود أصلاً (عميل عمل طلب قبل كده): بيتغيّر في الحقول دي بس.
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name", "whatsapp", "createdAt"])
+        && isStr(request.resource.data.name, 60)
+        && noTags(request.resource.data.name)
+        && isPhone(request.resource.data.whatsapp)
+        && request.resource.data.createdAt == request.time;
 
       // كود المسوّق على حساب العميل: بيتكتب مرة واحدة بس (أول كود يستخدمه)، ومينفعش يتغيّر ولا يتمسح بعد كده.
       // ده اللي بيثبّت العميل على مسوّقه مهما دخل من لينكات تانية.
