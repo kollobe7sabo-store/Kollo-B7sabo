@@ -745,7 +745,35 @@ document.addEventListener("click", (e) => {
   if (cch) { e.preventDefault(); csecSave(""); if (typeof renderProducts === "function") renderProducts(); return; }
 });
 
+/* ---------- المنتجات المخفية: بتتشال من الموقع كله ---------- */
+// منتج مخفي = hidden: true في products.js أو visible: false (زي ملفات البقالة)، أو من غير سعر خالص.
+// بنشيلهم من PRODUCTS نفسها مرة واحدة، فالقوايم والبحث والعدّادات والعروض والأكثر مبيعاً كلهم
+// بيشوفوا المكشوف بس. المنتج بيفضل موجود في products.js وفي Firebase، فاللوحة تقدر ترجّعه.
+function productIsShown(p) {
+  if (!p) return false;
+  if (p.hidden === true || p.visible === false) return false;
+  if (Number(p.price) > 0) return true;
+  return sizeOptions(p).some((o) => Number(o.price) > 0);
+}
+function pruneHiddenProducts() {
+  if (typeof PRODUCTS === "undefined" || !Array.isArray(PRODUCTS)) return 0;
+  let n = 0;
+  for (let i = PRODUCTS.length - 1; i >= 0; i--) {
+    if (!productIsShown(PRODUCTS[i])) { PRODUCTS.splice(i, 1); n++; }
+  }
+  // أي سطر في السلة منتجه بقى مخفي أو مش موجود بيتشال هو كمان
+  try {
+    if (Array.isArray(cart)) {
+      const before = cart.length;
+      const kept = cart.filter((i) => PRODUCTS.some((p) => String(p.id) === String(i.id)));
+      if (kept.length !== before) { cart = kept; saveCart(); }
+    }
+  } catch (e) {}
+  return n;
+}
+
 function renderProducts() {
+  pruneHiddenProducts();
   const term = searchTerm.trim().toLowerCase();
   const searching = !!term;
   const home = view.type === "home" && !searching;

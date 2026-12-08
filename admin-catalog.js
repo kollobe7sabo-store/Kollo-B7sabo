@@ -107,6 +107,7 @@
       offerPercent: Number(e.offerPercent) > 0 ? Number(e.offerPercent) : seedPct || 10,
       inOffers: inOffers,
       inBest: inBest,
+      hidden: typeof e.hidden === "boolean" ? e.hidden : (p.hidden === true || p.visible === false),
       details: typeof e.details === "string" ? e.details : "",
       detailsEn: typeof e.detailsEn === "string" ? e.detailsEn : "",
       name: typeof e.name === "string" ? e.name : (p.name || ""),
@@ -362,7 +363,7 @@
 
     const wrap = el("div", "pr-wrap");
     const headRow = el("div", "pr-head");
-    [["المنتج", "pr-c-name"], ["السعر", "pr-c-num"], ["سعر التكلفة", "pr-c-num"], ["السعر القديم", "pr-c-num"], ["في العروض", "pr-c-off"], ["الأكثر مبيعاً", "pr-c-best"], ["هيظهر بـ", "pr-c-prev"], ["", "pr-c-more"]]
+    [["المنتج", "pr-c-name"], ["السعر", "pr-c-num"], ["سعر التكلفة", "pr-c-num"], ["السعر القديم", "pr-c-num"], ["في العروض", "pr-c-off"], ["الأكثر مبيعاً", "pr-c-best"], ["مخفي", "pr-c-hide"], ["هيظهر بـ", "pr-c-prev"], ["", "pr-c-more"]]
       .forEach(([t, c]) => headRow.appendChild(el("div", "pr-h " + c, t)));
     wrap.appendChild(headRow);
     const list = el("div", "pr-list");
@@ -414,6 +415,7 @@
   function productRow(p) {
     const st = rowState(p);
     const row = el("div", "pr-row");
+    if (st.hidden) row.classList.add("is-hidden");
     row.dataset.pid = String(p.id);
 
     const nm = el("div", "pr-cell pr-name");
@@ -504,6 +506,19 @@
     best.addEventListener("change", () => setField(p.id, "inBest", best.checked));
     bestCell.appendChild(best);
     row.appendChild(bestCell);
+
+    // إخفاء / إظهار المنتج في المتجر: مخفي = مش بيظهر في أي حاجة، ولسه موجود في الليستة دي
+    const hideCell = el("div", "pr-cell pr-hide");
+    const hide = el("input");
+    hide.type = "checkbox"; hide.dataset.f = "hidden"; hide.checked = !!st.hidden;
+    hide.title = "مخفي من المتجر";
+    hide.addEventListener("change", () => {
+      setField(p.id, "hidden", hide.checked);
+      row.classList.toggle("is-hidden", hide.checked);
+      updatePreview(row, p);
+    });
+    hideCell.appendChild(hide);
+    row.appendChild(hideCell);
 
     const prev = el("div", "pr-cell pr-prev");
     prev.dataset.preview = "";
@@ -804,6 +819,7 @@
           offerPercent: st.inOffers ? st.offerPercent : 0,
           inOffers: !!st.inOffers,
           inBest: !!st.inBest,
+          hidden: !!st.hidden,
           priceEst: st.priceEst === true,
           gsec: st.gsec ? st.gsec : firebase.firestore.FieldValue.delete(),
           upsell: (st.upsell && st.upsell.productId != null && String(st.upsell.text || "").trim())
