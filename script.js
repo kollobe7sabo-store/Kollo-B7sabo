@@ -856,6 +856,13 @@ function sortList(arr, mode) {
   return a;
 }
 
+let missTimer = null;
+function scheduleMiss(term, src) {
+  if (!window.KOLLO_MISS) return;
+  clearTimeout(missTimer);
+  missTimer = setTimeout(() => window.KOLLO_MISS.log(term, src), 1500);
+}
+
 function renderProducts() {
   pruneHiddenProducts();
   const term = searchTerm.trim().toLowerCase();
@@ -1014,6 +1021,11 @@ function renderProducts() {
         : `${listTotal} منتج`;
       document.querySelectorAll("#lsortBtns [data-sort]").forEach((b) => b.classList.toggle("on", b.dataset.sort === listSort));
     }
+  }
+  // بحث من غير نتيجة: بنسجله بعد ما العميل يبطّل يكتب (مستند لكل كلمة، مش لكل ضغطة)
+  if (window.KOLLO_MISS && !gateHTML && listTotal === 0) {
+    if (searching) scheduleMiss(searchTerm, "global");
+    else if (view.type === "cat" && view.id === "grocery" && gsearch.trim()) scheduleMiss(gsearch, "grocery");
   }
   const mw = $("moreWrap");
   if (mw) mw.hidden = !!gateHTML || !(listTotal > shownList.length);

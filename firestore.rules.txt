@@ -572,6 +572,21 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- البحث اللي مطلعش نتيجة: مستند لكل كلمة، العميل بيزوّد العداد بواحد ----------
+    match /searchMisses/{term} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(["term", "src", "n", "last"])
+        && request.resource.data.n == 1
+        && request.resource.data.term is string
+        && request.resource.data.term.size() >= 2
+        && request.resource.data.term.size() <= 40
+        && request.resource.data.src in ["global", "grocery"];
+      allow update: if request.resource.data.keys().hasOnly(["term", "src", "n", "last"])
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.term == resource.data.term;
+      allow delete: if isAdmin();
+    }
+
     // سعر تكلفة منتجات المتاجر الشريكة ونسبة عمولتك: الأدمن بس (العملاء مايشوفوهاش)
     match /partnerPricing/{pid} {
       allow read, write: if isAdmin();
