@@ -31,6 +31,8 @@
   let started = false;
   let term = "";
   let catFilter = "";
+  // فلتر "أسعار مؤقتة": يوري المنتجات اللي سعرها لسه مبدئي (priceEst) عشان ترفعها مرة واحدة
+  let phOnly = false;
 
   /* ---------- البيانات الافتراضية (زي ما هي في الكود) ---------- */
   function staticBest(storeId) {
@@ -312,7 +314,7 @@
     [["kollo", "كلو"], ["malath", "ملاذ"]].forEach(([id, name]) => {
       const b = el("button", store === id ? "on" : "", name);
       b.dataset.store = id;
-      b.addEventListener("click", () => { store = id; term = ""; catFilter = ""; render(); });
+      b.addEventListener("click", () => { store = id; term = ""; catFilter = ""; phOnly = false; render(); });
       sw.appendChild(b);
     });
     tools.appendChild(sw);
@@ -341,6 +343,16 @@
     catSel.value = catFilter;
     catSel.addEventListener("change", () => { catFilter = catSel.value; paintRows(); });
     tools.appendChild(catSel);
+    // زرار "أسعار مؤقتة": يشوف كل المنتجات اللي سعرها لسه مبدئي ويحددها في مرة واحدة
+    const phWrap = el("label", "cat-phfilter");
+    phWrap.title = "وريني المنتجات اللي سعرها مبدئي بس";
+    const phChk = document.createElement("input");
+    phChk.type = "checkbox";
+    phChk.checked = phOnly;
+    phChk.addEventListener("change", () => { phOnly = phChk.checked; paintRows(); });
+    phWrap.appendChild(phChk);
+    phWrap.appendChild(el("span", "", "أسعار مؤقتة"));
+    tools.appendChild(phWrap);
     const cnt = el("span", "cat-count", "");
     cnt.id = "catCount";
     tools.appendChild(cnt);
@@ -655,6 +667,7 @@
     const catNameOf = (p) => { const c = (typeof CATEGORIES !== "undefined" ? CATEGORIES : []).find((x) => x.id === p.category); return c ? c.name : (p.category || ""); };
     const q = term.trim().toLowerCase();
     const items = productsOf(store).filter((p) => {
+      if (phOnly && rowState(p).priceEst !== true) return false;
       if (catFilter && p.category !== catFilter) return false;
       if (!q) return true;
       // البحث بيشمل اسم المنتج واسم القسم والبراند والرقم: كتابة "بقالة" بتطلع منتجات البقالة كلها

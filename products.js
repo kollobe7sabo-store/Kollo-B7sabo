@@ -1184,12 +1184,12 @@ const PRODUCTS = [
     specs: [["العلامة", "kollo"]]
   },
   {
-    id: 1218, category: "grocery", gsec: "cooking", supplier: "kollo", name: "شوربة فيجيتار حار",
-    price: 7, oldPrice: 0, emoji: "🍚", image: "images/grocery/knorr-hot.jpg", images: ["images/grocery/knorr-hot.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "شوربة فيجيتار حار",
-    details: "شوربة فيجيتار حار",
+    id: 1218, category: "grocery", gsec: "cooking", supplier: "hyperone", brand: "كنور", name: "شوربة كنور فيجيتار حار 35جم", priceEst: true,
+    price: 5.26, oldPrice: 0, emoji: "🍚", image: "images/grocery/knorr-vegetar-hot-35g.jpg", images: ["images/grocery/knorr-vegetar-hot-35g.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "شوربة كنور فيجيتار حار، 35 جم",
+    details: "شوربة كنور فيجيتار حار 35 جم — كيسة شوربة سريعة التحضير بنكهة الفيجيتار الحار.",
     features: [],
-    specs: [["العلامة", "kollo"]]
+    specs: [["العلامة", "كنور"]]
   },
   {
     id: 1219, category: "grocery", gsec: "cooking", supplier: "kollo", name: "كريم شانتيه",
@@ -1208,12 +1208,12 @@ const PRODUCTS = [
     specs: [["العلامة", "kollo"]]
   },
   {
-    id: 1221, category: "grocery", gsec: "treats", supplier: "kollo", name: "كوفي بريك",
-    price: 5, oldPrice: 0, emoji: "🍫", image: "images/grocery/coffee-break.jpg", images: ["images/grocery/coffee-break.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "كوفي بريك",
-    details: "كوفي بريك",
+    id: 1221, category: "grocery", gsec: "drinks", supplier: "hyperone", brand: "كوفي بريك", name: "كوفي بريك 2×1 11جم", priceEst: true,
+    price: 5.95, oldPrice: 0, emoji: "🍫", image: "images/grocery/coffee-break-2in1-11g.jpg", images: ["images/grocery/coffee-break-2in1-11g.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "كوفي بريك 2×1، 11 جم",
+    details: "كوفي بريك 2×1 — قهوة بالكريمة سريعة التحضير، كيسة 11 جم.",
     features: [],
-    specs: [["العلامة", "kollo"]]
+    specs: [["العلامة", "كوفي بريك"]]
   },
   {
     id: 1222, category: "grocery", gsec: "drinks", supplier: "kollo", name: "كاكاو",
@@ -1249,13 +1249,13 @@ const PRODUCTS = [
     specs: [["العلامة", "kollo"]]
   },
   {
-    id: 1226, category: "grocery", gsec: "treats", supplier: "kollo", name: "هوهوز",
-    price: 5, oldPrice: 0, emoji: "🍫", image: "images/grocery/hohos.jpg", images: ["images/grocery/hohos.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    id: 1226, category: "grocery", gsec: "treats", supplier: "hyperone", brand: "هوهوز", name: "هوهوز رول شوكولاتة بالكريمة", priceEst: true,
+    price: 5, oldPrice: 0, emoji: "🍫", image: "images/grocery/hohos-chocolate-roll.jpg", images: ["images/grocery/hohos-chocolate-roll.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
     sizes: [{ label: "5", price: 5 }, { label: "10", price: 10 }, { label: "15", price: 15 }],
-    desc: "هوهوز",
-    details: "هوهوز",
+    desc: "هوهوز رول شوكولاتة بالكريمة",
+    details: "هوهوز رول — كيك شوكولاتة ملفوف بحشوة كريمة ومغطى بالشوكولاتة.",
     features: [],
-    specs: [["العلامة", "kollo"]]
+    specs: [["العلامة", "هوهوز"]]
   },
   {
     id: 1227, category: "grocery", gsec: "cooking", supplier: "kollo", name: "سمنة الاصيل",
@@ -1274,12 +1274,12 @@ const PRODUCTS = [
     specs: [["العلامة", "kollo"]]
   },
   {
-    id: 1229, category: "grocery", gsec: "food", supplier: "kollo", name: "لبن العبور",
-    price: 25, oldPrice: 0, emoji: "🧀", badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "لبن العبور",
-    details: "لبن العبور",
+    id: 1229, category: "grocery", gsec: "drinks", supplier: "hyperone", brand: "عبور لاند", name: "لبن عبور لاند كامل الدسم 1 لتر", priceEst: true,
+    price: 45.95, oldPrice: 0, emoji: "🧀", image: "images/grocery/obour-land-milk-full-cream-1l.jpg", images: ["images/grocery/obour-land-milk-full-cream-1l.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "لبن عبور لاند كامل الدسم، 1 لتر",
+    details: "لبن عبور لاند كامل الدسم 1 لتر — لبن طبيعي 100% من غير مسحوق ولا مواد حافظة.",
     features: [],
-    specs: [["العلامة", "kollo"]]
+    specs: [["العلامة", "عبور لاند"]]
   },
   {
     id: 1230, category: "grocery", gsec: "cooking", supplier: "kollo", name: "خل حياك",
