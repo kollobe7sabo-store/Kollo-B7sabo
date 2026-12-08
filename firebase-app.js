@@ -411,6 +411,14 @@
       whenEl.textContent = when;
       card.appendChild(head);
       card.appendChild(itemsEl);
+      // مصاريف الخدمة 5%: سطر مشطوب في الفاتورة، ومش داخل في الإجمالي خالص
+      const svcAmt = Math.round((Number(o.subtotal) || 0) * 0.05 * 100) / 100;
+      if (svcAmt > 0) {
+        const svcEl = document.createElement("div");
+        svcEl.className = "order-when order-struck";
+        svcEl.textContent = `مصاريف خدمة 5%: ${moneyTxt(svcAmt)}`;
+        card.appendChild(svcEl);
+      }
       // دعم الطلبة: سطر لوحده في الفاتورة، منفصل عن المنتجات والتوصيل
       if (Number(o.donation) > 0) {
         const dnEl = document.createElement("div");

@@ -1792,3 +1792,8 @@ body.on-extra .float-whats { bottom: 98px !important; }
   border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
 .support-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .support-chips button:active { transform: scale(.97); }
+
+/* ---------- مصاريف الخدمة 5%: سطر مشطوب، مش داخل في الإجمالي ---------- */
+.service-row span, .service-row b { text-decoration: line-through; color: var(--muted); font-weight: 600; }
+.service-row b { font-size: .95rem; }
+.order-struck { text-decoration: line-through; color: var(--muted); }

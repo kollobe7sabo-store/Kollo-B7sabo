@@ -1748,6 +1748,13 @@ function renderCart() {
     else if (locDenied) bn.textContent = "مقدرناش نعرف مكانك — التوصيل بالسعر العادي. لو مكانك بعيد كلّمنا على واتساب.";
     else bn.textContent = `التوصيل ${money(t.delivery)} — دوس «حدد مكاني» ونحسبه على المسافة (15 / 20 / 25).`;
   }
+  // مصاريف الخدمة 5%: بتظهر مشطوبة ومش بتتحسب في الإجمالي — الشطب نفسه هو الرسالة
+  const svcRow = $("serviceRow");
+  if (svcRow) {
+    const svc = Math.round((Number(t.subtotal) || 0) * 0.05 * 100) / 100;
+    svcRow.hidden = !(cart.length && svc > 0);
+    $("sumService").textContent = money(svc);
+  }
   $("donationRow").hidden = !(Number(t.donation) > 0);
   $("sumDonation").textContent = money(Number(t.donation) || 0);
   $("discountRow").hidden = !(t.discount > 0);
