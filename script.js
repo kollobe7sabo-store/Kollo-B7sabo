@@ -1744,7 +1744,8 @@ function renderCart() {
   const bn = $("bandNote");
   if (bn && !isGovArea() && cart.length && !t.free) {
     bn.hidden = false;
-    if (myKm != null) bn.textContent = `المسافة من الستور حوالي ${myKm.toFixed(1)} كم — التوصيل ${money(t.delivery)}`;
+    // مفيش أي مسافة أو إحداثيات بتظهر للعميل — بس سعر الشريحة. مكان الستور مبيظهرش في أي مكان.
+    if (myKm != null) bn.textContent = `التوصيل ${money(t.delivery)} حسب المسافة.`;
     else if (locDenied) bn.textContent = "مقدرناش نعرف مكانك — التوصيل بالسعر العادي. لو مكانك بعيد كلّمنا على واتساب.";
     else bn.textContent = `التوصيل ${money(t.delivery)} — دوس «حدد مكاني» ونحسبه على المسافة (15 / 20 / 25).`;
   }
