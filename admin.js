@@ -221,21 +221,17 @@
   let orders = [];
   let mkNames = {};
   let unsubscribe = null;
-  let partner = null;   // لو الداخل موظف متجر شريك (ملاذ): { id, name } وبيشوف طلبات متجره بس
 
   /* ---------- دخول ---------- */
   auth.onAuthStateChanged((u) => {
     $("bootMsg").hidden = true;
     const isAdmin = !!u && Array.isArray(ADMIN_UIDS) && ADMIN_UIDS.includes(u.uid);
-    // موظف متجر شريك: uid بتاعه متسجل في staffUids جوه STORES في products.js
-    const st = !isAdmin && u && typeof STORES !== "undefined" ? STORES.find((s) => Array.isArray(s.staffUids) && s.staffUids.includes(u.uid)) : null;
-    partner = st ? { id: st.id, name: st.name } : null;
-    const ok = isAdmin || !!partner;
+    // مفيش أي حساب تاني بيخش اللوحة: الأدمن بس. (حساب موظف ملاذ اتشال خلاص)
+    const ok = isAdmin;
     $("loginBox").hidden = ok;
     $("panel").hidden = !ok;
     $("notAdmin").hidden = true;
-    $("tabs").hidden = !!partner;                                  // الموظف مفيش عنده غير الطلبات
-    if (partner) { $("ordersView").hidden = false; $("statsView").hidden = true; $("stockView").hidden = true; if ($("commissionView")) $("commissionView").hidden = true; }
+    $("tabs").hidden = false;
     if (ok) { loadMarketerNames(); startLive(); }
     else {
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
@@ -317,10 +313,7 @@
   /* ---------- متابعة الطلبات لحظة بلحظة ---------- */
   function startLive() {
     if (unsubscribe) return;
-    // الموظف بيسأل عن طلبات متجره بس (القواعد كمان بتمنع أي حاجة غيرها). الترتيب عندنا في الصفحة عشان مانحتاجش فهرس
-    const q = partner
-      ? db.collection("orders").where("store", "==", partner.id).limit(200)
-      : db.collection("orders").orderBy("createdAt", "desc").limit(200);
+    const q = db.collection("orders").orderBy("createdAt", "desc").limit(200);
     unsubscribe = q
       .onSnapshot((snap) => {
         if (!firstSnap) {
@@ -328,9 +321,8 @@
         }
         firstSnap = false;
         orders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        if (partner) orders.sort((x, y) => ((y.createdAt && y.createdAt.toMillis && y.createdAt.toMillis()) || 0) - ((x.createdAt && x.createdAt.toMillis && x.createdAt.toMillis()) || 0));
         render();
-        if (!partner) autoStamp();
+        autoStamp();
       }, (err) => {
         console.warn(err);
         $("ordersList").innerHTML = `<div class="empty">مقدرناش نقرأ الطلبات. لو لسه مخلصتش خطوة القواعد (رقم 6 في الدليل) خلّصها.</div>`;
@@ -375,7 +367,7 @@
     const storeOf = (o) => (STORE_LIST.some((s) => s.id === o.store) || o.store === "mixed" ? o.store : "kollo");
     const sBox = $("storeFilters");
     if (sBox) {
-      sBox.hidden = !STORE_LIST.length || !!partner;
+      sBox.hidden = !STORE_LIST.length;
       const opts = [["all", "كل المتاجر"], ["kollo", "كلو بحسابو"]].concat(STORE_LIST.map((s) => [s.id, s.name]), [["mixed", "طلبات مشتركة"]]);
       sBox.innerHTML = opts.map(([k, n]) => `<button data-s="${k}" class="${storeFilter === k ? "on" : ""}">${n} (${k === "all" ? live.length : live.filter((o) => storeOf(o) === k).length})</button>`).join("");
       sBox.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { storeFilter = b.dataset.s; render(); }));

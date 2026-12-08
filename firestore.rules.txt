@@ -11,6 +11,8 @@
 //
 //  تحديث v39 (المسوّقين): مجموعة marketers (أدمن بس) + marketerSettings + marketerPayouts،
 //  والطلب بقى بيحمل marketerCode/marketerId، وكود المسوّق بيتثبت على حساب العميل مرة واحدة.
+//  تحديث v41 (المتاجر): اتشال حساب موظف ملاذ خالص (isMalazStaff) — مفيش أي حساب بيشوف الطلبات غير الأدمن،
+//  واتضافت مجموعة لينك المتجر الشريك (shareTokens + shareSessions + shareOrders) لصفحة دُرة.
 //  تحديث v40 (العملاء): تبويب «العملاء» في لوحة الطلبات بيقرا مستندات العملاء، فبقى الأدمن
 //  يقدر يقرا users/{uid}، والعميل بقى يقدر يحط اسمه ورقم واتسابه وإيميله لحظة التسجيل قبل ما
 //  يعمل أي طلب (من غير ما يكون معاه رقم موبايل)، والإيميل لازم يكون نفس إيميل الحساب نفسه.
@@ -154,13 +156,6 @@ service cloud.firestore {
         && (m.get("uid", "") == "" || m.get("uid", "") != request.auth.uid);
     }
 
-    // موظف ملاذ (حساب منفصل): يشوف ويعدّل حالة طلبات ملاذ بس. حط الـ UID بتاعه مكان PASTE_MALAZ_STAFF_UID_HERE
-    // (لازم نفس الـ UID في staffUids جوه STORES في products.js). لسحب الصلاحية: امسح الـ UID من هنا وانشر القواعد.
-    function isMalazStaff() {
-      return request.auth != null
-        && request.auth.uid in ["PASTE_MALAZ_STAFF_UID_HERE"];
-    }
-
     // نص بطول أقصى محدد
     function isStr(v, mx) {
       return v is string && v.size() <= mx;
@@ -262,16 +257,11 @@ service cloud.firestore {
       // عشان الطلب ميبانش ضايع من "طلباتي". الطلبات اللي على حساب تاني مش بتظهر.
       allow read: if request.auth != null
         && (resource.data.uid == request.auth.uid || isAdmin()
-            || (isMalazStaff() && resource.data.get("store", "") == "malaz")
             || (resource.data.get("guest", false) == true
                 && exists(/databases/$(database)/documents/users/$(request.auth.uid))
                 && resource.data.get("phone", "") == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("phone", "")));
       // تغيير الحالة أو المسح: الأدمن بس. موظف ملاذ يغيّر حالة طلبات ملاذ بس (وحقل الحالة وحده)
       allow update: if isAdmin()
-        || (isMalazStaff()
-            && resource.data.get("store", "") == "malaz"
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
-            && request.resource.data.status in ["new", "confirmed", "shipping", "delivered", "canceled"])
         // العميل يعدّل طلبه هو بس، وطول ما حالته لسه "جديد" (قبل ما الأدمن يأكده).
         // ممنوع يغيّر الحالة أو أي حقل تاني: الأصناف وبيانات التوصيل والإجماليات بس،
         // والإجمالي لازم يطابق المجموع - الخصم + التوصيل.
@@ -802,6 +792,53 @@ service cloud.firestore {
     match /siteSettings/{id} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // ============================================================
+    // لينك المتجر الشريك (دُرة) — رابط طويل بيتغيّر في أي لحظة
+    // shareTokens/{TOKEN}: مستند بسيط بيحدد المتجر. الأدمن بس بيكتبه، وأي حد بيعرف التوكن بيقدر يقراه.
+    // shareSessions/{uid}: جلسة مجهولة بتتربط بالتوكن. القواعد بتقرا منها المتجر بتاع اللينك.
+    // shareOrders/{merchant}/orders/{orderId}: نسخة مخففة من الطلب (اسم/تليفون/أصناف/إجمالي/تاريخ بس).
+    // اللينك بيشوف طلبات متجره هو بس — أي متجر تاني ليه توكنه، ومستند المتجر هو اللي بيحدد المسار.
+    // إلغاء اللينك = active: false على المستند، وكل الجلسات القديمة بتبطل في نفس اللحظة.
+    // ============================================================
+    function shareMerchant() {
+      let t = get(/databases/$(database)/documents/shareTokens/$(get(/databases/$(database)/documents/shareSessions/$(request.auth.uid)).data.token)).data;
+      return t.active == true ? t.merchant : "-";
+    }
+
+    match /shareTokens/{token} {
+      // الصفحة بتتأكد إن اللينك شغال (المستند ده مفيهوش أي بيانات عملاء)
+      allow get: if isAdmin() || resource.data.active == true;
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    match /shareSessions/{uid} {
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["token", "at"])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 24
+        && request.resource.data.token.size() <= 120
+        && get(/databases/$(database)/documents/shareTokens/$(request.resource.data.token)).data.active == true;
+      allow read, delete: if isAdmin();
+    }
+
+    match /shareOrders/{merchant}/orders/{orderId} {
+      // اللي معاه لينك شغال بس، ولطلبات المتجر اللي في اللينك بس
+      allow get, list: if request.auth != null && shareMerchant() == merchant;
+      // النسخة بتتكتب مرة واحدة لكل طلب، ولازم تكون نسخة من طلب حقيقي بتاع نفس العميل
+      allow create: if request.auth != null
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["merchant", "name", "phone", "items", "total", "createdAt"])
+        && request.resource.data.merchant == merchant
+        && request.resource.data.name == get(/databases/$(database)/documents/orders/$(orderId)).data.name
+        && request.resource.data.phone == get(/databases/$(database)/documents/orders/$(orderId)).data.phone
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 50
+        && isMoney(request.resource.data.total);
+      allow update, delete: if isAdmin();
     }
 
     // ============================================================
