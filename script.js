@@ -799,6 +799,18 @@ function pruneHiddenProducts() {
   return n;
 }
 
+// ---------- تطبيع البحث العربي ----------
+// عشان "جبنه" تلاقي "جبنة"، و"ارز" تلاقي "أرز"، و"شاى" تلاقي "شاي".
+// بنشيل التشكيل والتطويل، ونوحّد الحروف اللي العميل بيكتبها بشكل مختلف.
+const AR_FOLD = { "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ئ": "ي", "ؤ": "و", "ة": "ه", "ء": "" };
+function normAr(v) {
+  return String(v == null ? "" : v)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[أإآٱىئةؤء]/g, (c) => AR_FOLD[c])
+    .toLowerCase()
+    .trim();
+}
+
 function renderProducts() {
   pruneHiddenProducts();
   const term = searchTerm.trim().toLowerCase();
@@ -824,7 +836,8 @@ function renderProducts() {
   const byIds = (ids) => ids.map((id) => list.find((p) => p.id === id)).filter(Boolean);
 
   if (searching) {
-    list = list.filter((p) => p.name.toLowerCase().includes(term) || p.desc.toLowerCase().includes(term));
+    const nterm = normAr(searchTerm);
+    list = list.filter((p) => normAr(`${p.name} ${p.brand || ""} ${p.desc || ""}`).includes(nterm));
     title = `نتائج البحث: ${searchTerm.trim()}`;
     empty = "مفيش منتجات مطابقة للبحث.";
   } else if (view.type === "cat") {
@@ -852,8 +865,8 @@ function renderProducts() {
       }
       // بحث جوه البقالة: بيدور في الاسم والبراند جوه اللي ظاهر (الكل أو قسم معيّن)
       if (!gsecShowGate && gsearch.trim()) {
-        const gq = gsearch.trim().toLowerCase();
-        list = list.filter((p) => `${p.name} ${p.brand || ""}`.toLowerCase().indexOf(gq) >= 0);
+        const gq = normAr(gsearch);
+        list = list.filter((p) => normAr(`${p.name} ${p.brand || ""}`).indexOf(gq) >= 0);
         empty = "مفيش منتجات مطابقة للبحث في البقالة.";
       }
     }
