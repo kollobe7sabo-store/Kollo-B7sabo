@@ -1759,3 +1759,9 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .dPromise-body { min-width: 0; }
 .dPromise-main { margin: 0; font-weight: 800; font-size: .95rem; color: var(--ink); }
 .dPromise-sub { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
+
+/* ---------- اطلب تاني ---------- */
+.again-btn { display: block; width: 100%; margin-top: 8px; font-family: inherit; font-weight: 800; font-size: .9rem;
+  padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--accent); background: rgba(255,138,0,.06);
+  color: var(--accent-dark); cursor: pointer; }
+.again-btn:active { transform: scale(.97); }

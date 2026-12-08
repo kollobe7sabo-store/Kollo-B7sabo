@@ -636,6 +636,8 @@ function cardHTML(p, badge) {
         .map((o) => `<button type="button" class="size-chip${o.inStock ? "" : " out"}" data-prod="${p.id}" data-csize="${esc(o.label)}"${o.inStock ? "" : " disabled"}>${esc(o.label)}</button>`)
         .join("")}</div>`
     : "";
+  // «اطلب تاني»: بس للعميل اللي طلب المنتج ده 3 مرات أو أكتر — بنفس المقاس اللي طلبه
+  const again = (window.KOLLO_REORDER && p.inStock && KOLLO_REORDER.times(p.id) >= KOLLO_REORDER.min) ? KOLLO_REORDER.bestSize(p.id) : null;
   const addLabel = !p.inStock
     ? "غير متوفر حالياً"
     : p.reserve
@@ -658,6 +660,7 @@ function cardHTML(p, badge) {
         <button class="add-btn" data-add="${p.id}"${addSize ? ` data-size="${esc(addSize)}"` : ""} ${p.inStock ? "" : "disabled"}>
           ${addLabel}
         </button>
+        ${again !== null ? `<button type="button" class="again-btn" data-again="${p.id}" data-asize="${esc(again)}">اطلب تاني</button>` : ""}
       </div>
     </article>`;
 }
@@ -2280,6 +2283,14 @@ setInterval(() => renderDeliveryPromise(), 30000);
 $("searchInput").addEventListener("input", (e) => {
   searchTerm = e.target.value;
   renderProducts();   // لو الخانة فضيت بيرجع للرئيسية تلقائياً
+});
+
+// «اطلب تاني»: بيرجّع نفس المنتج بنفس المقاس للسلة
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const ab = t.closest("[data-again]");
+  if (ab) { e.preventDefault(); addToCart(Number(ab.dataset.again), 1, ab.dataset.asize || "", true); }
 });
 
 // الترتيب و«شوف المزيد» (مستمع واحد على الصفحة كلها)
