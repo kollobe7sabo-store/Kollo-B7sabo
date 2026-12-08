@@ -85,6 +85,14 @@ const POLICIES = {
   }
 };
 
+// أقسام صفحة الملابس: نسائي / رجالي (زي بوابة أقسام البقالة بالظبط)
+// عشان تحط منتج في قسم: زوّد csec: "women" أو csec: "men" جوه المنتج في products.js
+// المنتج اللي من غير csec مش بيظهر في القسمين
+const CLOTHES_SECS = [
+  { id: "women", label: "نسائي", emoji: "👗" },
+  { id: "men",   label: "رجالي", emoji: "👕" }
+];
+
 // لإخفاء تصنيف مؤقتاً: زوّد hidden: true جواه (والمنتجات بتاعته بتختفي كمان). عشان يرجع شيل hidden: true
 // التصنيفات
 const CATEGORIES = [
@@ -120,7 +128,7 @@ const CATEGORIES = [
 //  (التفاصيل والمواصفات تحت أمثلة، بدّلها ببيانات منتجاتك الحقيقية)
 const PRODUCTS = [
   {
-    id: 11, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أسود بطبعة سلوجان",
+    id: 11, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أسود بطبعة سلوجان",
     price: 450, oldPrice: 0, emoji: "🧥", image: "images/hoodie-slogan-black.jpg", images: ["images/hoodie-slogan-black.jpg"], badge: "", inStock: true,
     desc: "هودي أسود بطبعة جريئة على الصدر وجيب كنغر أمامي.",
     details: "هودي أسود بكابوشون وطبعة سلوجان إنجليزي بألوان الأبيض والأخضر مع رسمة سيفين متقاطعين على الصدر. قصة واسعة مريحة ومناسبة لجو الشتا واللبس اليومي.",
@@ -128,7 +136,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "هودي"]]
   },
   {
-    id: 12, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي رمادي فاتح بطبعة سلوجان",
+    id: 12, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي رمادي فاتح بطبعة سلوجان",
     price: 450, oldPrice: 0, emoji: "🧥", image: "images/hoodie-slogan-gray.jpg", images: ["images/hoodie-slogan-gray.jpg"], badge: "", inStock: true,
     desc: "نفس تصميم السلوجان بلون رمادي فاتح هادي وعملي.",
     details: "هودي رمادي فاتح بنفس طبعة السلوجان والسيفين المتقاطعين، بس بألوان البني والأسود. لون هادي بيمشي مع أي حاجة وبيناسب الخروج والجامعة.",
@@ -136,7 +144,7 @@ const PRODUCTS = [
     specs: [["اللون", "رمادي فاتح"], ["النوع", "هودي"]]
   },
   {
-    id: 13, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أسود بتطريز على الصدر",
+    id: 13, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أسود بتطريز على الصدر",
     price: 520, oldPrice: 580, emoji: "🧥", image: "images/hoodie-embroidered-black.jpg", images: ["images/hoodie-embroidered-black.jpg"], badge: "خصم", inStock: true,
     desc: "هودي أسود كلاسيك بتطريز أبيض وأحمر على الصدر.",
     details: "هودي أسود بقصة واسعة وتطريز بارز على الصدر بالأبيض والأحمر مع شريط ملوّن صغير. بسيط وأنيق ومناسب لكل يوم.",
@@ -144,7 +152,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "هودي"]]
   },
   {
-    id: 14, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أخضر بترولي بطبعة",
+    id: 14, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أخضر بترولي بطبعة",
     price: 480, oldPrice: 0, emoji: "🧥", image: "images/hoodie-print-teal.jpg", images: ["images/hoodie-print-teal.jpg"], badge: "", inStock: true,
     desc: "لون أخضر بترولي مميز وطبعة بيضاء فنية في النص.",
     details: "هودي بلون أخضر بترولي غامق وطبعة بيضاء بتصميم فني (إيدين وعين) في منتصف الصدر. بطانة داخلية ناعمة في الكابوشون ولون مختلف عن الأسود المعتاد.",
@@ -152,7 +160,7 @@ const PRODUCTS = [
     specs: [["اللون", "أخضر بترولي"], ["النوع", "هودي"]]
   },
   {
-    id: 15, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أحمر بطبعة",
+    id: 15, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي أحمر بطبعة",
     price: 480, oldPrice: 0, emoji: "🧥", image: "images/hoodie-print-red.jpg", images: ["images/hoodie-print-red.jpg"], badge: "جديد", inStock: true,
     desc: "هودي أحمر لافت بطبعة سودا في منتصف الصدر.",
     details: "هودي أحمر زاهي بطبعة سودا بتصميم فني (إيدين وعين) في منتصف الصدر. لون جريء للي بيحب يبان.",
@@ -160,7 +168,7 @@ const PRODUCTS = [
     specs: [["اللون", "أحمر"], ["النوع", "هودي"]]
   },
   {
-    id: 16, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي زيب أسود بطبعة جرافيتي",
+    id: 16, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي زيب أسود بطبعة جرافيتي",
     price: 600, oldPrice: 0, emoji: "🧥", image: "images/zip-hoodie-graffiti-black.jpg", images: ["images/zip-hoodie-graffiti-black.jpg"], badge: "جديد", inStock: true,
     desc: "هودي بسوستة كاملة وطباعة جرافيتي بيضاء على الصدر والأكمام.",
     details: "هودي أسود بسوستة معدنية كاملة وطباعة جرافيتي بيضاء كبيرة على الصدر وعلى الكُمّين. ستايل ستريت واضح وبيلفت النظر.",
@@ -168,7 +176,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "هودي بسوستة"]]
   },
   {
-    id: 17, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي زيب بيج بطبعة جرافيتي",
+    id: 17, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "هودي زيب بيج بطبعة جرافيتي",
     price: 600, oldPrice: 0, emoji: "🧥", image: "images/zip-hoodie-graffiti-beige.jpg", images: ["images/zip-hoodie-graffiti-beige.jpg"], badge: "جديد", inStock: true,
     desc: "نفس تصميم الجرافيتي بلون بيج وطباعة سودا.",
     details: "هودي بسوستة كاملة بلون بيج فاتح وطباعة جرافيتي سودا على الصدر والكمين. لون هادي بيطلّع الطباعة بوضوح.",
@@ -176,7 +184,7 @@ const PRODUCTS = [
     specs: [["اللون", "بيج"], ["النوع", "هودي بسوستة"]]
   },
   {
-    id: 18, category: "clothes", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أسود بحزام حبل",
+    id: 18, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أسود بحزام حبل",
     price: 550, oldPrice: 0, emoji: "👖", image: "images/jeans-rope-black.jpg", images: ["images/jeans-rope-black.jpg"], badge: "", inStock: true,
     desc: "جينز أسود غامق بغسلة خفيفة وحزام حبل ملوّن.",
     details: "جينز أسود غامق بغسلة خفيفة وقصة مريحة. الإغلاق بأزرار ظاهرة في المقدمة وحزام حبل بلونين (بيج وبني) بيدّي شكل عصري مميز.",
@@ -184,7 +192,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "جينز"]]
   },
   {
-    id: 19, category: "clothes", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أزرق بحزام حبل بشراشيب",
+    id: 19, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أزرق بحزام حبل بشراشيب",
     price: 550, oldPrice: 0, emoji: "👖", image: "images/jeans-rope-blue.jpg", images: ["images/jeans-rope-blue.jpg"], badge: "", inStock: true,
     desc: "جينز أزرق بغسلة كلاسيك وحزام حبل بشراشيب.",
     details: "جينز أزرق بغسلة كلاسيك وقصة مستقيمة مريحة، بأزرار ظاهرة في المقدمة وحزام حبل بيج وبني بشراشيب في الأطراف.",
@@ -192,7 +200,7 @@ const PRODUCTS = [
     specs: [["اللون", "أزرق"], ["النوع", "جينز"]]
   },
   {
-    id: 20, category: "clothes", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أزرق مستقيم كلاسيك",
+    id: 20, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["30", "32", "34", "36", "38"], name: "جينز أزرق مستقيم كلاسيك",
     price: 480, oldPrice: 0, emoji: "👖", image: "images/jeans-straight-blue.jpg", images: ["images/jeans-straight-blue.jpg"], badge: "", inStock: true,
     desc: "جينز أزرق كحلي بقصة مستقيمة مريحة للاستخدام اليومي.",
     details: "جينز أزرق كحلي بقصة مستقيمة مريحة وشكل كلاسيك بيمشي مع التيشيرتات والهوديز والقمصان. بخياطة واضحة وجيوب عملية.",
@@ -200,7 +208,7 @@ const PRODUCTS = [
     specs: [["اللون", "أزرق كحلي"], ["النوع", "جينز"]]
   },
   {
-    id: 21, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "بنطلون رياضي أسود بخطوط جانبية",
+    id: 21, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "بنطلون رياضي أسود بخطوط جانبية",
     price: 350, oldPrice: 0, emoji: "👖", image: "images/pants-stripes-black.jpg", images: ["images/pants-stripes-black.jpg"], badge: "", inStock: true,
     desc: "بنطلون رياضي أسود بخطين أبيض على الجنبين وخصر مطاط.",
     details: "بنطلون رياضي أسود بخطين أبيض على الجنبين وخصر مطاط بخيط ربط أبيض وجيوب جانبية. مناسب للجيم والبيت والخروج.",
@@ -208,7 +216,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود × أبيض"], ["النوع", "بنطلون رياضي"]]
   },
   {
-    id: 22, category: "clothes", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "تيشيرت أسود بحواف بيضاء",
+    id: 22, category: "clothes", csec: "men", vendor: "العبدلله", sizes: ["M", "L", "XL", "XXL"], name: "تيشيرت أسود بحواف بيضاء",
     price: 220, oldPrice: 0, emoji: "👕", image: "images/tshirt-ringer-black.jpg", images: ["images/tshirt-ringer-black.jpg"], badge: "", inStock: true,
     desc: "تيشيرت أسود سادة بياقة وحواف أكمام بيضاء.",
     details: "تيشيرت أسود سادة بياقة دائرية وحواف أكمام بيضاء بتدّيه شكل رياضي كلاسيك. بسيط وسهل تنسقه مع أي بنطلون.",
@@ -1025,7 +1033,7 @@ const PRODUCTS = [
   // ودفع عند الاستلام من غير عربون (RESERVE.deposit مقفول في settings.js).
   // الاستثناء: لو منتج معيّن بيتباع عادي (شراء فوري) شيل reserve: true من سطره بس. مفيش أي كود تاني محتاج يتغير.
   {
-    id: 1001, category: "clothes", vendor: "دُرة", reserve: true, name: "جيليه جينز أزرق",
+    id: 1001, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "جيليه جينز أزرق",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 950, oldPrice: 0, emoji: "👗", image: "images/dorra-denim-vest-blue.jpg", images: ["images/dorra-denim-vest-blue.jpg", "images/dorra-denim-vest-blue-2.jpg"], badge: "", inStock: true,
     desc: "جيليه جينز أزرق طويل بقصة واسعة وجيوب كبيرة.",
@@ -1034,7 +1042,7 @@ const PRODUCTS = [
     specs: [["اللون", "أزرق فاتح"], ["النوع", "جيليه جينز"]]
   },
   {
-    id: 1002, category: "clothes", vendor: "دُرة", reserve: true, name: "جيليه جينز أسود",
+    id: 1002, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "جيليه جينز أسود",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 950, oldPrice: 0, emoji: "👗", image: "images/dorra-denim-vest-black.jpg", images: ["images/dorra-denim-vest-black.jpg"], badge: "", inStock: true,
     desc: "جيليه جينز بلون أسود غسلة باهتة بنفس القصة الواسعة.",
@@ -1043,7 +1051,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "جيليه جينز"]]
   },
   {
-    id: 1003, category: "clothes", vendor: "دُرة", reserve: true, name: "عباية سويد بأزرار",
+    id: 1003, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "عباية سويد بأزرار",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1290, oldPrice: 0, emoji: "👗", image: "images/dorra-abaya-buttons.jpg", images: ["images/dorra-abaya-buttons.jpg"], badge: "", inStock: true,
     desc: "عباية طويلة بقماش سويد ناعم وقصة كلوش وأزرار على الوسط.",
@@ -1052,7 +1060,7 @@ const PRODUCTS = [
     specs: [["الألوان", "بترولي، بيج"], ["النوع", "عباية"]]
   },
   {
-    id: 1004, category: "clothes", vendor: "دُرة", reserve: true, name: "عباية سويد بكابوشون",
+    id: 1004, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "عباية سويد بكابوشون",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1350, oldPrice: 0, emoji: "👗", image: "images/dorra-abaya-hood-1.jpg", images: ["images/dorra-abaya-hood-1.jpg", "images/dorra-abaya-hood-2.jpg", "images/dorra-abaya-hood-3.jpg"], badge: "", inStock: true,
     desc: "عباية بيج بقماش سويد وكابوشون وصف أزرار سودا مائل.",
@@ -1061,7 +1069,7 @@ const PRODUCTS = [
     specs: [["اللون", "بيج"], ["النوع", "عباية"]]
   },
   {
-    id: 1005, category: "clothes", vendor: "دُرة", reserve: true, name: "فستان هودي طويل",
+    id: 1005, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "فستان هودي طويل",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1250, oldPrice: 0, emoji: "👗", image: "images/dorra-hoodie-dress.jpg", images: ["images/dorra-hoodie-dress.jpg"], badge: "", inStock: true,
     desc: "فستان سويت شيرت طويل بلون بترولي بكابوشون وجيب كنغر.",
@@ -1070,7 +1078,7 @@ const PRODUCTS = [
     specs: [["اللون", "بترولي"], ["النوع", "فستان"]]
   },
   {
-    id: 1006, category: "clothes", vendor: "دُرة", reserve: true, name: "فستان رمادي بتفاصيل جينز",
+    id: 1006, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "فستان رمادي بتفاصيل جينز",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1650, oldPrice: 0, emoji: "👗", image: "images/dorra-grey-denim-dress.jpg", images: ["images/dorra-grey-denim-dress.jpg"], badge: "", inStock: true,
     desc: "فستان طويل رمادي فاتح بياقة وأكمام جينز منفوخة.",
@@ -1079,7 +1087,7 @@ const PRODUCTS = [
     specs: [["اللون", "رمادي فاتح مع أزرق جينز"], ["النوع", "فستان"]]
   },
   {
-    id: 1007, category: "clothes", vendor: "دُرة", reserve: true, name: "فستان سويت شيرت بترولي",
+    id: 1007, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "فستان سويت شيرت بترولي",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1320, oldPrice: 0, emoji: "👗", image: "images/dorra-crew-dress.jpg", images: ["images/dorra-crew-dress.jpg"], badge: "", inStock: true,
     desc: "فستان طويل بلون بترولي برقبة دائرية وكم واسع.",
@@ -1088,7 +1096,7 @@ const PRODUCTS = [
     specs: [["اللون", "بترولي"], ["النوع", "فستان"]]
   },
   {
-    id: 1008, category: "clothes", vendor: "دُرة", reserve: true, name: "فستان بيج بأزرار",
+    id: 1008, category: "clothes", csec: "women", vendor: "دُرة", reserve: true, name: "فستان بيج بأزرار",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1500, oldPrice: 0, emoji: "👗", image: "images/dorra-beige-button-dress.jpg", images: ["images/dorra-beige-button-dress.jpg"], badge: "", inStock: true,
     desc: "فستان طويل بيج بصف أزرار وكم منفوخ بطيات.",
@@ -1097,7 +1105,7 @@ const PRODUCTS = [
     specs: [["اللون", "بيج"], ["النوع", "فستان"]]
   },
   {
-    id: 1009, category: "clothes", vendor: "دُرة", name: "فستان قطيفة مضلع بحزام",
+    id: 1009, category: "clothes", csec: "women", vendor: "دُرة", name: "فستان قطيفة مضلع بحزام",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1450, oldPrice: 0, emoji: "👗", image: "images/dorra-velvet-brown.jpg", images: ["images/dorra-velvet-brown.jpg", "images/dorra-velvet-burgundy.jpg"], badge: "", inStock: true,
     desc: "فستان طويل بقماش قطيفة مضلع ناعم وحزام على الوسط.",
@@ -1108,7 +1116,7 @@ const PRODUCTS = [
   // ---- منتجات دُرة الجديدة (ديسمبر 2026) — بالحجز: reserve: true ----
   //  الحجز مش بيع مباشر: الزرار بيقول "احجز"، والأوردر بيتسجل بـ type: "reserve" في اللوحة.
   {
-    id: 1101, category: "clothes", vendor: "دُرة", name: "دينيم دريس", reserve: true,
+    id: 1101, category: "clothes", csec: "women", vendor: "دُرة", name: "دينيم دريس", reserve: true,
     price: 1390, oldPrice: 0, emoji: "👗",
     image: "images/dorra/denim-dress-blue-1.jpg",
     images: ["images/dorra/denim-dress-blue-1.jpg", "images/dorra/denim-dress-blue-2.jpg", "images/dorra/denim-dress-dark-1.jpg", "images/dorra/denim-dress-dark-2.jpg"],
@@ -1119,7 +1127,7 @@ const PRODUCTS = [
     specs: [["الماتريال", "چينز تركي"], ["مقاس 1", "يلبس من 50 الي 75 كيلو"], ["مقاس 2", "يلبس من 75 الي 100 كيلو"], ["الطول", "145 سم من الكتف"]]
   },
   {
-    id: 1102, category: "clothes", vendor: "دُرة", name: "لونج شيرت چينز", reserve: true,
+    id: 1102, category: "clothes", csec: "women", vendor: "دُرة", name: "لونج شيرت چينز", reserve: true,
     price: 1390, oldPrice: 0, emoji: "👗",
     image: "images/dorra/long-shirt-denim-1.jpg",
     images: ["images/dorra/long-shirt-denim-1.jpg"],
@@ -1130,7 +1138,7 @@ const PRODUCTS = [
     specs: [["الماتريال", "چينز تركي"], ["مقاس 1", "يلبس من 50 الي 75 كيلو"], ["مقاس 2", "يلبس من 75 الي 100 كيلو"], ["الطول", "145 سم من الكتف"]]
   },
   {
-    id: 1103, category: "clothes", vendor: "دُرة", name: "دريس چينز", reserve: true,
+    id: 1103, category: "clothes", csec: "women", vendor: "دُرة", name: "دريس چينز", reserve: true,
     price: 1390, oldPrice: 0, emoji: "👗",
     image: "images/dorra/denim-dress-lightblue-1.jpg",
     images: ["images/dorra/denim-dress-lightblue-1.jpg", "images/dorra/denim-dress-midblue-1.jpg", "images/dorra/denim-dress-black-1.jpg", "images/dorra/denim-dress-black-2.jpg"],
@@ -1141,7 +1149,7 @@ const PRODUCTS = [
     specs: [["الماتريال", "چينز تركي"], ["مقاس 1", "يلبس من 50 الي 75 كيلو"], ["مقاس 2", "يلبس من 75 الي 100 كيلو"], ["الطول", "145 سم من الكتف"]]
   },
   {
-    id: 1104, category: "clothes", vendor: "دُرة", doraSec: "men", name: "طقم هودي بيج بحواف سودا", reserve: true,
+    id: 1104, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "طقم هودي بيج بحواف سودا", reserve: true,
     price: 1250, oldPrice: 0, emoji: "👕",
     image: "images/dorra/track-suit-dior-beige-1.jpg",
     images: ["images/dorra/track-suit-dior-beige-1.jpg"],
@@ -1153,7 +1161,7 @@ const PRODUCTS = [
     specs: [["الألوان", "بيج، أسود"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1105, category: "clothes", vendor: "دُرة", doraSec: "men", name: "طقم رياضي TRAX زيتي وكحلي", reserve: true,
+    id: 1105, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "طقم رياضي TRAX زيتي وكحلي", reserve: true,
     price: 1600, oldPrice: 0, emoji: "👕",
     image: "images/dorra/track-suit-trax-green-1.jpg",
     images: ["images/dorra/track-suit-trax-green-1.jpg"],
@@ -1164,7 +1172,7 @@ const PRODUCTS = [
     specs: [["الألوان", "زيتي، كحلي"], ["المقاسات", "M · L · XL · XXL · 3XL"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1106, category: "clothes", vendor: "دُرة", doraSec: "men", name: "طقم TRAX تركواز", reserve: true,
+    id: 1106, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "طقم TRAX تركواز", reserve: true,
     price: 1200, oldPrice: 0, emoji: "👕",
     image: "images/dorra/track-suit-trax-teal-1.jpg",
     images: ["images/dorra/track-suit-trax-teal-1.jpg"],
@@ -1176,7 +1184,7 @@ const PRODUCTS = [
     specs: [["الألوان", "تركواز، أسود"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1107, category: "clothes", vendor: "دُرة", doraSec: "men", name: "طقم هودي أسود بسحاب adidas", reserve: true,
+    id: 1107, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "طقم هودي أسود بسحاب adidas", reserve: true,
     price: 1300, oldPrice: 0, emoji: "👕",
     image: "images/dorra/track-suit-adidas-black-1.jpg",
     images: ["images/dorra/track-suit-adidas-black-1.jpg"],
@@ -1188,7 +1196,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أسود، رمادي"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1108, category: "clothes", vendor: "دُرة", name: "تريكو رافلز", reserve: true,
+    id: 1108, category: "clothes", csec: "women", vendor: "دُرة", name: "تريكو رافلز", reserve: true,
     price: 610, oldPrice: 0, emoji: "👕",
     image: "images/dorra/ruffles-burgundy-1.jpg",
     images: ["images/dorra/ruffles-burgundy-1.jpg", "images/dorra/ruffles-burgundy-2.jpg", "images/dorra/ruffles-white-1.jpg", "images/dorra/ruffles-yellow-1.jpg", "images/dorra/ruffles-grey-1.jpg"],
@@ -1201,7 +1209,7 @@ const PRODUCTS = [
     specs: [["الألوان", "نبيتي، أبيض، أصفر، رمادي"], ["النوع", "تريكو نسائي"]]
   },
   {
-    id: 1109, category: "clothes", vendor: "دُرة", name: "بلوفر ترندي مقلم", reserve: true,
+    id: 1109, category: "clothes", csec: "women", vendor: "دُرة", name: "بلوفر ترندي مقلم", reserve: true,
     price: 650, oldPrice: 0, emoji: "👕",
     image: "images/dorra/striped-brown-1.jpg",
     images: ["images/dorra/striped-brown-1.jpg", "images/dorra/striped-black-1.jpg", "images/dorra/striped-white-1.jpg"],
@@ -1214,7 +1222,7 @@ const PRODUCTS = [
     specs: [["الألوان", "بني، أسود، أبيض"], ["النوع", "بلوفر نسائي"]]
   },
   {
-    id: 1110, category: "clothes", vendor: "دُرة", name: "بالطو جبردين", reserve: true,
+    id: 1110, category: "clothes", csec: "women", vendor: "دُرة", name: "بالطو جبردين", reserve: true,
     price: 925, oldPrice: 0, emoji: "👕",
     image: "images/dorra/trench-beige-1.jpg",
     images: ["images/dorra/trench-beige-1.jpg", "images/dorra/trench-olive-1.jpg"],
@@ -1227,7 +1235,7 @@ const PRODUCTS = [
     specs: [["الألوان", "بيج، زيتي"], ["النوع", "بالطو نسائي"]]
   },
   {
-    id: 1111, category: "clothes", vendor: "دُرة", doraSec: "men", name: "بنطلون جوجر adidas أزرق", reserve: true,
+    id: 1111, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "بنطلون جوجر adidas أزرق", reserve: true,
     price: 580, oldPrice: 0, emoji: "👕",
     image: "images/dorra/pants-adidas-blue-1.jpg",
     images: ["images/dorra/pants-adidas-blue-1.jpg"],
@@ -1239,7 +1247,7 @@ const PRODUCTS = [
     specs: [["اللون", "أزرق"], ["النوع", "بنطلون رجالي"]]
   },
   {
-    id: 1112, category: "clothes", vendor: "دُرة", doraSec: "men", name: "بنطلون سويت كاستيو أسود", reserve: true,
+    id: 1112, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "بنطلون سويت كاستيو أسود", reserve: true,
     price: 600, oldPrice: 0, emoji: "👕",
     image: "images/dorra/pants-castillo-black-1.jpg",
     images: ["images/dorra/pants-castillo-black-1.jpg"],
@@ -1250,7 +1258,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["المقاسات", "M · L · XL · 2XL"], ["النوع", "بنطلون رجالي"]]
   },
   {
-    id: 1113, category: "clothes", vendor: "دُرة", doraSec: "men", name: "بنطلون جوجر Nike رمادي", reserve: true,
+    id: 1113, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "بنطلون جوجر Nike رمادي", reserve: true,
     price: 580, oldPrice: 0, emoji: "👕",
     image: "images/dorra/pants-nike-grey-1.jpg",
     images: ["images/dorra/pants-nike-grey-1.jpg"],
@@ -1262,7 +1270,7 @@ const PRODUCTS = [
     specs: [["اللون", "رمادي"], ["النوع", "بنطلون رجالي"]]
   },
   {
-    id: 1114, category: "clothes", vendor: "دُرة", doraSec: "men", name: "سويت شيرت كاستيو رمادي غامق", reserve: true,
+    id: 1114, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "سويت شيرت كاستيو رمادي غامق", reserve: true,
     price: 875, oldPrice: 0, emoji: "👕",
     image: "images/dorra/sweatshirt-castillo-grey-1.jpg",
     images: ["images/dorra/sweatshirt-castillo-grey-1.jpg"],
@@ -1274,7 +1282,7 @@ const PRODUCTS = [
     specs: [["اللون", "رمادي غامق"], ["النوع", "سويت شيرت رجالي"]]
   },
   {
-    id: 1115, category: "clothes", vendor: "دُرة", doraSec: "men", name: "طقم رياضي TRAX أبيض وزيتي", reserve: true,
+    id: 1115, category: "clothes", csec: "men", vendor: "دُرة", doraSec: "men", name: "طقم رياضي TRAX أبيض وزيتي", reserve: true,
     price: 1400, oldPrice: 0, emoji: "👕",
     image: "images/dorra/track-suit-trax-white-olive-1.jpg",
     images: ["images/dorra/track-suit-trax-white-olive-1.jpg"],
@@ -1286,7 +1294,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أبيض، زيتي"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1010, category: "clothes", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم رياضي أسود نص سوستة",
+    id: 1010, category: "clothes", csec: "men", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم رياضي أسود نص سوستة",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-black-halfzip.jpg", images: ["images/icon-set-black-halfzip.jpg"], badge: "", inStock: true,
     desc: "طقم رياضي أسود بياقة عالية ونص سوستة وخطين أبيض.",
@@ -1295,7 +1303,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1011, category: "clothes", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم رياضي زيتي",
+    id: 1011, category: "clothes", csec: "men", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم رياضي زيتي",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-olive.jpg", images: ["images/icon-set-olive.jpg"], badge: "", inStock: true,
     desc: "طقم رياضي زيتي بقصة واسعة وحواف بيضا رفيعة.",
@@ -1304,7 +1312,7 @@ const PRODUCTS = [
     specs: [["اللون", "زيتي"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1012, category: "clothes", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم جاكيت بأزرار أسود",
+    id: 1012, category: "clothes", csec: "men", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم جاكيت بأزرار أسود",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-black-button.jpg", images: ["images/icon-set-black-button.jpg"], badge: "", inStock: true,
     desc: "طقم أسود: جاكيت قصير بأزرار وبنطلون واسع بحواف بيضا.",
@@ -1313,7 +1321,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1013, category: "clothes", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم جاكيت بأزرار رمادي",
+    id: 1013, category: "clothes", csec: "men", vendor: "دُرة", reserve: true, doraSec: "men", name: "طقم جاكيت بأزرار رمادي",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1200, oldPrice: 0, emoji: "👗", image: "images/icon-set-grey-button.jpg", images: ["images/icon-set-grey-button.jpg"], badge: "", inStock: true,
     desc: "طقم رمادي: جاكيت بأزرار وبنطلون واسع بحواف سودا.",
@@ -1322,7 +1330,7 @@ const PRODUCTS = [
     specs: [["الألوان", "رمادي، أسود"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1014, category: "clothes", vendor: "دُرة", reserve: true, doraSec: "men", name: "بنطلون سويت واسع رمادي",
+    id: 1014, category: "clothes", csec: "men", vendor: "دُرة", reserve: true, doraSec: "men", name: "بنطلون سويت واسع رمادي",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 650, oldPrice: 0, emoji: "👗", image: "images/icon-pants-grey.jpg", images: ["images/icon-pants-grey.jpg"], badge: "", inStock: true,
     desc: "بنطلون رياضي رمادي بقصة واسعة مستقيمة.",
@@ -1331,7 +1339,7 @@ const PRODUCTS = [
     specs: [["اللون", "رمادي"], ["النوع", "بنطلون رجالي"]]
   },
   {
-    id: 1015, category: "clothes", vendor: "دُرة", reserve: true, doraSec: "men", name: "بلوفر وافل بيج",
+    id: 1015, category: "clothes", csec: "men", vendor: "دُرة", reserve: true, doraSec: "men", name: "بلوفر وافل بيج",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 350, oldPrice: 0, emoji: "👗", image: "images/icon-waffle-sweater.jpg", images: ["images/icon-waffle-sweater.jpg"], badge: "", inStock: true,
     desc: "بلوفر بيج بخامة وافل ناعمة ورقبة دائرية.",
@@ -1340,7 +1348,7 @@ const PRODUCTS = [
     specs: [["الألوان", "بيج، أبيض"], ["النوع", "بلوفر رجالي"]]
   },
   {
-    id: 1016, category: "clothes", name: "طقم هودي مضلع رمادي",
+    id: 1016, category: "clothes", csec: "men", name: "طقم هودي مضلع رمادي",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 840, oldPrice: 0, emoji: "👗", image: "images/set-ribbed-hoodie-grey.jpg", images: ["images/set-ribbed-hoodie-grey.jpg"], badge: "", inStock: true,
     desc: "طقم رمادي غامق بخامة مضلعة: هودي وبنطلون جوجر.",
@@ -1349,7 +1357,7 @@ const PRODUCTS = [
     specs: [["اللون", "رمادي غامق"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1017, category: "clothes", name: "طقم هودي سوستة أسود",
+    id: 1017, category: "clothes", csec: "men", name: "طقم هودي سوستة أسود",
     sizeNote: "استفسر عن مقاسك لو متوفر عالواتساب",
     price: 1200, oldPrice: 0, emoji: "👗", image: "images/set-zip-hoodie-black.jpg", images: ["images/set-zip-hoodie-black.jpg"], badge: "", inStock: true,
     desc: "طقم أسود: هودي بسوستة وبنطلون رياضي.",
@@ -1358,7 +1366,7 @@ const PRODUCTS = [
     specs: [["اللون", "أسود"], ["النوع", "طقم رجالي"]]
   },
   {
-    id: 1116, category: "clothes", vendor: "دُرة", name: "جاكيت سويدي تطريز هاند ميد", reserve: true,
+    id: 1116, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت سويدي تطريز هاند ميد", reserve: true,
     price: 760, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1116-1.jpg",
     images: ["images/dorra/w1116-1.jpg", "images/dorra/w1116-2.jpg"],
@@ -1371,7 +1379,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أسود، بيج، زيتي"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1117, category: "clothes", vendor: "دُرة", name: "بلوفر مقلم التريند", reserve: true,
+    id: 1117, category: "clothes", csec: "women", vendor: "دُرة", name: "بلوفر مقلم التريند", reserve: true,
     price: 580, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1117-1.jpg",
     images: ["images/dorra/w1117-1.jpg", "images/dorra/w1117-2.jpg", "images/dorra/w1117-3.jpg"],
@@ -1384,7 +1392,7 @@ const PRODUCTS = [
     specs: [["الألوان", "نبيتي، بمبي، رمادي"], ["النوع", "بلوفر نسائي"]]
   },
   {
-    id: 1118, category: "clothes", vendor: "دُرة", name: "بالطو جوخ", reserve: true,
+    id: 1118, category: "clothes", csec: "women", vendor: "دُرة", name: "بالطو جوخ", reserve: true,
     price: 920, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1118-1.jpg",
     images: ["images/dorra/w1118-1.jpg", "images/dorra/w1118-2.jpg", "images/dorra/w1118-3.jpg"],
@@ -1397,7 +1405,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أسود، نبيتي، جراي"], ["النوع", "بالطو نسائي"]]
   },
   {
-    id: 1119, category: "clothes", vendor: "دُرة", name: "جاكيت جلد فرو", reserve: true,
+    id: 1119, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت جلد فرو", reserve: true,
     price: 860, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1119-1.jpg",
     images: ["images/dorra/w1119-1.jpg", "images/dorra/w1119-2.jpg", "images/dorra/w1119-3.jpg", "images/dorra/w1119-4.jpg", "images/dorra/w1119-5.jpg", "images/dorra/w1119-6.jpg", "images/dorra/w1119-7.jpg"],
@@ -1410,7 +1418,7 @@ const PRODUCTS = [
     specs: [["الألوان", "زيتي، أسود، بيج، نبيتي، كريمي، بني، كحلي"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1120, category: "clothes", vendor: "دُرة", name: "جاكيت جلد برجاندي وأسود كروب", reserve: true,
+    id: 1120, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت جلد برجاندي وأسود كروب", reserve: true,
     price: 610, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1120-1.jpg",
     images: ["images/dorra/w1120-1.jpg", "images/dorra/w1120-2.jpg", "images/dorra/w1120-3.jpg"],
@@ -1423,7 +1431,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أسود، بني، نبيتي"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1121, category: "clothes", vendor: "دُرة", name: "جاكيت جينز أديداس", reserve: true,
+    id: 1121, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت جينز أديداس", reserve: true,
     price: 810, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1121-1.jpg",
     images: ["images/dorra/w1121-1.jpg", "images/dorra/w1121-2.jpg"],
@@ -1436,7 +1444,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أزرق"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1122, category: "clothes", vendor: "دُرة", name: "بلوفر بولو", reserve: true,
+    id: 1122, category: "clothes", csec: "women", vendor: "دُرة", name: "بلوفر بولو", reserve: true,
     price: 640, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1122-1.jpg",
     images: ["images/dorra/w1122-1.jpg", "images/dorra/w1122-2.jpg", "images/dorra/w1122-3.jpg"],
@@ -1449,7 +1457,7 @@ const PRODUCTS = [
     specs: [["الألوان", "كريمي وكحلي، كحلي وأبيض، كريمي وأحمر"], ["النوع", "بلوفر نسائي"]]
   },
   {
-    id: 1123, category: "clothes", vendor: "دُرة", name: "بلوفر تريكو قطيفة", reserve: true,
+    id: 1123, category: "clothes", csec: "women", vendor: "دُرة", name: "بلوفر تريكو قطيفة", reserve: true,
     price: 690, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1123-1.jpg",
     images: ["images/dorra/w1123-1.jpg"],
@@ -1462,7 +1470,7 @@ const PRODUCTS = [
     specs: [["الألوان", "نبيتي، موف، أخضر، أسود، بيج، بني"], ["النوع", "بلوفر نسائي"]]
   },
   {
-    id: 1124, category: "clothes", vendor: "دُرة", name: "جاكيت جلد شمواه", reserve: true,
+    id: 1124, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت جلد شمواه", reserve: true,
     price: 790, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1124-1.jpg",
     images: ["images/dorra/w1124-1.jpg", "images/dorra/w1124-2.jpg"],
@@ -1475,7 +1483,7 @@ const PRODUCTS = [
     specs: [["الألوان", "بني، بيج، زيتي، رمادي"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1125, category: "clothes", vendor: "دُرة", name: "كارد تريكو عجينة", reserve: true,
+    id: 1125, category: "clothes", csec: "women", vendor: "دُرة", name: "كارد تريكو عجينة", reserve: true,
     price: 610, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1125-1.jpg",
     images: ["images/dorra/w1125-1.jpg"],
@@ -1488,7 +1496,7 @@ const PRODUCTS = [
     specs: [["الألوان", "جراي، كافيه، نبيتي، بني، أسود"], ["النوع", "كارد نسائي"]]
   },
   {
-    id: 1126, category: "clothes", vendor: "دُرة", name: "جاكيت جبردين حلقات", reserve: true,
+    id: 1126, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت جبردين حلقات", reserve: true,
     price: 700, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1126-1.jpg",
     images: ["images/dorra/w1126-1.jpg", "images/dorra/w1126-2.jpg", "images/dorra/w1126-3.jpg", "images/dorra/w1126-4.jpg"],
@@ -1501,7 +1509,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أسود، زيتي، أحمر، بني"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1127, category: "clothes", vendor: "دُرة", name: "جاكيت السيزون", reserve: true,
+    id: 1127, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت السيزون", reserve: true,
     price: 860, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1127-1.jpg",
     images: ["images/dorra/w1127-1.jpg", "images/dorra/w1127-2.jpg"],
@@ -1514,7 +1522,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أزرق"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1128, category: "clothes", vendor: "دُرة", name: "جاكيت سويدي", reserve: true,
+    id: 1128, category: "clothes", csec: "women", vendor: "دُرة", name: "جاكيت سويدي", reserve: true,
     price: 700, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1128-1.jpg",
     images: ["images/dorra/w1128-1.jpg", "images/dorra/w1128-2.jpg", "images/dorra/w1128-3.jpg", "images/dorra/w1128-4.jpg"],
@@ -1527,7 +1535,7 @@ const PRODUCTS = [
     specs: [["الألوان", "زيتي، أسود، بني"], ["النوع", "جاكيت نسائي"]]
   },
   {
-    id: 1129, category: "clothes", vendor: "دُرة", name: "بيزك شي إن", reserve: true,
+    id: 1129, category: "clothes", csec: "women", vendor: "دُرة", name: "بيزك شي إن", reserve: true,
     price: 360, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1129-1.jpg",
     images: ["images/dorra/w1129-1.jpg", "images/dorra/w1129-2.jpg"],
@@ -1540,7 +1548,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أبيض، بيج، كافيه، جراي، نبيتي"], ["النوع", "بيزك نسائي"]]
   },
   {
-    id: 1130, category: "clothes", vendor: "دُرة", name: "كت تريكو زراير جولد", reserve: true,
+    id: 1130, category: "clothes", csec: "women", vendor: "دُرة", name: "كت تريكو زراير جولد", reserve: true,
     price: 600, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1130-1.jpg",
     images: ["images/dorra/w1130-1.jpg", "images/dorra/w1130-2.jpg", "images/dorra/w1130-3.jpg", "images/dorra/w1130-4.jpg", "images/dorra/w1130-5.jpg"],
@@ -1553,7 +1561,7 @@ const PRODUCTS = [
     specs: [["الألوان", "زيتي، نبيتي، أبيض، بني"], ["النوع", "كت نسائي"]]
   },
   {
-    id: 1131, category: "clothes", vendor: "دُرة", name: "هودي ميلتون كباسين بيزك", reserve: true,
+    id: 1131, category: "clothes", csec: "women", vendor: "دُرة", name: "هودي ميلتون كباسين بيزك", reserve: true,
     price: 618, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1131-1.jpg",
     images: ["images/dorra/w1131-1.jpg", "images/dorra/w1131-2.jpg", "images/dorra/w1131-3.jpg"],
@@ -1566,7 +1574,7 @@ const PRODUCTS = [
     specs: [["الألوان", "بني، أحمر، أصفر"], ["النوع", "هودي نسائي"]]
   },
   {
-    id: 1132, category: "clothes", vendor: "دُرة", name: "هودي سوسته", reserve: true,
+    id: 1132, category: "clothes", csec: "women", vendor: "دُرة", name: "هودي سوسته", reserve: true,
     price: 575, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1132-1.jpg",
     images: ["images/dorra/w1132-1.jpg"],
@@ -1579,7 +1587,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أسود، بني، نبيتي، حديدي، كحلي، شانيه"], ["النوع", "هودي نسائي"]]
   },
   {
-    id: 1134, category: "clothes", vendor: "دُرة", name: "هودي بيزك", reserve: true,
+    id: 1134, category: "clothes", csec: "women", vendor: "دُرة", name: "هودي بيزك", reserve: true,
     price: 540, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1134-1.jpg",
     images: ["images/dorra/w1134-1.jpg", "images/dorra/w1134-2.jpg", "images/dorra/w1134-3.jpg", "images/dorra/w1134-4.jpg", "images/dorra/w1134-5.jpg", "images/dorra/w1134-6.jpg", "images/dorra/w1134-7.jpg"],
@@ -1592,7 +1600,7 @@ const PRODUCTS = [
     specs: [["الألوان", "كحلي، أصفر، بمبي، بني، كريمي، نبيتي، أحمر"], ["النوع", "هودي نسائي"]]
   },
   {
-    id: 1135, category: "clothes", vendor: "دُرة", name: "بلاوز ريب", reserve: true,
+    id: 1135, category: "clothes", csec: "women", vendor: "دُرة", name: "بلاوز ريب", reserve: true,
     price: 420, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1135-1.jpg",
     images: ["images/dorra/w1135-1.jpg", "images/dorra/w1135-2.jpg", "images/dorra/w1135-3.jpg", "images/dorra/w1135-4.jpg"],
@@ -1605,7 +1613,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أسود، أصفر، بني، نبيتي، بينك"], ["النوع", "بلاوز نسائي"]]
   },
   {
-    id: 1137, category: "clothes", vendor: "دُرة", name: "دريس شتوي ميلتون ودينيم", reserve: true,
+    id: 1137, category: "clothes", csec: "women", vendor: "دُرة", name: "دريس شتوي ميلتون ودينيم", reserve: true,
     price: 1650, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1137-1.jpg",
     images: ["images/dorra/w1137-1.jpg", "images/dorra/w1137-2.jpg", "images/dorra/w1137-3.jpg"],
@@ -1618,7 +1626,7 @@ const PRODUCTS = [
     specs: [["الألوان", "كريمي ودينيم، نبيتي"], ["المقاسات", "مقاس 1 من 50 لـ 80 كيلو · مقاس 2 من 75 لـ 110 كيلو"], ["النوع", "دريس شتوي"]]
   },
   {
-    id: 1138, category: "clothes", vendor: "دُرة", name: "دريس شتوي سمبل", reserve: true,
+    id: 1138, category: "clothes", csec: "women", vendor: "دُرة", name: "دريس شتوي سمبل", reserve: true,
     price: 1350, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1138-1.jpg",
     images: ["images/dorra/w1138-1.jpg", "images/dorra/w1138-2.jpg", "images/dorra/w1138-3.jpg", "images/dorra/w1138-4.jpg"],
@@ -1631,7 +1639,7 @@ const PRODUCTS = [
     specs: [["الألوان", "زيتي، كحلي، نبيتي، زيتوني"], ["المقاسات", "مقاس 1 من 50 لـ 80 كيلو · مقاس 2 من 75 لـ 110 كيلو"], ["النوع", "دريس شتوي"]]
   },
   {
-    id: 1140, category: "clothes", vendor: "دُرة", name: "هودي دريس بسوسته", reserve: true,
+    id: 1140, category: "clothes", csec: "women", vendor: "دُرة", name: "هودي دريس بسوسته", reserve: true,
     price: 1350, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1140-1.jpg",
     images: ["images/dorra/w1140-1.jpg", "images/dorra/w1140-2.jpg", "images/dorra/w1140-3.jpg"],
@@ -1644,7 +1652,7 @@ const PRODUCTS = [
     specs: [["الألوان", "نبيتي، كريمي، رمادي"], ["المقاسات", "مقاس 1 من 60 لـ 80 كيلو · مقاس 2 من 80 لـ 110 كيلو"], ["النوع", "هودي دريس"]]
   },
   {
-    id: 1133, category: "clothes", vendor: "دُرة", name: "سويت شيرت السيزون الأحمر", reserve: true,
+    id: 1133, category: "clothes", csec: "women", vendor: "دُرة", name: "سويت شيرت السيزون الأحمر", reserve: true,
     price: 675, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1133-1.jpg",
     images: ["images/dorra/w1133-1.jpg"],
@@ -1657,7 +1665,7 @@ const PRODUCTS = [
     specs: [["الألوان", "أحمر"], ["النوع", "سويت شيرت نسائي"]]
   },
   {
-    id: 1136, category: "clothes", vendor: "دُرة", name: "دريس شمواه مستورد", reserve: true,
+    id: 1136, category: "clothes", csec: "women", vendor: "دُرة", name: "دريس شمواه مستورد", reserve: true,
     price: 1499, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1136-1.jpg",
     images: ["images/dorra/w1136-1.jpg", "images/dorra/w1136-2.jpg", "images/dorra/w1136-3.jpg", "images/dorra/w1136-4.jpg", "images/dorra/w1136-5.jpg"],
@@ -1670,7 +1678,7 @@ const PRODUCTS = [
     specs: [["الألوان", "كريمي، نبيتي، بني، أسود، رمادي"], ["المقاسات", "مقاس 1 من 60 لـ 80 كيلو · مقاس 2 من 80 لـ 110 كيلو"], ["النوع", "دريس شتوي"]]
   },
   {
-    id: 1139, category: "clothes", vendor: "دُرة", name: "دريس شتوي بياقة عالية", reserve: true,
+    id: 1139, category: "clothes", csec: "women", vendor: "دُرة", name: "دريس شتوي بياقة عالية", reserve: true,
     price: 1450, oldPrice: 0, emoji: "👕",
     image: "images/dorra/w1139-1.jpg",
     images: ["images/dorra/w1139-1.jpg", "images/dorra/w1139-2.jpg", "images/dorra/w1139-3.jpg", "images/dorra/w1139-4.jpg", "images/dorra/w1139-5.jpg"],
@@ -1684,7 +1692,7 @@ const PRODUCTS = [
   },
   // ---- تلات منتجات دُرة اللي عند عمرو في المخزون (شراء عادي، مش حجز) — ديسمبر 2026 ----
   {
-    id: 1141, category: "clothes", vendor: "دُرة", name: "هودي دريس بني بنصف سحاب",
+    id: 1141, category: "clothes", csec: "women", vendor: "دُرة", name: "هودي دريس بني بنصف سحاب",
     price: 1050, oldPrice: 1200, emoji: "👗",
     image: "images/dorra/w1141-1.jpg",
     images: ["images/dorra/w1141-1.jpg", "images/dorra/w1141-2.jpg"],
@@ -1697,7 +1705,7 @@ const PRODUCTS = [
     specs: [["اللون", "بني"], ["النوع", "هودي دريس"]]
   },
   {
-    id: 1142, category: "clothes", vendor: "دُرة", name: "ميني دريس جينز أو لونج شيميز",
+    id: 1142, category: "clothes", csec: "women", vendor: "دُرة", name: "ميني دريس جينز أو لونج شيميز",
     price: 1300, oldPrice: 1500, emoji: "👗",
     image: "images/dorra/w1142-1.jpg",
     images: ["images/dorra/w1142-1.jpg"],
@@ -1710,7 +1718,7 @@ const PRODUCTS = [
     specs: [["اللون", "دنيم غامق"], ["النوع", "دريس / شيميز جينز"]]
   },
   {
-    id: 1143, category: "clothes", vendor: "دُرة", name: "سوت ميلتون",
+    id: 1143, category: "clothes", csec: "women", vendor: "دُرة", name: "سوت ميلتون",
     price: 1600, oldPrice: 2100, emoji: "👕",
     image: "images/dorra/w1143-1.jpg",
     images: ["images/dorra/w1143-1.jpg"],
