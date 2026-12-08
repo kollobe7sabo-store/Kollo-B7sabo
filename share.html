@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#26352F">
+<title>طلبات المتجر — كلو بحسابو</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/images/favicon-192.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<style>
+  :root { --green:#26352F; --orange:#F47B35; --cream:#EDE8DC; --ink:#22302A; --mut:#6b756f; --line:#e2ddd0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink);
+    font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+    -webkit-text-size-adjust:100%; }
+  header { background:var(--green); color:#fff; padding:18px 16px 16px; }
+  header h1 { margin:0; font-size:1.25rem; font-weight:800; }
+  header p { margin:6px 0 0; font-size:.85rem; color:#cfd8d2; }
+  main { padding:14px 12px 40px; max-width:720px; margin:0 auto; }
+  #shareMsg { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 16px;
+    font-size:.95rem; line-height:1.8; text-align:center; }
+  .empty { background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px 16px;
+    text-align:center; color:var(--mut); font-size:.95rem; }
+  .ord { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .ord-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .ord-head strong { font-size:1.02rem; }
+  .ord-date { color:var(--mut); font-size:.78rem; white-space:nowrap; }
+  .ord-phone { margin-top:6px; font-size:.9rem; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .ord-phone a { color:var(--green); font-weight:700; text-decoration:none; border-bottom:1px dashed #b9c2bb; }
+  .ord-phone a.wa { color:#128C7E; border-bottom-color:#a9d8cf; font-weight:700; font-size:.82rem; }
+  .ord-items { list-style:none; margin:10px 0 0; padding:10px 0 0; border-top:1px dashed var(--line); }
+  .ord-items li { display:flex; justify-content:space-between; gap:10px; font-size:.9rem; padding:3px 0; }
+  .ord-items li b { white-space:nowrap; }
+  .ord-foot { display:flex; justify-content:space-between; align-items:center; margin-top:10px;
+    padding-top:10px; border-top:1px solid var(--line); font-size:.9rem; }
+  .ord-foot b { color:var(--orange); font-size:1.05rem; }
+  @media print { header { -webkit-print-color-adjust: exact; } .ord { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="shareTitle">طلبات المتجر</h1>
+  <p id="shareSub">لينك خاص — بيتعرض لصاحب المتجر بس</p>
+</header>
+<main>
+  <div id="shareMsg" hidden></div>
+  <div id="shareBox"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="share.js"></script>
+</body>
+</html>

@@ -255,6 +255,36 @@
     return ref.id;
   }
 
+  // نسخة المتجر الشريك (دُرة): بتتكتب مرة واحدة لكل طلب، وبتحتوي الاسم والتليفون
+  // والأصناف والكميات وإجمالي أصناف المتجر والتاريخ بس — مفيش عنوان ولا ملاحظات ولا أي صنف تاني.
+  // القواعد بتتأكد إنها نسخة من طلب حقيقي بتاع نفس العميل، ومحدش يقدر يكتبها لغيره.
+  KOLLO.shareCopy = async function (order, orderId) {
+    if (!orderId || !KOLLO.user) return;
+    const map = (typeof SHARE_VENDORS === "object" && SHARE_VENDORS) ? SHARE_VENDORS : null;
+    if (!map) return;
+    const lines = (order.items || []).filter((i) => i && map[i.vendor]);
+    if (!lines.length) return;
+    const groups = {};
+    lines.forEach((i) => { const m = map[i.vendor]; (groups[m] = groups[m] || []).push(i); });
+    await Promise.all(Object.keys(groups).map((m) => {
+      const items = groups[m].slice(0, 50).map((i) => ({
+        name: String(i.name || "").slice(0, 120),
+        size: String(i.size || "").slice(0, 20),
+        qty: Math.max(1, Math.min(99, Number(i.qty) || 1)),
+        price: Number(i.price) || 0
+      }));
+      const total = Math.round(items.reduce((sum, i) => sum + i.price * i.qty, 0) * 100) / 100;
+      return db.collection("shareOrders").doc(m).collection("orders").doc(orderId).set({
+        merchant: m,
+        name: String(order.name || "").slice(0, 60),
+        phone: String(order.phone || ""),
+        items: items,
+        total: total,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }));
+  };
+
   KOLLO.saveOrder = async function (order) {
     if (!KOLLO.user) return false;              // لسه مفيش جلسة حتى مجهولة
     KOLLO.lastError = "";
@@ -296,6 +326,8 @@
       if (order.marketerCode && !KOLLO.marketerDropped && window.KOLLO_MARKETER) {
         try { await window.KOLLO_MARKETER.attribute(); } catch (e) {}
       }
+      // نسخة المتجر الشريك: لو فشلت، الطلب نفسه سليم — بس الطلب ميبانش في لينك المتجر
+      try { await KOLLO.shareCopy(order, orderId); } catch (e) { console.warn("Kollo: نسخة المتجر فشلت", e && e.code); }
       return orderId;
     } catch (err) {
       console.warn("Kollo: حفظ الطلب فشل", err);

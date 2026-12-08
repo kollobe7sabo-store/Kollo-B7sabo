@@ -2,3 +2,6 @@ User-agent: *
 Allow: /
 
 Sitemap: https://kollobe7sabo.kollo-company.workers.dev/sitemap.xml
+
+# صفحة لينك المتجر الشريك: خاصة، مش للفهرسة
+Disallow: /share.html

@@ -42,6 +42,7 @@
     if ($("marketersView")) $("marketersView").hidden = name !== "marketers";
     if ($("acctView")) $("acctView").hidden = name !== "acct";
     if ($("customersView")) $("customersView").hidden = name !== "customers";
+    if ($("linksView")) $("linksView").hidden = name !== "links";
     $("tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
     if (name === "stats") loadStats();
     if (name === "stock") renderStock();
@@ -49,6 +50,7 @@
     if (name === "marketers" && window.KOLLO_ADMIN_MARKETERS) window.KOLLO_ADMIN_MARKETERS.show();
     if (name === "acct" && window.KOLLO_ADMIN_ACCT) window.KOLLO_ADMIN_ACCT.show();
     if (name === "customers") loadCustomers();
+    if (name === "links" && window.KOLLO_ADMIN_SHARE) window.KOLLO_ADMIN_SHARE.show();
     if (name === "catalog" && window.KOLLO_ADMIN_CATALOG) window.KOLLO_ADMIN_CATALOG.show();
     if (name === "pricing" && window.KOLLO_ADMIN_CATALOG && window.KOLLO_ADMIN_CATALOG.showPricing) window.KOLLO_ADMIN_CATALOG.showPricing();
     if (name === "home" && window.KOLLO_ADMIN_HOME) window.KOLLO_ADMIN_HOME.show();
