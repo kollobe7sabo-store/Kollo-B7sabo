@@ -207,7 +207,7 @@
   <script src="products.js"></script>
   <script src="settings.js"></script>
   <script src="sections-data.js"></script>
-  <script>try { if (typeof STORE !== "undefined" && STORE.comingSoon && localStorage.getItem("kollo_key")) { STORE.comingSoon = false; STORE.keyed = true; } } catch (e) {}</script>
+  <script>try { if (typeof STORE !== "undefined" && STORE.comingSoon) { if (localStorage.getItem("kollo_key")) { STORE.comingSoon = false; STORE.keyed = true; } else if (localStorage.getItem("kollo_open") === "1") { STORE.comingSoon = false; } } } catch (e) {}</script>
   <script>if (typeof STORE !== "undefined" && STORE.comingSoon) document.documentElement.classList.add("coming-soon");</script>
 
   <header class="header" id="siteHeader">

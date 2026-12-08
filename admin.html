@@ -458,6 +458,19 @@
     .acct-band .ab-pct { color: #6b756f; text-align: center; }
     .acct-band .ab-val { text-align: end; font-weight: 900; }
     .acct-mini { margin-top: 24px; }
+
+  /* شريط «افتح الستور» (admin-open.js) */
+  .open-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    background:#fff3e6; border:1px solid #f0c9a5; border-radius:12px; padding:10px 12px; margin:10px 0 4px; }
+  .open-bar.is-open { background:#eaf5ee; border-color:#b9dcc4; }
+  .open-bar .ob-txt { display:flex; flex-direction:column; gap:2px; font-size:.9rem; line-height:1.5; }
+  .open-bar .ob-txt b { font-size:.98rem; }
+  .open-bar .ob-txt span { color:#6b756f; font-size:.82rem; }
+  .open-bar .ob-btn { border:0; border-radius:10px; padding:10px 14px; font-weight:800; font-size:.9rem;
+    cursor:pointer; font-family:inherit; }
+  .open-bar .ob-on { background:#1f7a3d; color:#fff; }
+  .open-bar .ob-off { background:#b03a2e; color:#fff; }
+  .open-bar .ob-btn:disabled { opacity:.6; }
 </style>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-48.png" type="image/png" sizes="48x48">
@@ -489,6 +502,7 @@
 
   <!-- لوحة الطلبات -->
   <div class="wrap" id="panel" hidden>
+    <div id="openBar" class="open-bar" hidden></div>
     <div class="topbar">
       <a href="index.html" class="btn back-btn" id="backToStore">→ الرجوع للمتجر</a>
       <a href="index.html" class="logo-link" aria-label="الرجوع للمتجر"><img src="images/logo-light.png" alt="كلو بحسابو"></a>
@@ -554,6 +568,7 @@
   <script src="admin-commission.js"></script>
   <script src="admin-feedback.js"></script>
   <script src="admin-search-misses.js"></script>
+  <script src="admin-open.js"></script>
   <script src="admin-share.js"></script>
 </body>
 </html>
