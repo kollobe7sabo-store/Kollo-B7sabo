@@ -111,7 +111,7 @@
     const cl = (s, n) => String(s == null ? "" : s).replace(/[<>"`\\]/g, "").replace(/'/g, "\u2019").trim().slice(0, n);
     const okImg = (u) => typeof u === "string" && u.length < 400000 && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u) || /^images\/[A-Za-z0-9_.\-]+$/.test(u));
     const num = Number(id);
-    const price = Math.round(Number(v.price) || 0);
+    const price = Math.round((Number(v.price) || 0) * 100) / 100;
     const name = cl(v.name, 80);
     if (!(num > 0) || !name || !(price > 0)) return null;
     const imgs = (Array.isArray(v.images) ? v.images : []).filter(okImg).slice(0, 4);
@@ -182,15 +182,15 @@
       if (Array.isArray(e.variants) && e.variants.length) {
         p.variants = e.variants.map((v) => ({
           label: String(v.label || "").slice(0, 20),
-          price: Math.max(0, Math.round(Number(v.price) || 0)),
-          oldPrice: Math.max(0, Math.round(Number(v.oldPrice) || 0)),
+          price: Math.max(0, Math.round((Number(v.price) || 0) * 100) / 100),
+          oldPrice: Math.max(0, Math.round((Number(v.oldPrice) || 0) * 100) / 100),
           image: typeof v.image === "string" ? v.image : "",
           inStock: v.inStock !== false
         })).filter((v) => v.label && v.price > 0);
       }
       const price = Number(e.price) || 0;
       if (price > 0) {
-        p.price = Math.round(price);
+        p.price = Math.round(price * 100) / 100;   // من غير ما نلغي القروش: 17.99 تفضل 17.99
         p.oldPrice = p._base.price > p.price ? p._base.price : 0;
         p._adminPrice = true;
       }
