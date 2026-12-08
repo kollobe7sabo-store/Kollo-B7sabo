@@ -58,6 +58,9 @@
     .filters button { font: inherit; font-weight: 700; border-radius: 999px; border: 1px solid var(--line-dark); background: transparent; color: var(--muted); padding: 6px 16px; cursor: pointer; }
     .filters button.on { background: var(--cream); color: var(--ink); border-color: var(--cream); }
     .count { color: var(--accent); font-weight: 800; }
+    .day-line { display: flex; align-items: center; gap: 10px; margin: 24px 0 12px; color: var(--cream); font-weight: 800; font-size: .88rem; letter-spacing: .2px; }
+    .day-line:first-child { margin-top: 4px; }
+    .day-line::after { content: ""; flex: 1; height: 1px; background: var(--line-dark); }
     .order { background: var(--ink-2); border: 1px solid var(--line-dark); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
     .order-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .order-head .name { font-weight: 800; font-size: 1.05rem; }

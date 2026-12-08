@@ -389,6 +389,34 @@
       return;
     }
 
+
+  /* ---------- سطر اليوم: بيفصل طلبات كل يوم عن اللي بعده ---------- */
+  const DAY_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const MONTH_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  function orderDate(o) {
+    const v = o && o.createdAt;
+    if (!v) return null;
+    if (typeof v.toDate === "function") { try { return v.toDate(); } catch (e) { return null; } }
+    if (typeof v === "number") return new Date(v);
+    if (typeof v.seconds === "number") return new Date(v.seconds * 1000);
+    const d = new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const dayKeyOf = (d) => (d ? d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() : "");
+  function dayLineText(d, count, total) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const that = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diff = Math.round((today - that) / 86400000);
+    const orders = count === 1 ? "طلب واحد" : count + " طلبات";
+    const sum = total > 0 ? " · " + Number(total).toLocaleString("en-US") + " ج" : "";
+    const stamp = d.getDate() + " " + MONTH_AR[d.getMonth()];
+    const head = diff === 0 ? "النهارده · " + DAY_AR[d.getDay()] + " " + stamp
+      : diff === 1 ? "امبارح · " + DAY_AR[d.getDay()] + " " + stamp
+      : DAY_AR[d.getDay()] + " " + stamp;
+    return head + " · " + orders + sum;
+  }
+
     // كل بيانات العميل بتترسم كنص (textContent) مش HTML — حماية من أي كود متخبّي في الطلب
     const PHONE_OK = /^01[0-9]{9}$/;   // رقم مصري صحيح بس هو اللي يتعمله لينك
     const el = (tag, cls, text) => {
@@ -400,7 +428,28 @@
     const txt = (t) => document.createTextNode(t);
 
     $("ordersList").textContent = "";
+
+    // مجموع كل يوم وعدد طلباته (من نفس الطلبات المعروضة بعد الفلاتر)
+    const dayGroups = new Map();
     shown.forEach((o) => {
+      const d = orderDate(o);
+      const k = dayKeyOf(d);
+      if (!k) return;
+      const g = dayGroups.get(k) || { d, count: 0, total: 0 };
+      g.count += 1;
+      g.total += Number(o.total) || 0;
+      dayGroups.set(k, g);
+    });
+    let lastDayKey = "";
+
+    shown.forEach((o) => {
+      const d = orderDate(o);
+      const k = dayKeyOf(d);
+      if (k && k !== lastDayKey) {
+        lastDayKey = k;
+        const g = dayGroups.get(k) || { d, count: 1, total: Number(o.total) || 0 };
+        $("ordersList").appendChild(el("div", "day-line", dayLineText(g.d, g.count, g.total)));
+      }
       if (o.status === "delivered" && !isDeleted(o)) { ensureRatingAccess(o); ensureReferralGift(o); ensureDeliveredCounters(o); }
       const when = o.createdAt ? o.createdAt.toDate().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "...";
       const card = el("div", "order");
