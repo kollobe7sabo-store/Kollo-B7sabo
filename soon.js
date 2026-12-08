@@ -8,7 +8,33 @@
   if (typeof STORE === "undefined") return;
   const $ = (id) => document.getElementById(id);
   const KEY_LS = "kollo_key";
+  const OPEN_LS = "kollo_open";     // علامة على الجهاز إن الستور مفتوح (بتتأكد من قاعدة البيانات كل مرة)
   const hasDb = !!(window.firebase && firebase.firestore);
+
+  /* ---------- فتح الستور من غير نشر كود ----------
+     الأدمن بيدوس زرار في لوحة الطلبات، بيتحط siteSettings/store.open = true،
+     وكل صفحة "قريباً" مفتوحة بتفتح الستور في نفس اللحظة من غير أي رفع ملفات.
+     العلامة على الجهاز (kollo_open) بتخلي الصفحة تبدأ ستور عادي من غير أي رجفة،
+     وبتتأكد من قاعدة البيانات في كل مرة — لو الستور اتقفل تاني، صفحة "قريباً" بترجع. */
+  const openRef = () => firebase.firestore().collection("siteSettings").doc("store");
+  let markedOpen = false;
+  try { markedOpen = localStorage.getItem(OPEN_LS) === "1"; } catch (e) {}
+  if (hasDb && markedOpen) {
+    openRef().get().then((d) => {
+      if (!(d.exists && d.data().open === true)) {
+        try { localStorage.removeItem(OPEN_LS); } catch (e) {}
+        location.reload();
+      }
+    }).catch(() => {});   // لو النت وقع، منقفلش الستور في وش العميل
+  }
+  function openStoreNow() {
+    try { localStorage.setItem(OPEN_LS, "1"); } catch (e) {}
+    STORE.comingSoon = false;
+    document.documentElement.classList.remove("coming-soon");
+    const s = document.querySelector(".soon");
+    if (s) s.hidden = true;
+    location.reload();     // الصفحة تبدأ من الأول كستور مفتوح (العروض ونافذة الحساب تشتغل عادي)
+  }
 
   /* ---------- مفتاح الدخول: لو الجهاز عنده مفتاح متسجل، نتأكد إنه لسه شغال (المفاتيح بتتوقف من لوحة الطلبات) ---------- */
   if (STORE.keyed && !STORE.comingSoon) {
@@ -21,6 +47,11 @@
     return;
   }
   if (!STORE.comingSoon) return;
+
+  // بنراقب مستند الفتح: أول ما الأدمن يفتح الستور، الصفحة دي بتفتح على طول
+  if (hasDb) {
+    try { openRef().onSnapshot((d) => { if (d.exists && d.data().open === true) openStoreNow(); }, () => {}); } catch (e) {}
+  }
 
   /* ---------- واتساب وانضم كبراند ---------- */
   const wa = STORE.whatsapp ? "https://wa.me/" + String(STORE.whatsapp).replace(/\D/g, "") : "";
@@ -69,12 +100,25 @@
   }
 
   /* ---------- عد تنازلي للافتتاح (اختياري) ---------- */
+  // وصل ميعاد الافتتاح والستور لسه مقفول؟ الكلام لازم يبقى حقيقي — مفيش عدّاد بيعدّ لصفر وخلاص
+  let openDay = false;
+  function openDayCopy() {
+    if (openDay) return;
+    openDay = true;
+    const k = document.querySelector(".soon-kicker"), h = document.querySelector(".soon-title"), x = document.querySelector(".soon-text");
+    if (k) k.textContent = "الافتتاح النهارده · أسيوط";
+    if (h) h.textContent = "بنفتح النهارده… استنى شوية";
+    if (x) x.textContent = "بنجهز آخر حاجة في الستور. حدّث الصفحة بعد دقايق — أول ما يفتح هتلاقي كل حاجة جاهزة.";
+    const b = $("soonCount");
+    if (b) b.hidden = true;
+  }
   if (STORE.launchAt) {
     const t = Date.parse(STORE.launchAt);
     if (t) {
       const box = $("soonCount");
       const tick = () => {
         const s = Math.max(0, Math.floor((t - Date.now()) / 1000));
+        if (s <= 0) { openDayCopy(); return; }
         const parts = [[Math.floor(s / 86400), "يوم"], [Math.floor(s / 3600) % 24, "ساعة"], [Math.floor(s / 60) % 60, "دقيقة"]];
         box.innerHTML = "";
         parts.forEach(([n, l]) => {
@@ -85,6 +129,7 @@
         });
       };
       box.hidden = false; tick(); setInterval(tick, 30000);
+      if (t <= Date.now()) openDayCopy();
     }
   }
 
