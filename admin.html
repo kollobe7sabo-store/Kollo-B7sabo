@@ -223,8 +223,8 @@
     .pr-wrap { background: var(--ink-2); border: 1px solid var(--line-dark); border-radius: 16px; overflow: auto; margin-top: 12px; }
     .pr-head, .pr-row {
       display: grid;
-      grid-template-columns: minmax(210px, 2.2fr) 108px 108px 118px 150px 118px 132px 96px;
-      align-items: center; gap: 10px; min-width: 1050px;
+      grid-template-columns: minmax(210px, 2.2fr) 108px 108px 118px 150px 118px 84px 132px 96px;
+      align-items: center; gap: 10px; min-width: 1130px;
     }
     .pr-head { position: sticky; top: 0; z-index: 2; background: #f2eee6; border-bottom: 1px solid var(--line-dark); padding: 10px 14px; }
     .pr-h { font-size: .78rem; font-weight: 800; color: var(--muted); }
@@ -253,6 +253,10 @@
     .pr-pct:disabled { opacity: .4; }
     .pr-pct-sign { color: var(--muted); font-size: .8rem; }
     .pr-best { display: flex; align-items: center; justify-content: center; }
+    .pr-hide { display: flex; align-items: center; justify-content: center; }
+    .pr-hide input[type="checkbox"] { width: 18px; height: 18px; accent-color: #b3261e; flex: none; }
+    .pr-row.is-hidden .pr-name strong { text-decoration: line-through; color: var(--muted); }
+    .pr-row.is-hidden { background: #f7f1ef; }
     .pr-prev { font-size: .82rem; font-weight: 800; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pr-prev.is-off { color: var(--accent-dark); }
     .pr-more { font: inherit; font-size: .78rem; font-weight: 800; border: 1px solid var(--line-dark); background: transparent; color: var(--muted); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }

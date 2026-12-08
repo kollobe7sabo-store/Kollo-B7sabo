@@ -198,6 +198,7 @@
       if (e.partnerId) p.partnerId = String(e.partnerId);
       if (e.sectionId) p.sectionId = String(e.sectionId);
       if (e.gsec) p.gsec = String(e.gsec);
+      if (typeof e.hidden === "boolean") p.hidden = e.hidden;
       if (Array.isArray(p.variants) && p.variants.length) {
         p.price = Math.min.apply(null, p.variants.map((v) => Number(v.price) || 0));
         p.oldPrice = 0;
@@ -368,6 +369,8 @@
       if (Number(v.offerPercent) > 0) e.offerPercent = Number(v.offerPercent);
       if (typeof v.inOffers === "boolean") e.inOffers = v.inOffers;
       if (typeof v.inBest === "boolean") e.inBest = v.inBest;
+      // مخفي من المتجر (بيتكتب من اللوحة) — بيشيل المنتج من الموقع كله من غير ما يتمسح
+      if (typeof v.hidden === "boolean") e.hidden = v.hidden;
       // اسم المنتج والبراند من اللوحة (بيغلبوا اللي في الكود). براند "" = من غير براند.
       if (typeof v.name === "string" && v.name.trim()) e.name = v.name.slice(0, 80);
       if (typeof v.brand === "string") e.brand = v.brand.slice(0, 40);
