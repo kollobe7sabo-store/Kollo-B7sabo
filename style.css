@@ -336,6 +336,25 @@ body.is-home .scroll-hint { display: flex; }
   padding: 4px 11px; border-radius: 999px;
 }
 .p-body { padding: 12px 4px 0; display: flex; flex-direction: column; gap: 5px; flex: 1; text-align: center; align-items: center; }
+
+/* سياسات المتجر في كارت المنتج الكبير (الشحن + الدفع عند الاستلام):
+   سطر العميل بيدوس عليه فيتفتح على النص كامل، ومقفول في الأول */
+.pm-policies { margin-top: 14px; }
+.pm-policies:empty { display: none; }
+.ship-pol { width: 100%; border-top: 1px dashed var(--line); }
+.ship-pol summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px;
+  font-size: .95rem; font-weight: 700; color: var(--text); padding: 10px 2px;
+}
+.ship-pol summary::-webkit-details-marker { display: none; }
+.ship-pol summary::after { content: "▾"; font-size: .8rem; transition: transform .18s ease; }
+.ship-pol[open] summary::after { transform: rotate(180deg); }
+.ship-pol summary:hover { color: var(--accent); }
+.ship-pol p {
+  margin: 0 0 12px; font-size: .93rem; line-height: 1.9; color: var(--text);
+  text-align: start; white-space: pre-line; unicode-bidi: plaintext;
+}
+.ship-pol:last-child { border-bottom: 1px dashed var(--line); }
 .p-name { font-size: 1rem; font-weight: 700; flex: 1; color: var(--cream); }
 .price-row { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
 .price { font-weight: 600; font-size: 1.25rem; color: var(--cream); }
