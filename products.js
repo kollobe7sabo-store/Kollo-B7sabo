@@ -665,6 +665,15 @@ const PRODUCTS = [
     specs: [["العلامة", "الملكة"], ["النوع", "لسان عصفور"]]
   },
   {
+    id: 1240, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة لازانيا",
+    price: 30.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-lasagna-400g.jpg", images: ["images/grocery/maleka-lasagna-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    variants: [{ label: "400 جم", price: 30.99 }],
+    desc: "لازانيا الملكة للفرن والبشاميل.",
+    details: "شرايح لازانيا من الملكة بتتشرب الصوص كويس وبتطلع مستوية من غير ما تلزق، ومناسبة للازانيا بالبشاميل واللحمة.",
+    features: ["شرايح لازانيا", "مناسبة للفرن والبشاميل"],
+    specs: [["العلامة", "الملكة"], ["النوع", "لازانيا"]]
+  },
+  {
     id: 916, category: "grocery", gsec: "drinks", supplier: "malath", brand: "العروسة", name: "شاي العروسة",
     price: 10, oldPrice: 0, emoji: "🍵", image: "images/grocery/arosa-tea-250g.jpg", images: ["images/grocery/arosa-tea-250g.jpg", "images/grocery/arosa-tea-100g.jpg", "images/grocery/arosa-tea-40g.jpg"], badge: "", inStock: true, hideVariantWord: true,
     variants: [{ label: "40 جم", price: 10 }, { label: "100 جم", price: 25 }, { label: "250 جم", price: 55 }],
