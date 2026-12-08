@@ -119,7 +119,7 @@
     loginMode = login;
     $("soonName").hidden = login;
     $("soonPass").autocomplete = login ? "current-password" : "new-password";
-    $("soonBtn").textContent = login ? "دخول وشوف الكود" : "سجّل واستلم كود الخصم";
+    $("soonBtn").textContent = login ? "دخول وشوف الكود" : "سجّل واستلم كود التوصيل المجاني";
     $("soonMode").textContent = login ? "مفيش عندي حساب، عايز أسجل" : "عندي حساب بالفعل";
     $("soonForgot").hidden = !login;   // زرار "نسيت كلمة المرور" بيظهر في وضع الدخول بس
     showErr("");
