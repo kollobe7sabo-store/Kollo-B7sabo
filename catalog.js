@@ -264,6 +264,7 @@
       rates: v.rates && typeof v.rates === "object" ? v.rates : {},
       maxDiscount: Number(v.maxDiscount) || 0,
       ownerUid: String(v.ownerUid || ""),     // كود جايزة: صاحبه بس اللي يستخدمه
+      freeDelivery: v.freeDelivery === true,   // الكود بيصفّر التوصيل بدل ما يخصم من أسعار المنتجات
       prize: v.prize === true
     };
   }

@@ -1102,7 +1102,7 @@
   function seedFromStatic() {
     const cp = (typeof COUPON_SEED !== "undefined" ? COUPON_SEED : null) || { code: "OPENING", type: "percent", value: 2, defaultRate: 2, rates: {}, maxDiscount: 0, oncePerAccount: true, expires: "", minOrder: 0 };
     return { id: "OPENING", type: cp.type || "percent", value: cp.value || 0, minOrder: cp.minOrder || 0, expires: cp.expires || "",
-      active: true, public: false, oncePerAccount: cp.oncePerAccount !== false,
+      active: true, public: false, oncePerAccount: cp.oncePerAccount !== false, freeDelivery: cp.freeDelivery === true,
       defaultRate: cp.defaultRate != null ? cp.defaultRate : cp.value || 0, rates: cp.rates || {}, maxDiscount: cp.maxDiscount || 0 };
   }
 
@@ -1138,6 +1138,8 @@
     row("يظهر في قائمة الأكواد للعميل", pub);
     const once = chk(cp.oncePerAccount === true);
     row("مرة واحدة لكل حساب (لازم حساب مسجل)", once);
+    const freeDel = chk(cp.freeDelivery === true);
+    row("توصيل مجاني (بيصفّر التوصيل، ومش بيخصم من أسعار المنتجات)", freeDel);
 
     const pctBox = el("div", "cp-pct");
     pctBox.appendChild(el("p", "cat-hint", "كل منتج بياخد نسبة حسب: البراند، وإلا القسم، وإلا المتجر، وإلا النسبة العامة اللي فوق."));
@@ -1195,6 +1197,7 @@
         expires: exp,
         expiresAt: exp ? firebase.firestore.Timestamp.fromDate(new Date(exp + "T23:59:59+02:00")) : null,
         active: active.checked, public: pub.checked, oncePerAccount: once.checked,
+        freeDelivery: freeDel.checked,
         defaultRate: fixed ? 0 : v, rates: rates, maxDiscount: cap,
         limitPct: limitPct, limitAmt: limitAmt,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
