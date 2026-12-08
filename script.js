@@ -1083,6 +1083,40 @@ function loadCoupon() {
   }
 }
 
+/* ---------- كود الخصم: للمسجلين بس، والكود مش شغال لحساب اتفتح بعد الافتتاح ---------- */
+// ميعاد الافتتاح: 10 ديسمبر 2026 الساعة 12 الظهر بتوقيت القاهرة
+const LAUNCH_MS = new Date("2026-12-10T12:00:00+02:00").getTime();
+try { window.addEventListener("kollo-auth", () => syncCouponBox()); } catch (e) {}
+
+const LATE_ACCOUNT_MSG = "انت مسجلتش قبل الافتتاح متأسفين الكود مش هيشتغل بس عروض كتير جاية ان شاء الله";
+
+function realUser() {
+  try {
+    const u = firebase.auth().currentUser;
+    return u && !u.isAnonymous ? u : null;
+  } catch (e) { return null; }
+}
+// وقت إنشاء الحساب بناخده من Firebase Auth نفسه مش من Firestore،
+// لأن حسابات قديمة ممكن ميكونش ليها مستند users خالص.
+function accountCreatedMs() {
+  const u = realUser();
+  const t = u && u.metadata && u.metadata.creationTime;
+  const ms = t ? Date.parse(t) : NaN;
+  return isNaN(ms) ? 0 : ms;
+}
+function isLateAccount() {
+  const ms = accountCreatedMs();
+  return ms > 0 && ms >= LAUNCH_MS;
+}
+// الزائر مش بيشوف خانة الكود ولا أي كلام عنها
+function syncCouponBox() {
+  const box = $("couponBox");
+  if (!box) return;
+  const u = realUser();
+  box.hidden = !u;
+  if (!u && appliedCoupon) { appliedCoupon = null; saveCoupon(); renderCart(); }
+}
+
 function showCouponMsg(text, kind) {
   const el = $("couponMsg");
   el.hidden = !text;
@@ -1099,6 +1133,7 @@ async function toggleCoupon() {
     renderCart();
     return;
   }
+  if (isLateAccount() && normalizeCode($("couponInput").value) === "OPENING") { showCouponMsg(LATE_ACCOUNT_MSG, "err"); return; }
   let r = checkCoupon($("couponInput").value);
   // كود مش في القايمة العامة: بنجيبه بالاسم من Firebase
   if (r.error === "الكود ده مش صحيح" && window.KOLLO_CATALOG && KOLLO_CATALOG.fetchCoupon) {
@@ -1361,6 +1396,7 @@ function getTotals() {
 }
 
 function renderCart() {
+  syncCouponBox();
   syncUniNote();
   const count = cart.reduce((s, i) => s + i.qty, 0);
   $("cartCount").textContent = count;
