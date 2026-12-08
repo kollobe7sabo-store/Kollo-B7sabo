@@ -678,7 +678,39 @@ const GSEC_KEY = "kollo_gsec";
 let gsecGateOpen = false;   // بوابة أقسام البقالة مفتوحة؟ (عشان زرار "مش لاقي المنتج" اللي فوق ميبانش معاها)
 function gsecSaved() { try { return localStorage.getItem(GSEC_KEY) || ""; } catch (e) { return ""; } }
 function gsecSave(id) { try { id ? localStorage.setItem(GSEC_KEY, id) : localStorage.removeItem(GSEC_KEY); } catch (e) {} }
+const CSEC_KEY = "kollo_clothes_sec";
+function csecSaved() { try { return localStorage.getItem(CSEC_KEY) || ""; } catch (e) { return ""; } }
+function csecSave(id) { try { id ? localStorage.setItem(CSEC_KEY, id) : localStorage.removeItem(CSEC_KEY); } catch (e) {} }
 function grocerySecs() { return typeof GROCERY_SECS !== "undefined" && Array.isArray(GROCERY_SECS) ? GROCERY_SECS : []; }
+// ---------- أقسام صفحة الملابس (نسائي / رجالي) ----------
+function clothesSecs() { return typeof CLOTHES_SECS !== "undefined" && Array.isArray(CLOTHES_SECS) ? CLOTHES_SECS : []; }
+// قسم المنتج في الملابس: csec لو موجود، وإلا بقرار عمرو على اسم البائع (العبدلله رجالي / دُرة نسائي)
+// منتج من غير قسم ولا بائع معروف بيظهر في القسمين بدل ما يختفي
+function clothesSecOf(p) {
+  if (!p) return "";
+  if (p.csec) return p.csec;
+  if (p.vendor === "العبدلله") return "men";
+  if (p.vendor === "دُرة") return "women";
+  return "";
+}
+function clothesGateHTML(counts) {
+  const secs = clothesSecs();
+  if (!secs.length) return "";
+  return `<div class="gsec-gate">
+      <h3 class="gsec-q">بتدور على إيه؟</h3>
+      <p class="gsec-q-sub">اختار القسم اللي عايز تشوفه</p>
+      <div class="gsec-opts">
+        ${secs.map((s) => {
+          const n = counts[s.id] || 0;
+          return `<button type="button" class="gsec-opt${n ? "" : " off"}" data-csec="${esc(s.id)}">
+            <span class="gsec-ico">${esc(s.emoji || "👕")}</span>
+            <span class="gsec-lbl">${esc(s.label)}</span>
+            <span class="gsec-n">${n ? n + " منتج" : "قريباً"}</span>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>`;
+}
 function groceryGateHTML(counts) {
   const secs = grocerySecs();
   if (!secs.length) return "";
@@ -707,6 +739,10 @@ document.addEventListener("click", (e) => {
   if (g) { e.preventDefault(); gsecSave(g.dataset.gsec); if (typeof renderProducts === "function") renderProducts(); return; }
   const ch = t.closest("[data-gsec-change]");
   if (ch) { e.preventDefault(); gsecSave(""); if (typeof renderProducts === "function") renderProducts(); return; }
+  const cs = t.closest("[data-csec]");
+  if (cs) { e.preventDefault(); csecSave(cs.dataset.csec); if (typeof renderProducts === "function") renderProducts(); return; }
+  const cch = t.closest("[data-csec-change]");
+  if (cch) { e.preventDefault(); csecSave(""); if (typeof renderProducts === "function") renderProducts(); return; }
 });
 
 function renderProducts() {
@@ -756,6 +792,22 @@ function renderProducts() {
         list = [];
       }
     }
+    // قسم الملابس: نسائي / رجالي (نفس بوابة البقالة)
+    if (view.id === "clothes" && clothesSecs().length) {
+      const counts = {};
+      list.forEach((p) => { const k = clothesSecOf(p); if (k) counts[k] = (counts[k] || 0) + 1; else clothesSecs().forEach((s2) => { counts[s2.id] = (counts[s2.id] || 0) + 1; }); });
+      const chosen = csecSaved();
+      const cur = clothesSecs().find((s) => s.id === chosen);
+      if (cur) {
+        list = list.filter((p) => { const k = clothesSecOf(p); return !k || k === cur.id; });
+        title = `${c ? c.name : ""} · ${cur.label}`;
+        sub = "قسم من أقسام الملابس";
+        empty = "لسه مفيش منتجات في القسم ده — قريباً إن شاء الله.";
+      } else {
+        gateHTML = clothesGateHTML(counts);
+        list = [];
+      }
+    }
   } else if (view.type === "brand") {
     list = list.filter((p) => brandOf(p) === view.name);
     title = `البراند: ${view.name}`;
@@ -790,11 +842,13 @@ function renderProducts() {
   if (gnote) gnote.hidden = !isGrocery;
   const gbar = $("gsecBar");
   if (gbar) {
-    const curSec = isGrocery ? grocerySecs().find((s) => s.id === gsecSaved()) : null;
-    const showBar = !!(isGrocery && curSec && !gateHTML);
+    const isClothes = view.type === "cat" && view.id === "clothes" && !searching;
+    const curSec = isGrocery ? grocerySecs().find((s) => s.id === gsecSaved())
+                 : isClothes ? clothesSecs().find((s) => s.id === csecSaved()) : null;
+    const showBar = !!((isGrocery || isClothes) && curSec && !gateHTML);
     gbar.hidden = !showBar;
     gbar.innerHTML = showBar
-      ? `<button type="button" class="gsec-change" data-gsec-change>تغيير القسم · ${esc(curSec.label)}</button>`
+      ? `<button type="button" class="gsec-change" ${isClothes ? "data-csec-change" : "data-gsec-change"}>تغيير القسم · ${esc(curSec.label)}</button>`
       : "";
   }
   $("emptyMsg").hidden = !!gateHTML || list.length > 0;
