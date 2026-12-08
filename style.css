@@ -1765,3 +1765,13 @@ body.on-extra .float-whats { bottom: 98px !important; }
   padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--accent); background: rgba(255,138,0,.06);
   color: var(--accent-dark); cursor: pointer; }
 .again-btn:active { transform: scale(.97); }
+
+/* ---------- اقتراحات البحث ---------- */
+.sugg { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; }
+.sugg[hidden] { display: none; }
+.sugg-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  font-family: inherit; font-size: .92rem; font-weight: 700; text-align: right; padding: 10px 12px;
+  border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.sugg-item:active { transform: scale(.99); }
+.sugg-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sugg-p { flex: 0 0 auto; color: var(--accent-dark); font-weight: 800; }
