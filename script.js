@@ -811,6 +811,32 @@ function normAr(v) {
     .trim();
 }
 
+/* ---------- وعد التوصيل: النهارده لحد 8م + عدّاد ---------- */
+// 8 مساءً = ميعاد رحلة المدينة الجامعية (FREE_SLOTS.times)، والطلب لازم يسبقها بـ 60 دقيقة.
+// بعد 8 بالليل الوعد بيتحول لبكرة تلقائياً، ومفيش أي حالة بتوعد بحاجة عدّت.
+const PROMISE = { hour: 20, minute: 0, leadMinutes: 60 };
+function promiseState(now) {
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), PROMISE.hour, PROMISE.minute);
+  const cutoff = new Date(t.getTime() - PROMISE.leadMinutes * 60000);   // 7 مساءً: آخر وقت للحجز في رحلة 8
+  const today = now < t;                                                 // لسه قبل 8 بالليل؟
+  const target = today ? t : new Date(t.getTime() + 86400000);
+  return { today, cutoff, target, ms: target - now, slotOpen: now < cutoff };
+}
+function renderDeliveryPromise(now) {
+  const box = $("dPromise");
+  if (!box) return;
+  const at = now || new Date();
+  const st = promiseState(at);
+  const h = Math.floor(st.ms / 3600000);
+  const m = Math.floor((st.ms % 3600000) / 60000);
+  box.hidden = false;
+  $("dPromiseMain").innerHTML = (st.today ? "التوصيل النهارده لحد 8م" : "التوصيل بكرة لحد 8م")
+    + ` · باقي <b>${h} ساعة ${m} دقيقة</b>`;
+  $("dPromiseSub").textContent = st.slotOpen
+    ? "رحلة المدينة الجامعية (بنات/شباب) الساعة 8 توصيلها مجاني — اطلب قبل 7م."
+    : "رحلة المدينة الجامعية بكرة الساعة 8 توصيلها مجاني — اطلب قبل 7م.";
+}
+
 // ---------- الترتيب + العدّاد + شوف المزيد ----------
 // العميل بيشوف 18 منتج الأول، وكل دوسة على «شوف المزيد» بتزود 18. الترتيب بيتم على الليستة كلها.
 const PAGE_SIZE = 18;
@@ -2235,6 +2261,9 @@ document.addEventListener("keydown", (e) => {
   } else if (modalProduct && e.key === "ArrowLeft") shiftModalImage(1);   // RTL: الشمال = التالي
   else if (modalProduct && e.key === "ArrowRight") shiftModalImage(-1);
 });
+
+renderDeliveryPromise();
+setInterval(() => renderDeliveryPromise(), 30000);
 
 $("searchInput").addEventListener("input", (e) => {
   searchTerm = e.target.value;

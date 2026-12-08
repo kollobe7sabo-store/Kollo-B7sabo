@@ -1748,3 +1748,14 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .more-btn { font-family: inherit; font-weight: 800; font-size: 1rem; padding: 14px 30px; border-radius: 14px;
   border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
 .more-btn:active { transform: scale(.97); }
+
+/* ---------- وعد التوصيل ---------- */
+.dPromise { display: flex; align-items: center; gap: 12px; margin: 14px auto 0; padding: 12px 14px;
+  border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
+.dPromise[hidden] { display: none; }
+.dPromise-ico { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center;
+  border-radius: 50%; background: rgba(37, 211, 102, .14); color: #0e8a48; flex: 0 0 auto; }
+.dPromise-ico .ico { width: 18px; height: 18px; }
+.dPromise-body { min-width: 0; }
+.dPromise-main { margin: 0; font-weight: 800; font-size: .95rem; color: var(--ink); }
+.dPromise-sub { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
