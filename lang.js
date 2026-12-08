@@ -180,6 +180,8 @@
     "الاسم": "Name",
     "رقم الواتساب": "WhatsApp number",
     "رقم الواتساب (01xxxxxxxxx)": "WhatsApp number (01xxxxxxxxx)",
+    "رقم الواتساب (اختياري)": "WhatsApp number (optional)",
+    "رقم الواتساب — اختياري (01xxxxxxxxx)": "WhatsApp number — optional (01xxxxxxxxx)",
     "رقم واتساب مش صحيح": "Invalid WhatsApp number",
     "اكتب اسمك": "Enter your name",
     "رقم التليفون": "Phone number",
