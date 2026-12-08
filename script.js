@@ -1172,6 +1172,7 @@ function renderCoupon(t) {
   const catNote = cats.length ? `الخصم على ${cats.join(" و ")} بس` : "";
   const eligible = couponCatSubtotal(appliedCoupon);
   if (t.subtotal < min) showCouponMsg(`الكود هيشتغل لما المنتجات توصل ${money(min)} (ناقص ${money(min - t.subtotal)})`, "warn");
+  else if (appliedCoupon.freeDelivery) showCouponMsg("تم تطبيق الكود: التوصيل مجاني في الطلب ده", "ok");
   else if (eligible === 0) showCouponMsg(`${catNote}، ومفيش حاجة منهم في سلتك دلوقتي`, "warn");
   else showCouponMsg(`تم تطبيق الكود: ${catNote || "الخصم على السلة"}، وفّرت ${money(t.discount)}`, "ok");
 }
@@ -1383,11 +1384,14 @@ function getTotals() {
     if (f < delivery) { delivery = f; reason = "streak"; }
   }
   if (slotFree) { delivery = 0; reason = "slot"; }
+  // كود التوصيل المجاني (زي OPENING): بيصفّر التوصيل بس، وأسعار المنتجات زي ما هي
+  if (hasItems && appliedCoupon && appliedCoupon.freeDelivery) { delivery = 0; reason = "coupon"; }
   if (!hasItems) { delivery = 0; reason = ""; }
 
   let note = "";
   if (reason === "slot") note = "توصيل مجاني لأنك اخترت ميعاد من مواعيد التوصيل المجاني";
   else if (reason === "streak") note = delivery === 0 ? "التوصيل مجاني بسبب سلسلة طلباتك" : `خصم السلسلة: التوصيل ${money(delivery)} بدل ${money(base)}`;
+  else if (reason === "coupon") note = `توصيل مجاني بكود ${appliedCoupon.code}`;
 
   const out = { subtotal, discount, donation, delivery, total: subtotal - discount + delivery + donation, free: hasItems && delivery === 0, note, streak: st, slotText };
   // هدايا حملة الإحالة (ترحيب / صندوق مفاجأة): referral.js بيعدّل الخصم والتوصيل هنا،

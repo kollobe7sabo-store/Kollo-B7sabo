@@ -781,7 +781,7 @@
   }
   async function loadCoupons() {
     if (DEMO) {
-      if (!COUPONS.length) COUPONS = [{ id: "OPENING", type: "percent", rates: { "cat:grocery": 10 }, defaultRate: 0, active: true, public: true }];
+      if (!COUPONS.length) COUPONS = [{ id: "OPENING", type: "percent", rates: {}, defaultRate: 0, value: 0, freeDelivery: true, active: true, public: true }];
       return;
     }
     try {
