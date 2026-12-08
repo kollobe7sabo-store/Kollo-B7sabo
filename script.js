@@ -969,6 +969,7 @@ function renderProducts() {
   // الترتيب + العدّاد + أول 18
   const surfaceKey = `${viewKey(view)}|${searchTerm}|${gsearch}|${gsecCurrent()}|${csecSaved()}|${gsecShowGate}`;
   if (surfaceKey !== listSurface) { listSurface = surfaceKey; listLimit = PAGE_SIZE; }
+  const hasOffers = list.some(isDiscounted);   // القسم فيه عروض أصلاً؟ لو لأ، شيب «عليه عرض» مبيظهرش
   list = sortList(list, listSort);
   const listTotal = list.length;
   const shownList = list.slice(0, listLimit);
@@ -1023,6 +1024,8 @@ function renderProducts() {
         ? `${listTotal} منتج · ظاهر ${shownList.length}`
         : `${listTotal} منتج`;
       document.querySelectorAll("#lsortBtns [data-sort]").forEach((b) => b.classList.toggle("on", b.dataset.sort === listSort));
+      const ob = document.querySelector('#lsortBtns [data-sort="offers"]');
+      if (ob) ob.hidden = !hasOffers && listSort !== "offers";
     }
   }
   // بحث من غير نتيجة: بنسجله بعد ما العميل يبطّل يكتب (مستند لكل كلمة، مش لكل ضغطة)
