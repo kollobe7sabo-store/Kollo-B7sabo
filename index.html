@@ -307,6 +307,12 @@
         <h2 id="listTitle"></h2>
       </div>
       <p class="list-sub" id="listSub" hidden></p>
+      <!-- بحث جوه البقالة بس: بيدور في أسماء منتجات البقالة، وبيمشي مع اختيار "الكل" أو قسم معيّن -->
+      <div class="gsearch" id="gsearchWrap" hidden>
+        <svg class="ico"><use href="#i-search"/></svg>
+        <input type="search" id="gsearchInput" placeholder="ابحث في البقالة..." aria-label="بحث في البقالة" autocomplete="off">
+        <button type="button" class="gsearch-x" id="gsearchClear" aria-label="مسح البحث" hidden><svg class="ico"><use href="#i-close"/></svg></button>
+      </div>
       <!-- نوت أسعار البقالة: بيظهر في قسم البقالة بس (فوق زي ما هو تحت) -->
       <p class="cat-note" id="groceryNote" hidden>الاسعار قابلة للزيادة و النقصان نظرا لتغير اسعار السوق المحلي باستمرار</p>
       <!-- زرار "تغيير القسم" في البقالة (بيظهر لما يكون فيه قسم مختار) -->
@@ -317,6 +323,11 @@
       <div class="cat-cta cat-cta-top" id="catCtaTop" hidden></div>
       <div class="grid" id="productsGrid"></div>
       <p class="empty" id="emptyMsg" hidden></p>
+      <!-- مش لاقي اللي بيدور عليه: يطلبه على واتساب (طلب منتج مش موجود، مش أوردر) -->
+      <div class="empty-ask" id="emptyAsk" hidden>
+        <p>مش لاقي اللي بتدور عليه؟</p>
+        <a class="empty-ask-btn" id="emptyAskWa" href="#" target="_blank" rel="noopener"><svg class="ico"><use href="#i-chat"/></svg> اطلبه على واتساب</a>
+      </div>
       <!-- آخر صفحة القسم: "مش لاقي المنتج؟" + زرار يفتح الشكاوي والمقترحات -->
       <div class="cat-cta" id="catCta" hidden></div>
       <div class="codes" id="codesBox" hidden></div>
