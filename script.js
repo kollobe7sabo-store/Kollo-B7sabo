@@ -1099,6 +1099,7 @@ function openSearch() {
   $("searchInput").focus();
 }
 function closeSearch() {
+  if ($("suggBox")) { $("suggBox").hidden = true; $("suggBox").textContent = ""; }
   $("searchPop").hidden = true;
   $("searchInput").value = "";
   if (searchTerm) { searchTerm = ""; renderProducts(); }
@@ -2283,9 +2284,30 @@ document.addEventListener("keydown", (e) => {
 renderDeliveryPromise();
 setInterval(() => renderDeliveryPromise(), 30000);
 
+// اقتراحات البحث: من أول حرفين، بالحروف المطبّعة (جبنه = جبنة) واسم البراند داخل البحث
+function renderSuggestions(q) {
+  const box = $("suggBox");
+  if (!box) return;
+  const t = normAr(q);
+  if (t.length < 2) { box.hidden = true; box.textContent = ""; return; }
+  const hits = PRODUCTS.filter((p) => normAr(`${p.name} ${p.brand || ""}`).indexOf(t) >= 0).slice(0, 6);
+  box.textContent = "";
+  if (!hits.length) { box.hidden = true; return; }
+  hits.forEach((p) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sugg-item";
+    b.innerHTML = `<span class="sugg-n">${esc(p.name)}</span><span class="sugg-p">${p.inStock ? money(priceFrom(p)) : "غير متوفر"}</span>`;
+    b.addEventListener("click", () => { closeSearch(); openProduct(p.id); });
+    box.appendChild(b);
+  });
+  box.hidden = false;
+}
+
 $("searchInput").addEventListener("input", (e) => {
   searchTerm = e.target.value;
   renderProducts();   // لو الخانة فضيت بيرجع للرئيسية تلقائياً
+  renderSuggestions(e.target.value);
 });
 
 // «اطلب تاني»: بيرجّع نفس المنتج بنفس المقاس للسلة
