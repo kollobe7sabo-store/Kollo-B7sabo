@@ -184,7 +184,10 @@
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
       const discount = Math.min(Number(order.discount) || 0, subtotal);
       const freeSlot = state.slot !== "asap" && state.slot !== "__keep";
-      const delivery = !items.length ? 0 : freeSlot || origDeliveryFree ? 0 : Number(STORE && STORE.deliveryFee) || 0;
+      // التوصيل اللي العميل دفعه وقت الطلب زي ما هو (شريحة المسافة 15/20/25) —
+      // بنرجع للسعر العادي بس لو الطلب القديم مالوش قيمة توصيل محفوظة.
+      const od = Number(order.delivery);
+      const delivery = !items.length ? 0 : freeSlot || origDeliveryFree ? 0 : (isFinite(od) ? od : Number(STORE && STORE.deliveryFee) || 0);
       // دعم الطلبة محفوظ على الطلب زي ما هو — بيتحسب في الإجمالي بس، مش منتجات ولا توصيل
       const donation = !items.length ? 0 : Number(order.donation) || 0;
       return { subtotal, discount, donation, delivery, total: subtotal - discount + delivery + donation };
