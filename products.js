@@ -621,8 +621,8 @@ const PRODUCTS = [
   // المنتجين المؤقتين (901 و902) اتشالوا. المنتجات الحقيقية بتتضاف من صور عمرو.
   {
     id: 911, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة قلم (بيني)",
-    price: 20, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-penne-1kg.jpg", images: ["images/grocery/maleka-penne-1kg.jpg", "images/grocery/maleka-penne-400g.jpg"], badge: "", inStock: true,
-    variants: [{ label: "400 جم", price: 20 }, { label: "1 كجم", price: 40 }],
+    price: 17.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-penne-1kg.jpg", images: ["images/grocery/maleka-penne-1kg.jpg", "images/grocery/maleka-penne-400g.jpg"], badge: "", inStock: true,
+    variants: [{ label: "400 جم", price: 17.99 }, { label: "1 كجم", price: 36.50 }],
     desc: "مكرونة قلم من الملكة، مابتعتجنش وبتحافظ على قوامها بعد السلق.",
     details: "مكرونة الملكة قلم (بيني) معمولة من قمح فاخر. الحبة الرفيعة المائلة بتمسك الصوص كويس، ومابتلزقش بعد السلق، ومناسبة للبشاميل والصوص الأحمر والسلطات.",
     features: ["من قمح فاخر", "مابتعتجنش بعد السلق", "تحافظ على قوامها"],
@@ -630,8 +630,8 @@ const PRODUCTS = [
   },
   {
     id: 912, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة خواتم كبيرة",
-    price: 20, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-bigrings-1kg.jpg", images: ["images/grocery/maleka-bigrings-1kg.jpg"], badge: "", inStock: true,
-    variants: [{ label: "400 جم", price: 20 }, { label: "1 كجم", price: 40 }],
+    price: 17.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-bigrings-1kg.jpg", images: ["images/grocery/maleka-bigrings-1kg.jpg"], badge: "", inStock: true,
+    variants: [{ label: "400 جم", price: 17.99 }, { label: "1 كجم", price: 36.50 }],
     desc: "مكرونة خواتم كبيرة من الملكة، حبة سميكة بتشيل الصوص جواها.",
     details: "مكرونة الملكة خواتم كبيرة، الحبة الواسعة بتشيل الصوص واللحمة المفرومة جواها، ومناسبة للبشاميل والفرن.",
     features: ["خواتم كبيرة", "بتشيل الصوص جواها", "مناسبة للفرن"],
@@ -639,8 +639,8 @@ const PRODUCTS = [
   },
   {
     id: 913, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة مرمرية (خواتم صغيرة)",
-    price: 20, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-smallrings-400g.jpg", images: ["images/grocery/maleka-smallrings-400g.jpg"], badge: "", inStock: true,
-    variants: [{ label: "400 جم", price: 20 }],
+    price: 17.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-smallrings-400g.jpg", images: ["images/grocery/maleka-smallrings-400g.jpg"], badge: "", inStock: true,
+    variants: [{ label: "400 جم", price: 17.99 }],
     desc: "مكرونة مرمرية صغيرة من الملكة، مناسبة للشوربة والسلطات.",
     details: "مكرونة الملكة مرمرية (خواتم صغيرة) بتستوي بسرعة، ومناسبة للشوربة والسلطات وأطباق الأطفال.",
     features: ["حبة صغيرة", "بتستوي بسرعة", "مناسبة للشوربة"],
@@ -648,8 +648,8 @@ const PRODUCTS = [
   },
   {
     id: 914, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "شعرية الملكة",
-    price: 40, oldPrice: 0, emoji: "🍜", image: "images/grocery/maleka-verm-1kg.jpg", images: ["images/grocery/maleka-verm-1kg.jpg"], badge: "", inStock: true,
-    variants: [{ label: "1 كجم", price: 40 }],
+    price: 36.50, oldPrice: 0, emoji: "🍜", image: "images/grocery/maleka-verm-1kg.jpg", images: ["images/grocery/maleka-verm-1kg.jpg"], badge: "", inStock: true,
+    variants: [{ label: "1 كجم", price: 36.50 }],
     desc: "شعرية الملكة للشوربة والأرز بالشعرية.",
     details: "شعرية الملكة الرفيعة بتتحمّر بسرعة وبتدي طعم حلو للشوربة والأرز بالشعرية.",
     features: ["شعرية رفيعة", "بتتحمّر بسرعة"],
