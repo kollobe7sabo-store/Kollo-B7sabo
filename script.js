@@ -26,7 +26,7 @@ function applyOffers() {
     if (!p || p._offer || p._adminPrice || p._adminDiscount) return;
     p._offer = true;
     p.oldPrice = p.price;
-    p.price = Math.round((p.price * (100 - percent)) / 100);
+    p.price = Math.round(((p.price * (100 - percent)) / 100) * 100) / 100;   // بنقرّب لقرشين بس: 17.99 تفضل 17.99
     p.badge = `خصم ${percent}%`;
   });
 }

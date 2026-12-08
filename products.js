@@ -657,8 +657,8 @@ const PRODUCTS = [
   },
   {
     id: 915, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "لسان عصفور الملكة",
-    price: 18, oldPrice: 0, emoji: "🍚", image: "images/grocery/maleka-risoni-400g.jpg", images: ["images/grocery/maleka-risoni-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    variants: [{ label: "400 جم", price: 18 }],
+    price: 17.99, oldPrice: 0, emoji: "🍚", image: "images/grocery/maleka-risoni-400g.jpg", images: ["images/grocery/maleka-risoni-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    variants: [{ label: "400 جم", price: 17.99 }],
     desc: "لسان عصفور الملكة للشوربة والأرز.",
     details: "لسان عصفور الملكة، حبة صغيرة بتستوي بسرعة ومناسبة للشوربة والمعكرونة بالبشاميل.",
     features: ["حبة صغيرة", "مناسب للشوربة"],
@@ -1032,8 +1032,8 @@ const PRODUCTS = [
   // سعر كير زمان +1 جنيه، وأي سعر بيخلص .99 بيترفع للجنيه الكامل. المخفي: hidden: true.
   {
     id: 1200, category: "grocery", gsec: "food", supplier: "kollo", name: "لبن بخيره",
-    price: 26, oldPrice: 0, emoji: "🧀", image: "images/grocery/bakhera-milk.jpg", images: ["images/grocery/bakhera-milk.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "500 مل", price: 26 }, { label: "1 ك", price: 45 }],
+    price: 25.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/bakhera-milk.jpg", images: ["images/grocery/bakhera-milk.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "500 مل", price: 25.99 }, { label: "1 ك", price: 44.99 }],
     desc: "لبن بخيره",
     details: "لبن بخيره",
     features: [],
@@ -1057,7 +1057,7 @@ const PRODUCTS = [
   },
   {
     id: 1203, category: "grocery", gsec: "food", supplier: "kollo", name: "لانشون حلواني بيف 1 ك",
-    price: 379, oldPrice: 0, emoji: "🧀", image: "images/grocery/halwany-luncheon-beef.jpg", images: ["images/grocery/halwany-luncheon-beef.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    price: 378.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/halwany-luncheon-beef.jpg", images: ["images/grocery/halwany-luncheon-beef.jpg"], badge: "", inStock: true, hideVariantWord: true,
     desc: "لانشون حلواني بيف 1 ك",
     details: "لانشون حلواني بيف 1 ك",
     features: [],
@@ -1092,8 +1092,8 @@ const PRODUCTS = [
   },
   {
     id: 1207, category: "grocery", gsec: "food", supplier: "kollo", name: "جبنة دومتي",
-    price: 31, oldPrice: 0, emoji: "🧀", image: "images/grocery/domty-istanboli.jpg", images: ["images/grocery/domty-istanboli.jpg", "images/grocery/domty-feta-olive.jpg", "images/grocery/domty-cheddar.jpg", "images/grocery/domty-mozzarella.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "اسطنبولي 250 جم", price: 31, image: "images/grocery/domty-istanboli.jpg" }, { label: "اسطنبولي 500 جم", price: 61, image: "images/grocery/domty-istanboli.jpg" }, { label: "فيتا بالزيتون 250 جم", price: 31, image: "images/grocery/domty-feta-olive.jpg" }, { label: "فيتا بالزيتون 500 جم", price: 61, image: "images/grocery/domty-feta-olive.jpg" }, { label: "كريمه شيدر 380 جم", price: 160, image: "images/grocery/domty-cheddar.jpg" }, { label: "موتزاريلا 300 جم", price: 151, image: "images/grocery/domty-mozzarella.jpg" }],
+    price: 30.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/domty-istanboli.jpg", images: ["images/grocery/domty-istanboli.jpg", "images/grocery/domty-feta-olive.jpg", "images/grocery/domty-cheddar.jpg", "images/grocery/domty-mozzarella.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "اسطنبولي 250 جم", price: 30.99, image: "images/grocery/domty-istanboli.jpg" }, { label: "اسطنبولي 500 جم", price: 60.99, image: "images/grocery/domty-istanboli.jpg" }, { label: "فيتا بالزيتون 250 جم", price: 30.99, image: "images/grocery/domty-feta-olive.jpg" }, { label: "فيتا بالزيتون 500 جم", price: 60.99, image: "images/grocery/domty-feta-olive.jpg" }, { label: "كريمه شيدر 380 جم", price: 159.99, image: "images/grocery/domty-cheddar.jpg" }, { label: "موتزاريلا 300 جم", price: 150.99, image: "images/grocery/domty-mozzarella.jpg" }],
     desc: "جبنة دومتي",
     details: "جبنة دومتي",
     features: [],
@@ -1111,7 +1111,7 @@ const PRODUCTS = [
   {
     id: 1209, category: "grocery", gsec: "drinks", supplier: "kollo", name: "شاي ليبتون",
     price: 12.5, oldPrice: 0, emoji: "🥤", image: "images/grocery/lipton-tea-bags.jpg", images: ["images/grocery/lipton-tea-bags.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "ناعم 40 جم", price: 12.5 }, { label: "ناعم 100 جم", price: 31 }, { label: "ناعم 250 جم", price: 64 }, { label: "25 فتلة", price: 38 }, { label: "50 فتلة", price: 64 }, { label: "100 فتلة", price: 121 }, { label: "خرز 250 جم", price: 85 }, { label: "أخضر نعناع 25 فتلة", price: 40 }, { label: "أخضر صافي 25 فتلة", price: 40 }],
+    sizes: [{ label: "ناعم 40 جم", price: 12.5 }, { label: "ناعم 100 جم", price: 31 }, { label: "ناعم 250 جم", price: 64 }, { label: "25 فتلة", price: 38 }, { label: "50 فتلة", price: 64 }, { label: "100 فتلة", price: 120.99 }, { label: "خرز 250 جم", price: 85 }, { label: "أخضر نعناع 25 فتلة", price: 40 }, { label: "أخضر صافي 25 فتلة", price: 40 }],
     desc: "شاي ليبتون",
     details: "شاي ليبتون",
     features: [],
@@ -1119,8 +1119,8 @@ const PRODUCTS = [
   },
   {
     id: 1210, category: "grocery", gsec: "food", supplier: "kollo", name: "زبادي جهينة",
-    price: 51, oldPrice: 0, emoji: "🧀", image: "images/grocery/juhayna-yogurt-1k.jpg", images: ["images/grocery/juhayna-yogurt-1k.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "1 ك", price: 95 }, { label: "5×105 جم", price: 63 }, { label: "يوناني خوخ 180 جم", price: 51 }],
+    price: 50.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/juhayna-yogurt-1k.jpg", images: ["images/grocery/juhayna-yogurt-1k.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "1 ك", price: 94.99 }, { label: "5×105 جم", price: 62.99 }, { label: "يوناني خوخ 180 جم", price: 50.99 }],
     desc: "زبادي جهينة",
     details: "زبادي جهينة",
     features: [],
@@ -1128,7 +1128,7 @@ const PRODUCTS = [
   },
   {
     id: 1211, category: "grocery", gsec: "home", supplier: "kollo", name: "سلك مواعين ليتو",
-    price: 31, oldPrice: 0, emoji: "🧴", image: "images/grocery/lito-steel-wool.jpg", images: ["images/grocery/lito-steel-wool.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    price: 30.99, oldPrice: 0, emoji: "🧴", image: "images/grocery/lito-steel-wool.jpg", images: ["images/grocery/lito-steel-wool.jpg"], badge: "", inStock: true, hideVariantWord: true,
     desc: "سلك مواعين ليتو",
     details: "سلك مواعين ليتو",
     features: [],
