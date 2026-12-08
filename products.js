@@ -657,8 +657,8 @@ const PRODUCTS = [
   },
   {
     id: 915, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "لسان عصفور الملكة",
-    price: 20, oldPrice: 0, emoji: "🍚", image: "images/grocery/maleka-risoni-400g.jpg", images: ["images/grocery/maleka-risoni-400g.jpg"], badge: "", inStock: true,
-    variants: [{ label: "400 جم", price: 20 }],
+    price: 18, oldPrice: 0, emoji: "🍚", image: "images/grocery/maleka-risoni-400g.jpg", images: ["images/grocery/maleka-risoni-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    variants: [{ label: "400 جم", price: 18 }],
     desc: "لسان عصفور الملكة للشوربة والأرز.",
     details: "لسان عصفور الملكة، حبة صغيرة بتستوي بسرعة ومناسبة للشوربة والمعكرونة بالبشاميل.",
     features: ["حبة صغيرة", "مناسب للشوربة"],
@@ -666,8 +666,8 @@ const PRODUCTS = [
   },
   {
     id: 916, category: "grocery", gsec: "drinks", supplier: "malath", brand: "العروسة", name: "شاي العروسة",
-    price: 12, oldPrice: 0, emoji: "🍵", image: "images/grocery/arosa-tea-250g.jpg", images: ["images/grocery/arosa-tea-250g.jpg", "images/grocery/arosa-tea-100g.jpg", "images/grocery/arosa-tea-40g.jpg"], badge: "", inStock: true,
-    variants: [{ label: "40 جم", price: 12 }, { label: "100 جم", price: 30 }, { label: "250 جم", price: 65 }],
+    price: 10, oldPrice: 0, emoji: "🍵", image: "images/grocery/arosa-tea-250g.jpg", images: ["images/grocery/arosa-tea-250g.jpg", "images/grocery/arosa-tea-100g.jpg", "images/grocery/arosa-tea-40g.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    variants: [{ label: "40 جم", price: 10 }, { label: "100 جم", price: 25 }, { label: "250 جم", price: 55 }],
     desc: "شاي العروسة الأسود، نكهة قوية ومحبوب في البيوت المصرية.",
     details: "شاي العروسة من أقدم أنواع الشاي المصري. نكهة قوية وغلظة مناسبة للكوبايات الكتير وللضيوف.",
     features: ["شاي مصري", "نكهة قوية", "أكتر من حجم"],
@@ -1027,6 +1027,333 @@ const PRODUCTS = [
     details: "سمنة روابي — طعم فلاحي و تحدي. 100% غير مهدرج (non-hydrogenated)، الاختيار الأفضل لصحة عيلتك.",
     features: ["100% غير مهدرج"],
     specs: [["العلامة", "روابي"], ["النوع", "سمنة"], ["مهدرج؟", "لأ — 100% غير مهدرج"]]
+  },
+  // ---- بقالة كير زمان (ديسمبر 2026): 12 ظاهر بأسعار مؤكدة + 27 مخفي لحد ما السعر يتأكد ----
+  // سعر كير زمان +1 جنيه، وأي سعر بيخلص .99 بيترفع للجنيه الكامل. المخفي: hidden: true.
+  {
+    id: 1200, category: "grocery", gsec: "food", supplier: "kollo", name: "لبن بخيره",
+    price: 26, oldPrice: 0, emoji: "🧀", image: "images/grocery/bakhera-milk.jpg", images: ["images/grocery/bakhera-milk.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "500 مل", price: 26 }, { label: "1 ك", price: 45 }],
+    desc: "لبن بخيره",
+    details: "لبن بخيره",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1201, category: "grocery", gsec: "treats", supplier: "kollo", name: "اوريو",
+    price: 19, oldPrice: 0, emoji: "🍫", image: "images/grocery/oreo.jpg", images: ["images/grocery/oreo.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    desc: "اوريو",
+    details: "اوريو",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1202, category: "grocery", gsec: "home", supplier: "kollo", name: "كلوريل",
+    price: 27.95, oldPrice: 0, emoji: "🧴", image: "images/grocery/clorel.jpg", images: ["images/grocery/clorel.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    desc: "كلوريل",
+    details: "كلوريل",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1203, category: "grocery", gsec: "food", supplier: "kollo", name: "لانشون حلواني بيف 1 ك",
+    price: 379, oldPrice: 0, emoji: "🧀", image: "images/grocery/halwany-luncheon-beef.jpg", images: ["images/grocery/halwany-luncheon-beef.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    desc: "لانشون حلواني بيف 1 ك",
+    details: "لانشون حلواني بيف 1 ك",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1204, category: "grocery", gsec: "drinks", supplier: "kollo", name: "فانتا برتقال",
+    price: 12.75, oldPrice: 0, emoji: "🥤", image: "images/grocery/fanta-orange.jpg", images: ["images/grocery/fanta-orange.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "300 مل", price: 12.75 }, { label: "2.45 لتر", price: 44.75 }],
+    desc: "فانتا برتقال",
+    details: "فانتا برتقال",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1205, category: "grocery", gsec: "drinks", supplier: "kollo", name: "سبرايت",
+    price: 16.5, oldPrice: 0, emoji: "🥤", image: "images/grocery/sprite.jpg", images: ["images/grocery/sprite.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "300 مل", price: 16.5 }],
+    desc: "سبرايت",
+    details: "سبرايت",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1206, category: "grocery", gsec: "drinks", supplier: "kollo", name: "تانج",
+    price: 10, oldPrice: 0, emoji: "🥤", image: "images/grocery/tang-orange.jpg", images: ["images/grocery/tang-orange.jpg", "images/grocery/tang-mango.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "برتقال 25 جم", price: 10, image: "images/grocery/tang-orange.jpg" }, { label: "برتقال 450 جم", price: 91, image: "images/grocery/tang-orange.jpg" }, { label: "مانجو 25 جم", price: 10, image: "images/grocery/tang-mango.jpg" }, { label: "مانجو 450 جم", price: 91, image: "images/grocery/tang-mango.jpg" }],
+    desc: "تانج",
+    details: "تانج",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1207, category: "grocery", gsec: "food", supplier: "kollo", name: "جبنة دومتي",
+    price: 31, oldPrice: 0, emoji: "🧀", image: "images/grocery/domty-istanboli.jpg", images: ["images/grocery/domty-istanboli.jpg", "images/grocery/domty-feta-olive.jpg", "images/grocery/domty-cheddar.jpg", "images/grocery/domty-mozzarella.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "اسطنبولي 250 جم", price: 31, image: "images/grocery/domty-istanboli.jpg" }, { label: "اسطنبولي 500 جم", price: 61, image: "images/grocery/domty-istanboli.jpg" }, { label: "فيتا بالزيتون 250 جم", price: 31, image: "images/grocery/domty-feta-olive.jpg" }, { label: "فيتا بالزيتون 500 جم", price: 61, image: "images/grocery/domty-feta-olive.jpg" }, { label: "كريمه شيدر 380 جم", price: 160, image: "images/grocery/domty-cheddar.jpg" }, { label: "موتزاريلا 300 جم", price: 151, image: "images/grocery/domty-mozzarella.jpg" }],
+    desc: "جبنة دومتي",
+    details: "جبنة دومتي",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1208, category: "grocery", gsec: "home", supplier: "kollo", name: "ريفولى صابون",
+    price: 45.95, oldPrice: 0, emoji: "🧴", image: "images/grocery/rivoli-soap.jpg", images: ["images/grocery/rivoli-soap.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "120 جم 4 ق", price: 59.95 }, { label: "165 جم 2 ق", price: 45.95 }, { label: "سائل 500 مل", price: 55.95 }],
+    desc: "ريفولى صابون",
+    details: "ريفولى صابون",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1209, category: "grocery", gsec: "drinks", supplier: "kollo", name: "شاي ليبتون",
+    price: 12.5, oldPrice: 0, emoji: "🥤", image: "images/grocery/lipton-tea-bags.jpg", images: ["images/grocery/lipton-tea-bags.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "ناعم 40 جم", price: 12.5 }, { label: "ناعم 100 جم", price: 31 }, { label: "ناعم 250 جم", price: 64 }, { label: "25 فتلة", price: 38 }, { label: "50 فتلة", price: 64 }, { label: "100 فتلة", price: 121 }, { label: "خرز 250 جم", price: 85 }, { label: "أخضر نعناع 25 فتلة", price: 40 }, { label: "أخضر صافي 25 فتلة", price: 40 }],
+    desc: "شاي ليبتون",
+    details: "شاي ليبتون",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1210, category: "grocery", gsec: "food", supplier: "kollo", name: "زبادي جهينة",
+    price: 51, oldPrice: 0, emoji: "🧀", image: "images/grocery/juhayna-yogurt-1k.jpg", images: ["images/grocery/juhayna-yogurt-1k.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "1 ك", price: 95 }, { label: "5×105 جم", price: 63 }, { label: "يوناني خوخ 180 جم", price: 51 }],
+    desc: "زبادي جهينة",
+    details: "زبادي جهينة",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1211, category: "grocery", gsec: "home", supplier: "kollo", name: "سلك مواعين ليتو",
+    price: 31, oldPrice: 0, emoji: "🧴", image: "images/grocery/lito-steel-wool.jpg", images: ["images/grocery/lito-steel-wool.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    desc: "سلك مواعين ليتو",
+    details: "سلك مواعين ليتو",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1212, category: "grocery", gsec: "drinks", supplier: "kollo", name: "بن أبو عوف",
+    price: 10, oldPrice: 0, emoji: "🥤", image: "images/grocery/abu-awf-dark-100g.jpg", images: ["images/grocery/abu-awf-dark-100g.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    sizes: [{ label: "فاتح 50 جم", price: 10 }, { label: "غامق 100 جم", price: 40 }],
+    desc: "سعره غير مؤكد، والموقع بيبيع 200جم بس",
+    details: "سعره غير مؤكد، والموقع بيبيع 200جم بس",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1213, category: "grocery", gsec: "drinks", supplier: "kollo", name: "عصير فروتي مانجا",
+    price: 5, oldPrice: 0, emoji: "🥤", image: "images/grocery/fruity-mango.jpg", images: ["images/grocery/fruity-mango.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "عصير فروتي مانجا",
+    details: "عصير فروتي مانجا",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1214, category: "grocery", gsec: "drinks", supplier: "kollo", name: "عصير فروتي برتقال",
+    price: 5, oldPrice: 0, emoji: "🥤", image: "images/grocery/fruity-orange.jpg", images: ["images/grocery/fruity-orange.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "عصير فروتي برتقال",
+    details: "عصير فروتي برتقال",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1215, category: "grocery", gsec: "home", supplier: "kollo", name: "كبريت شيتاه",
+    price: 5, oldPrice: 0, emoji: "🧴", image: "images/grocery/cheetah-matches.jpg", images: ["images/grocery/cheetah-matches.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "كبريت شيتاه",
+    details: "كبريت شيتاه",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1216, category: "grocery", gsec: "home", supplier: "kollo", name: "صابون دش",
+    price: 15, oldPrice: 0, emoji: "🧴", image: "images/grocery/dosh-soap.jpg", images: ["images/grocery/dosh-soap.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "صابون دش",
+    details: "صابون دش",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1217, category: "grocery", gsec: "treats", supplier: "kollo", name: "لبان كلوريتس",
+    price: 1, oldPrice: 0, emoji: "🍫", image: "images/grocery/clorets.jpg", images: ["images/grocery/clorets.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "لبان كلوريتس",
+    details: "لبان كلوريتس",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1218, category: "grocery", gsec: "cooking", supplier: "kollo", name: "شوربة فيجيتار حار",
+    price: 7, oldPrice: 0, emoji: "🍚", image: "images/grocery/knorr-hot.jpg", images: ["images/grocery/knorr-hot.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "شوربة فيجيتار حار",
+    details: "شوربة فيجيتار حار",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1219, category: "grocery", gsec: "cooking", supplier: "kollo", name: "كريم شانتيه",
+    price: 15, oldPrice: 0, emoji: "🍚", image: "images/grocery/dream-whipped.jpg", images: ["images/grocery/dream-whipped.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "كريم شانتيه",
+    details: "كريم شانتيه",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1220, category: "grocery", gsec: "food", supplier: "kollo", name: "زبادي دانون",
+    price: 5, oldPrice: 0, emoji: "🧀", image: "images/grocery/danon-yogurt.jpg", images: ["images/grocery/danon-yogurt.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "زبادي دانون",
+    details: "زبادي دانون",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1221, category: "grocery", gsec: "treats", supplier: "kollo", name: "كوفي بريك",
+    price: 5, oldPrice: 0, emoji: "🍫", image: "images/grocery/coffee-break.jpg", images: ["images/grocery/coffee-break.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "كوفي بريك",
+    details: "كوفي بريك",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1222, category: "grocery", gsec: "drinks", supplier: "kollo", name: "كاكاو",
+    price: 20, oldPrice: 0, emoji: "🥤", image: "images/grocery/corona-cocoa.jpg", images: ["images/grocery/corona-cocoa.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "كاكاو",
+    details: "كاكاو",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1223, category: "grocery", gsec: "cooking", supplier: "kollo", name: "بيكينج باودر",
+    price: 5, oldPrice: 0, emoji: "🍚", image: "images/grocery/dreemi-baking-powder.jpg", images: ["images/grocery/dreemi-baking-powder.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "بيكينج باودر",
+    details: "بيكينج باودر",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1224, category: "grocery", gsec: "food", supplier: "kollo", name: "عيش فينو",
+    price: 2.5, oldPrice: 0, emoji: "🧀", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "من غير صورة",
+    details: "من غير صورة",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1225, category: "grocery", gsec: "home", supplier: "kollo", name: "اوكسي",
+    price: 5, oldPrice: 0, emoji: "🧴", image: "images/grocery/oxi-sachet.jpg", images: ["images/grocery/oxi-sachet.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    sizes: [{ label: "5", price: 5 }, { label: "10", price: 10 }, { label: "15", price: 15 }, { label: "20", price: 20 }, { label: "25", price: 25 }, { label: "75", price: 75 }, { label: "110", price: 110 }, { label: "140", price: 140 }],
+    desc: "اوكسي",
+    details: "اوكسي",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1226, category: "grocery", gsec: "treats", supplier: "kollo", name: "هوهوز",
+    price: 5, oldPrice: 0, emoji: "🍫", image: "images/grocery/hohos.jpg", images: ["images/grocery/hohos.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    sizes: [{ label: "5", price: 5 }, { label: "10", price: 10 }, { label: "15", price: 15 }],
+    desc: "هوهوز",
+    details: "هوهوز",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1227, category: "grocery", gsec: "cooking", supplier: "kollo", name: "سمنة الاصيل",
+    price: 90, oldPrice: 0, emoji: "🍚", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "سمنة الاصيل",
+    details: "سمنة الاصيل",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1228, category: "grocery", gsec: "drinks", supplier: "kollo", name: "بن ال البيت",
+    price: 30, oldPrice: 0, emoji: "🥤", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "سادة ومحوج",
+    details: "سادة ومحوج",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1229, category: "grocery", gsec: "food", supplier: "kollo", name: "لبن العبور",
+    price: 25, oldPrice: 0, emoji: "🧀", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "لبن العبور",
+    details: "لبن العبور",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1230, category: "grocery", gsec: "cooking", supplier: "kollo", name: "خل حياك",
+    price: 15, oldPrice: 0, emoji: "🍚", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "خل حياك",
+    details: "خل حياك",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1231, category: "grocery", gsec: "treats", supplier: "kollo", name: "لبان مربيلا",
+    price: 1, oldPrice: 0, emoji: "🍫", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "لبان مربيلا",
+    details: "لبان مربيلا",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1232, category: "grocery", gsec: "food", supplier: "kollo", name: "زبادي بالهنا",
+    price: 5, oldPrice: 0, emoji: "🧀", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "زبادي بالهنا",
+    details: "زبادي بالهنا",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1233, category: "grocery", gsec: "treats", supplier: "kollo", name: "لبان ترايدنت",
+    price: 2, oldPrice: 0, emoji: "🍫", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "لبان ترايدنت",
+    details: "لبان ترايدنت",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1234, category: "grocery", gsec: "drinks", supplier: "kollo", name: "تويست",
+    price: 15, oldPrice: 0, emoji: "🥤", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    sizes: [{ label: "بطيخ", price: 15 }, { label: "فراولة", price: 15 }, { label: "الأصلي", price: 15 }, { label: "جوزهند", price: 15 }, { label: "توت", price: 15 }],
+    desc: "تويست",
+    details: "تويست",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1235, category: "grocery", gsec: "pulses", supplier: "kollo", name: "بسيس الهلال",
+    price: 30, oldPrice: 0, emoji: "🌾", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "بسيس الهلال",
+    details: "بسيس الهلال",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1236, category: "grocery", gsec: "drinks", supplier: "kollo", name: "الشاي",
+    price: 10, oldPrice: 0, emoji: "🥤", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    sizes: [{ label: "10", price: 10 }, { label: "25", price: 25 }, { label: "55", price: 55 }],
+    desc: "قال إنها العروسة، والموقع عنده العروسة أخضر بالنعناع بس 25 فتلة 24 و100جم 93.5",
+    details: "قال إنها العروسة، والموقع عنده العروسة أخضر بالنعناع بس 25 فتلة 24 و100جم 93.5",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1237, category: "grocery", gsec: "food", supplier: "kollo", name: "مربى",
+    price: 0, oldPrice: 0, emoji: "🧀", image: "images/grocery/jam.jpg", images: ["images/grocery/jam.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "مفيش سعر، وصورته الأصيل والموقع مش عنده الأصيل",
+    details: "مفيش سعر، وصورته الأصيل والموقع مش عنده الأصيل",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1238, category: "grocery", gsec: "cooking", supplier: "kollo", name: "دقيق",
+    price: 0, oldPrice: 0, emoji: "🍚", badge: "", inStock: true, hideVariantWord: true, hidden: true,
+    desc: "مفيش سعر",
+    details: "مفيش سعر",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   },
   // ---- ملابس دُرة وiCon: اتضافت ديسمبر 2026 (ID من 1001). مفيش مقاسات متسجلة لسه، أضف sizes: ["M","L"] لو عايز اختيار مقاس ----
   // قاعدة دُرة: كل منتجات دُرة بالحجز (reserve: true) — الزرار بيقول "احجز"، والطلب بيتسجل حجز
