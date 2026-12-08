@@ -122,7 +122,12 @@ function priceFrom(p) {
 // اسم الحجم في الواجهة: بقالة = الحجم، ملابس = المقاس
 function sizeWord(p) {
   if (p && p.variantWord) return p.variantWord;
+  if (p && p.hideVariantWord) return "";   // البقالة: مفيش كلمة «الحجم» خالص، الاختيار اسمه بس
   return hasSizes(p) ? "الحجم" : "المقاس";
+}
+// الكلمة اللي بتظهر في الزراير (اختار ... / تغيير ...): البقالة «السعر»
+function pickWord(p) {
+  return (p && p.hideVariantWord) ? "السعر" : sizeWord(p);
 }
 /* ---------- اختيار الحجم من الكارت ---------- */
 // منتج أحجامه بسعرها: الكارت مبيوريش سعر خالص، بيوري زرار "اختار الحجم".
@@ -612,7 +617,7 @@ function cardHTML(p, badge) {
     ? (chosen
         ? `<span class="price">${money(sizePrice(p, chosen))}</span>`
           + (oldOf > sizePrice(p, chosen) ? `<span class="old-price">${money(oldOf)}</span>` : "")
-          + `<button type="button" class="pick-size-btn mini" data-sizes="${p.id}">تغيير ${sizeWord(p)}</button>`
+          + `<button type="button" class="pick-size-btn mini" data-sizes="${p.id}">تغيير ${pickWord(p)}</button>`
         : "")
     : `<span class="price">${opts.length > 1 ? "من " : ""}${money(priceFrom(p))}</span>`
       + `${(p.oldPrice || sizeOldPrice(p, "")) && !hasSizes(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}`;
@@ -626,9 +631,9 @@ function cardHTML(p, badge) {
     : p.reserve
     ? "احجز"
     : pick && !chosen
-    ? "اختار " + sizeWord(p)
+    ? "اختار " + pickWord(p)
     : !pick && hasSizes(p)
-    ? "اختار " + sizeWord(p)
+    ? "اختار " + pickWord(p)
     : "أضف للسلة";
   return `
     <article class="card">
@@ -1523,7 +1528,7 @@ function renderCart() {
         <div class="ci-img">${productImage(p)}</div>
         <div>
           <div class="ci-name">${esc(p.name)}</div>
-          ${i.size ? `<div class="ci-size">${sizeWord(p)}: <b>${esc(i.size)}</b></div>` : ""}
+          ${i.size ? `<div class="ci-size">${sizeWord(p) ? sizeWord(p) + ": " : ""}<b>${esc(i.size)}</b></div>` : ""}
           ${i.flavour ? `<div class="ci-size">${flavourWord(p)}: <b>${esc(i.flavour)}</b></div>` : ""}
           <div class="ci-price">${money(sizePrice(p, i.size))} × ${i.qty} = <b>${money(sizePrice(p, i.size) * i.qty)}</b></div>
           <div class="qty">
@@ -1585,9 +1590,9 @@ function renderSizes() {
   const opts = sizeOptions(p);
   $("pmSizesWrap").hidden = !opts.length;
   $("pmSizeError").hidden = true;
-  $("pmSizeError").textContent = "اختار " + sizeWord(p) + " الأول";
+  $("pmSizeError").textContent = "اختار " + pickWord(p) + " الأول";
   const title = $("pmSizesTitle");
-  if (title) title.textContent = opts.length ? "اختار " + sizeWord(p) : sizeWord(p);
+  if (title) title.textContent = opts.length ? "اختار " + pickWord(p) : sizeWord(p);
   // بنعرض السعر جنب الحجم لو الحجم ليه سعره (البقالة). الملابس سعرها واحد على المنتج.
   const withPrice = opts.length > 0 && !!(p && Array.isArray(p.sizes) && p.sizes.length && typeof p.sizes[0] === "object") || opts.some((o, i) => i > 0 && o.price !== opts[0].price);
   $("pmSizes").innerHTML = opts
