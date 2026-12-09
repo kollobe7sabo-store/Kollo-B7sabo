@@ -2068,7 +2068,55 @@ const PRODUCTS = [
     features: [],
     specs: [["النوع", "مناديل جيب"]]
   },
-];
+
+  {
+    id: 1244,
+    category: "grocery",
+    gsec: "drinks",
+    supplier: "kollo",
+    name: "ماكسي كولا",
+    price: 10.5,
+    oldPrice: 0,
+    emoji: "🥤",
+    image: "images/grocery/maxi-cola-250.jpg",
+    images: ["images/grocery/maxi-cola-250.jpg", "images/grocery/maxi-cola-300.jpg", "images/grocery/maxi-cola-400.jpg", "images/grocery/maxi-cola-1l.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "250 مل", price: 10.5, image: "images/grocery/maxi-cola-250.jpg" },
+      { label: "300 مل", price: 15.95, image: "images/grocery/maxi-cola-300.jpg" },
+      { label: "400 مل", price: 12.5, image: "images/grocery/maxi-cola-400.jpg" },
+      { label: "1 لتر", price: 25.5, image: "images/grocery/maxi-cola-1l.jpg" }
+    ],
+    desc: "ماكسي كولا",
+    details: "ماكسي كولا — كل المقاسات المتوفرة عند كارفور.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1245,
+    category: "grocery",
+    gsec: "drinks",
+    supplier: "kollo",
+    name: "في كولا",
+    price: 15.5,
+    oldPrice: 0,
+    emoji: "🥤",
+    image: "images/grocery/v-cola-300.jpg",
+    images: ["images/grocery/v-cola-300.jpg", "images/grocery/v-cola-diet-300.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "300 مل", price: 15.5, image: "images/grocery/v-cola-300.jpg" },
+      { label: "دايت 300 مل", price: 15.5, image: "images/grocery/v-cola-diet-300.jpg" }
+    ],
+    desc: "في كولا",
+    details: "في كولا — العادي والدايت 300 مل، من كارفور.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  }];
 
 
 // ============================================================
