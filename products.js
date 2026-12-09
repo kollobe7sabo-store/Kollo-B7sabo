@@ -1074,8 +1074,8 @@ const PRODUCTS = [
   },
   {
     id: 1204, category: "grocery", gsec: "drinks", supplier: "kollo", name: "فانتا برتقال",
-    price: 12.75, oldPrice: 0, emoji: "🥤", image: "images/grocery/fanta-orange.jpg", images: ["images/grocery/fanta-orange.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "300 مل", price: 12.75 }, { label: "2.45 لتر", price: 44.75 }],
+    price: 12.75, oldPrice: 0, emoji: "🥤", image: "images/grocery/fanta-orange-300.jpg", images: ["images/grocery/fanta-orange-300.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "300 مل", price: 12.75, image: "images/grocery/fanta-orange-300.jpg" }, { label: "2.45 لتر", price: 44.75, image: "images/grocery/fanta-orange-245.jpg" }],
     desc: "فانتا برتقال",
     details: "فانتا برتقال",
     features: [],
@@ -1083,8 +1083,8 @@ const PRODUCTS = [
   },
   {
     id: 1205, category: "grocery", gsec: "drinks", supplier: "kollo", name: "سبرايت",
-    price: 16.5, oldPrice: 0, emoji: "🥤", image: "images/grocery/sprite.jpg", images: ["images/grocery/sprite.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "300 مل", price: 16.5 }],
+    price: 16.5, oldPrice: 0, emoji: "🥤", image: "images/grocery/sprite-300.jpg", images: ["images/grocery/sprite-300.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "300 مل", price: 16.5, image: "images/grocery/sprite-300.jpg" }],
     desc: "سبرايت",
     details: "سبرايت",
     features: [],
