@@ -2076,6 +2076,30 @@ const PRODUCTS = [
     features: ["تونيك طويل بشقوق", "بنطلون واسع جداً", "لون زيتي", "موديل محتشم ومريح"],
     specs: [["اللون", "زيتي"], ["النوع", "طقم (تونيك وبنطلون)"]]
   },
+  {
+    id: 1241, category: "fatafeet", name: "لبان كلورتس",
+    price: 1.5, oldPrice: 0, emoji: "🍬", image: "", images: [], badge: "", inStock: true,
+    desc: "لبان كلورتس بالحبة.",
+    details: "لبان كلورتس بنكهات متنوعة، بيضاف على الطلب بسهولة.",
+    features: [],
+    specs: [["العلامة", "كلورتس"]]
+  },
+  {
+    id: 1242, category: "fatafeet", name: "لبان ترايدنت",
+    price: 2.5, oldPrice: 0, emoji: "🍬", image: "", images: [], badge: "", inStock: true,
+    desc: "لبان ترايدنت بالحبة.",
+    details: "لبان ترايدنت بنكهات متنوعة، بيضاف على الطلب بسهولة.",
+    features: [],
+    specs: [["العلامة", "ترايدنت"]]
+  },
+  {
+    id: 1243, category: "fatafeet", name: "مناديل جيب",
+    price: 2.5, oldPrice: 0, emoji: "🧻", image: "", images: [], badge: "", inStock: true,
+    desc: "علبة مناديل جيب.",
+    details: "مناديل ورقية جيب ناعمة وخفيفة، بتتضاف على الطلب بنقرة.",
+    features: [],
+    specs: [["النوع", "مناديل جيب"]]
+  },
 ];
 
 
