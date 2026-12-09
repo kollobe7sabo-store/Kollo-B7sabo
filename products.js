@@ -621,8 +621,8 @@ const PRODUCTS = [
   // المنتجين المؤقتين (901 و902) اتشالوا. المنتجات الحقيقية بتتضاف من صور عمرو.
   {
     id: 911, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة قلم (بيني)",
-    price: 17.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-penne-1kg.jpg", images: ["images/grocery/maleka-penne-1kg.jpg", "images/grocery/maleka-penne-400g.jpg"], badge: "", inStock: true,
-    variants: [{ label: "400 جم", price: 17.99 }, { label: "1 كجم", price: 36.50 }],
+    price: 17.50, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-penne-1kg.jpg", images: ["images/grocery/maleka-penne-1kg.jpg", "images/grocery/maleka-penne-400g.jpg"], badge: "", inStock: true,
+    variants: [{ label: "400 جم", price: 17.50 }, { label: "1 كجم", price: 36.50 }],
     desc: "مكرونة قلم من الملكة، مابتعتجنش وبتحافظ على قوامها بعد السلق.",
     details: "مكرونة الملكة قلم (بيني) معمولة من قمح فاخر. الحبة الرفيعة المائلة بتمسك الصوص كويس، ومابتلزقش بعد السلق، ومناسبة للبشاميل والصوص الأحمر والسلطات.",
     features: ["من قمح فاخر", "مابتعتجنش بعد السلق", "تحافظ على قوامها"],
@@ -630,8 +630,8 @@ const PRODUCTS = [
   },
   {
     id: 912, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة خواتم كبيرة",
-    price: 17.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-bigrings-1kg.jpg", images: ["images/grocery/maleka-bigrings-1kg.jpg"], badge: "", inStock: true,
-    variants: [{ label: "400 جم", price: 17.99 }, { label: "1 كجم", price: 36.50 }],
+    price: 17.50, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-bigrings-1kg.jpg", images: ["images/grocery/maleka-bigrings-1kg.jpg"], badge: "", inStock: true,
+    variants: [{ label: "400 جم", price: 17.50 }, { label: "1 كجم", price: 36.50 }],
     desc: "مكرونة خواتم كبيرة من الملكة، حبة سميكة بتشيل الصوص جواها.",
     details: "مكرونة الملكة خواتم كبيرة، الحبة الواسعة بتشيل الصوص واللحمة المفرومة جواها، ومناسبة للبشاميل والفرن.",
     features: ["خواتم كبيرة", "بتشيل الصوص جواها", "مناسبة للفرن"],
@@ -639,8 +639,8 @@ const PRODUCTS = [
   },
   {
     id: 913, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة مرمرية (خواتم صغيرة)",
-    price: 17.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-smallrings-400g.jpg", images: ["images/grocery/maleka-smallrings-400g.jpg"], badge: "", inStock: true,
-    variants: [{ label: "400 جم", price: 17.99 }],
+    price: 17.50, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-smallrings-400g.jpg", images: ["images/grocery/maleka-smallrings-400g.jpg"], badge: "", inStock: true,
+    variants: [{ label: "400 جم", price: 17.50 }],
     desc: "مكرونة مرمرية صغيرة من الملكة، مناسبة للشوربة والسلطات.",
     details: "مكرونة الملكة مرمرية (خواتم صغيرة) بتستوي بسرعة، ومناسبة للشوربة والسلطات وأطباق الأطفال.",
     features: ["حبة صغيرة", "بتستوي بسرعة", "مناسبة للشوربة"],
@@ -657,8 +657,8 @@ const PRODUCTS = [
   },
   {
     id: 915, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "لسان عصفور الملكة",
-    price: 17.99, oldPrice: 0, emoji: "🍚", image: "images/grocery/maleka-risoni-400g.jpg", images: ["images/grocery/maleka-risoni-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    variants: [{ label: "400 جم", price: 17.99 }],
+    price: 17.50, oldPrice: 0, emoji: "🍚", image: "images/grocery/maleka-risoni-400g.jpg", images: ["images/grocery/maleka-risoni-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    variants: [{ label: "400 جم", price: 17.50 }],
     desc: "لسان عصفور الملكة للشوربة والأرز.",
     details: "لسان عصفور الملكة، حبة صغيرة بتستوي بسرعة ومناسبة للشوربة والمعكرونة بالبشاميل.",
     features: ["حبة صغيرة", "مناسب للشوربة"],
@@ -666,8 +666,8 @@ const PRODUCTS = [
   },
   {
     id: 1240, category: "grocery", gsec: "pulses", supplier: "malath", brand: "الملكة", name: "مكرونة الملكة لازانيا",
-    price: 30.99, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-lasagna-400g.jpg", images: ["images/grocery/maleka-lasagna-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    variants: [{ label: "400 جم", price: 30.99 }],
+    price: 30.50, oldPrice: 0, emoji: "🍝", image: "images/grocery/maleka-lasagna-400g.jpg", images: ["images/grocery/maleka-lasagna-400g.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    variants: [{ label: "400 جم", price: 30.50 }],
     desc: "لازانيا الملكة للفرن والبشاميل.",
     details: "شرايح لازانيا من الملكة بتتشرب الصوص كويس وبتطلع مستوية من غير ما تلزق، ومناسبة للازانيا بالبشاميل واللحمة.",
     features: ["شرايح لازانيا", "مناسبة للفرن والبشاميل"],
@@ -1038,11 +1038,11 @@ const PRODUCTS = [
     specs: [["العلامة", "روابي"], ["النوع", "سمنة"], ["مهدرج؟", "لأ — 100% غير مهدرج"]]
   },
   // ---- بقالة كير زمان (ديسمبر 2026): 12 ظاهر بأسعار مؤكدة + 27 مخفي لحد ما السعر يتأكد ----
-  // سعر كير زمان +1 جنيه، وأي سعر بيخلص .99 بيترفع للجنيه الكامل. المخفي: hidden: true.
+  // سعر كير زمان +1 جنيه، وأي سعر بيخلص .99 بيبقى .50 (عشان الفكة). المخفي: hidden: true.
   {
     id: 1200, category: "grocery", gsec: "food", supplier: "kollo", name: "لبن بخيره",
-    price: 25.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/bakhera-milk.jpg", images: ["images/grocery/bakhera-milk.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "500 مل", price: 25.99 }, { label: "1 ك", price: 44.99 }],
+    price: 25.50, oldPrice: 0, emoji: "🧀", image: "images/grocery/bakhera-milk.jpg", images: ["images/grocery/bakhera-milk.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "500 مل", price: 25.50 }, { label: "1 ك", price: 44.50 }],
     desc: "لبن بخيره",
     details: "لبن بخيره",
     features: [],
@@ -1066,7 +1066,7 @@ const PRODUCTS = [
   },
   {
     id: 1203, category: "grocery", gsec: "food", supplier: "kollo", name: "لانشون حلواني بيف 1 ك",
-    price: 378.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/halwany-luncheon-beef.jpg", images: ["images/grocery/halwany-luncheon-beef.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    price: 378.50, oldPrice: 0, emoji: "🧀", image: "images/grocery/halwany-luncheon-beef.jpg", images: ["images/grocery/halwany-luncheon-beef.jpg"], badge: "", inStock: true, hideVariantWord: true,
     desc: "لانشون حلواني بيف 1 ك",
     details: "لانشون حلواني بيف 1 ك",
     features: [],
@@ -1101,8 +1101,8 @@ const PRODUCTS = [
   },
   {
     id: 1207, category: "grocery", gsec: "food", supplier: "kollo", name: "جبنة دومتي",
-    price: 30.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/domty-istanboli.jpg", images: ["images/grocery/domty-istanboli.jpg", "images/grocery/domty-feta-olive.jpg", "images/grocery/domty-cheddar.jpg", "images/grocery/domty-mozzarella.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "اسطنبولي 250 جم", price: 30.99, image: "images/grocery/domty-istanboli.jpg" }, { label: "اسطنبولي 500 جم", price: 60.99, image: "images/grocery/domty-istanboli.jpg" }, { label: "فيتا بالزيتون 250 جم", price: 30.99, image: "images/grocery/domty-feta-olive.jpg" }, { label: "فيتا بالزيتون 500 جم", price: 60.99, image: "images/grocery/domty-feta-olive.jpg" }, { label: "كريمه شيدر 380 جم", price: 159.99, image: "images/grocery/domty-cheddar.jpg" }, { label: "موتزاريلا 300 جم", price: 150.99, image: "images/grocery/domty-mozzarella.jpg" }],
+    price: 30.50, oldPrice: 0, emoji: "🧀", image: "images/grocery/domty-istanboli.jpg", images: ["images/grocery/domty-istanboli.jpg", "images/grocery/domty-feta-olive.jpg", "images/grocery/domty-cheddar.jpg", "images/grocery/domty-mozzarella.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "اسطنبولي 250 جم", price: 30.50, image: "images/grocery/domty-istanboli.jpg" }, { label: "اسطنبولي 500 جم", price: 60.50, image: "images/grocery/domty-istanboli.jpg" }, { label: "فيتا بالزيتون 250 جم", price: 30.50, image: "images/grocery/domty-feta-olive.jpg" }, { label: "فيتا بالزيتون 500 جم", price: 60.50, image: "images/grocery/domty-feta-olive.jpg" }, { label: "كريمه شيدر 380 جم", price: 159.50, image: "images/grocery/domty-cheddar.jpg" }, { label: "موتزاريلا 300 جم", price: 150.50, image: "images/grocery/domty-mozzarella.jpg" }],
     desc: "جبنة دومتي",
     details: "جبنة دومتي",
     features: [],
@@ -1120,7 +1120,7 @@ const PRODUCTS = [
   {
     id: 1209, category: "grocery", gsec: "drinks", supplier: "kollo", name: "شاي ليبتون",
     price: 12.5, oldPrice: 0, emoji: "🥤", image: "images/grocery/lipton-tea-bags.jpg", images: ["images/grocery/lipton-tea-bags.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "ناعم 40 جم", price: 12.5 }, { label: "ناعم 100 جم", price: 31 }, { label: "ناعم 250 جم", price: 64 }, { label: "25 فتلة", price: 38 }, { label: "50 فتلة", price: 64 }, { label: "100 فتلة", price: 120.99 }, { label: "خرز 250 جم", price: 85 }, { label: "أخضر نعناع 25 فتلة", price: 40 }, { label: "أخضر صافي 25 فتلة", price: 40 }],
+    sizes: [{ label: "ناعم 40 جم", price: 12.5 }, { label: "ناعم 100 جم", price: 31 }, { label: "ناعم 250 جم", price: 64 }, { label: "25 فتلة", price: 38 }, { label: "50 فتلة", price: 64 }, { label: "100 فتلة", price: 120.50 }, { label: "خرز 250 جم", price: 85 }, { label: "أخضر نعناع 25 فتلة", price: 40 }, { label: "أخضر صافي 25 فتلة", price: 40 }],
     desc: "شاي ليبتون",
     details: "شاي ليبتون",
     features: [],
@@ -1128,8 +1128,8 @@ const PRODUCTS = [
   },
   {
     id: 1210, category: "grocery", gsec: "food", supplier: "kollo", name: "زبادي جهينة",
-    price: 50.99, oldPrice: 0, emoji: "🧀", image: "images/grocery/juhayna-yogurt-1k.jpg", images: ["images/grocery/juhayna-yogurt-1k.jpg"], badge: "", inStock: true, hideVariantWord: true,
-    sizes: [{ label: "1 ك", price: 94.99 }, { label: "5×105 جم", price: 62.99 }, { label: "يوناني خوخ 180 جم", price: 50.99 }],
+    price: 50.50, oldPrice: 0, emoji: "🧀", image: "images/grocery/juhayna-yogurt-1k.jpg", images: ["images/grocery/juhayna-yogurt-1k.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [{ label: "1 ك", price: 94.50 }, { label: "5×105 جم", price: 62.50 }, { label: "يوناني خوخ 180 جم", price: 50.50 }],
     desc: "زبادي جهينة",
     details: "زبادي جهينة",
     features: [],
@@ -1137,7 +1137,7 @@ const PRODUCTS = [
   },
   {
     id: 1211, category: "grocery", gsec: "home", supplier: "kollo", name: "سلك مواعين ليتو",
-    price: 30.99, oldPrice: 0, emoji: "🧴", image: "images/grocery/lito-steel-wool.jpg", images: ["images/grocery/lito-steel-wool.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    price: 30.50, oldPrice: 0, emoji: "🧴", image: "images/grocery/lito-steel-wool.jpg", images: ["images/grocery/lito-steel-wool.jpg"], badge: "", inStock: true, hideVariantWord: true,
     desc: "سلك مواعين ليتو",
     details: "سلك مواعين ليتو",
     features: [],
