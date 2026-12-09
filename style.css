@@ -392,7 +392,7 @@ body.is-home .scroll-hint { display: flex; }
 .add-btn:disabled { background: #d8d2c2; border-color: #d8d2c2; color: #8a8474; cursor: not-allowed; transform: none; }
 /* أي زرار مقفول يبان مقفول: شفاف شوية والمؤشر بيقول ممنوع.
    مستثنى منه زرار "أضف" لأنه ليه ستايله الخاص فوق. */
-button:disabled:not(.add-btn) { opacity: .45; cursor: not-allowed; }
+button:disabled:where(:not(.add-btn)) { opacity: .45; cursor: not-allowed; }
 /* زرار الأضف في الأقسام الغامقة: جوست خفيف */
 .showroom .add-btn, #listView .add-btn {
   background: transparent; border-color: rgba(247,245,240,.3); color: var(--cream);
