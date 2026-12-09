@@ -958,20 +958,20 @@ const PRODUCTS = [
     specs: [["العلامة", "Savannah"], ["الوزن", "120 جم"]]
   },
   {
-    id: 1146, category: "grocery", gsec: "food", supplier: "kollo", brand: "دلفين", name: "دلفين تونة مفتتة بالفلفل الحار", priceEst: true,
+    id: 1146, category: "grocery", gsec: "food", supplier: "kollo", brand: "دولفين", name: "دولفين تونة مفتتة بالفلفل الحار", priceEst: true,
     price: 65, oldPrice: 0, emoji: "🐟", image: "images/grocery/delfin-tuna-hot-pepper.jpg", images: ["images/grocery/delfin-tuna-hot-pepper.jpg"], badge: "", inStock: true,
-    desc: "تونة مفتتة بالفلفل الحار من دلفين، في علبة معدنية.",
-    details: "تونة مفتتة بالفلفل الحار من دلفين، في علبة معدنية.",
+    desc: "تونة مفتتة بالفلفل الحار من دولفين، في علبة معدنية.",
+    details: "تونة مفتتة بالفلفل الحار من دولفين، في علبة معدنية.",
     features: [],
-    specs: [["العلامة", "دلفين"], ["النوع", "مفتتة بالفلفل الحار"]]
+    specs: [["العلامة", "دولفين"], ["النوع", "مفتتة بالفلفل الحار"]]
   },
   {
-    id: 1147, category: "grocery", gsec: "food", supplier: "kollo", brand: "دلفين", name: "دلفين تونة مفتتة", priceEst: true,
+    id: 1147, category: "grocery", gsec: "food", supplier: "kollo", brand: "دولفين", name: "دولفين تونة مفتتة", priceEst: true,
     price: 60, oldPrice: 0, emoji: "🐟", image: "images/grocery/delfin-tuna-flakes.jpg", images: ["images/grocery/delfin-tuna-flakes.jpg"], badge: "", inStock: true,
-    desc: "تونة مفتتة من دلفين، في علبة معدنية.",
-    details: "تونة مفتتة من دلفين، في علبة معدنية.",
+    desc: "تونة مفتتة من دولفين، في علبة معدنية.",
+    details: "تونة مفتتة من دولفين، في علبة معدنية.",
     features: [],
-    specs: [["العلامة", "دلفين"], ["النوع", "مفتتة"]]
+    specs: [["العلامة", "دولفين"], ["النوع", "مفتتة"]]
   },
   {
     id: 1148, category: "grocery", gsec: "treats", supplier: "kollo", brand: "سنيوريتا", name: "ويندوز سناك جبنة", priceEst: true,
