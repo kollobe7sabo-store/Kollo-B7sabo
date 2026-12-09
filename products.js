@@ -990,12 +990,12 @@ const PRODUCTS = [
     specs: [["العلامة", "SuperMini"], ["النكهة", "خضار"]]
   },
   {
-    id: 1150, category: "grocery", gsec: "food", supplier: "kollo", brand: "بريك", name: "بريك فريش بالأعشاب والخضار", priceEst: true,
+    id: 1150, category: "grocery", gsec: "food", supplier: "kollo", brand: "بريك", name: "بريك فريش بالخضروات", priceEst: true,
     price: 10, oldPrice: 0, emoji: "🍟", image: "images/grocery/break-fresh-herbs.jpg", images: ["images/grocery/break-fresh-herbs.jpg"], badge: "", inStock: true,
-    desc: "شيبس بريك فريش بطعم الأعشاب والخضار.",
-    details: "شيبس بريك فريش بطعم الأعشاب والخضار.",
+    desc: "شيبس بريك فريش بطعم الخضروات.",
+    details: "شيبس بريك فريش بطعم الخضروات.",
     features: [],
-    specs: [["العلامة", "Break"], ["الطعم", "أعشاب وخضار"]]
+    specs: [["العلامة", "Break"], ["الطعم", "خضروات"]]
   },
   {
     id: 1151, category: "grocery", gsec: "cooking", supplier: "kollo", brand: "فاين فودز", name: "مرقة دجاجة", priceEst: true,
