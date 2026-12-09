@@ -104,7 +104,7 @@ const CATEGORIES = [
   { id: "clothes", name: "ملابس", icon: "shirt" },
   { id: "beauty", name: "عناية وجمال", icon: "drop" },
   { id: "cleaning", name: "المنظفات", icon: "spray" },
-  { id: "fatafeet", name: "كله بالفتفوتة", icon: "candy" },
+  { id: "fatafeet", name: "كله بالفتفوتة", icon: "candy", rowHidden: true },   // مش بيظهر في صف الأقسام، بيظهر بس في شاشة الفتافيت قبل تأكيد الطلب
   { id: "grocery", name: "منتجات البقالة", icon: "basket" },
   // قسم "حاجات حلوة": بيغذي قسم الرئيسية اللي بيتفتح من اللوحة (اقتراحاتنا > حاجات حلوة).
   // ضيف المنتجات هنا بـ category: "sweet" — ومظهرش في التصنيفات غير لما يبقى فيه منتج واحد على الأقل.

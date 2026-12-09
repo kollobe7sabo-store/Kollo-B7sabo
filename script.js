@@ -247,7 +247,7 @@ function setupStore() {
 const catHidden = (id) => CATEGORIES.some((c) => c.id === id && c.hidden);
 
 // التصنيف الفاضي (من غير منتجات) بيختفي لوحده لحد ما تضيف له منتجات
-const visibleCats = () => CATEGORIES.filter((c) => !c.hidden && c.id !== "all" && (c.page || PRODUCTS.some((p) => p.category === c.id)));
+const visibleCats = () => CATEGORIES.filter((c) => !c.hidden && !c.rowHidden && c.id !== "all" && (c.page || PRODUCTS.some((p) => p.category === c.id)));
 const brandOf = (p) => p.brand || p.vendor || "";
 
 function renderHome() {
