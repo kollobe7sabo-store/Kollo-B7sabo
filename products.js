@@ -2443,6 +2443,28 @@ const PRODUCTS = [
     details: "سكر أبيض المزاج 1 كجم — سعر كارفور الرسمي +1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1260,
+    category: "grocery",
+    gsec: "cleaning",
+    supplier: "kollo",
+    name: "مسحوق غسيل شايني",
+    price: 160.5,
+    oldPrice: 0,
+    emoji: "🧼",
+    image: "",
+    images: [],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "4 كجم", price: 160.5 },
+    ],
+    desc: "مسحوق غسيل أوتوماتيك شايني 4 كجم",
+    details: "مسحوق غسيل أوتوماتيك شايني 4 كجم — سعر كارفور الرسمي +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   }
 ];
 
