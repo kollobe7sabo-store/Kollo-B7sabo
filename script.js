@@ -2111,8 +2111,14 @@ function fataMessage(t) {
 }
 
 // ناقص كام على إجمالي المنتجات عشان نوصل للحد الأدنى (0 = الطلب تمام)
+function fataMin() {
+  // STREAK_CFG بتيجي من إعدادات الموقع وبتكون null لو مفيش تعديل — وقتها بناخد الحد الأدنى من STREAK
+  const cfg = (typeof STREAK_CFG !== "undefined" && STREAK_CFG) ? Number(STREAK_CFG.minOrder) || 0 : 0;
+  if (cfg > 0) return cfg;
+  return (typeof STREAK !== "undefined" && STREAK) ? Number(STREAK.minOrder) || 0 : 0;
+}
 function fataShort() {
-  const min = (typeof STREAK_CFG !== "undefined" && STREAK_CFG) ? Number(STREAK_CFG.minOrder) || 0 : 0;
+  const min = fataMin();
   const t = getTotals();
   if (!(min > 0) || t.subtotal >= min) return 0;
   return Math.round((min - t.subtotal) * 100) / 100;
@@ -2129,7 +2135,7 @@ function fataSuggest(short) {
 function renderFata() {
   const short = fataShort();
   $("fataMsg").textContent = short > 0
-    ? `إجمالي المنتجات ${money(getTotals().subtotal)}. ناقصك ${money(short)} عشان الطلب يتقبل (الحد الأدنى ${money(STREAK_CFG.minOrder)}).`
+    ? `إجمالي المنتجات ${money(getTotals().subtotal)}. ناقصك ${money(short)} عشان الطلب يتقبل (الحد الأدنى ${money(fataMin())}).`
     : fataMessage(getTotals());
   const base = fataItems();
   const items = base.concat(fataSuggest(short).filter((x) => !base.some((y) => y.id === x.id)));
