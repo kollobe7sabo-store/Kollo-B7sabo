@@ -622,13 +622,13 @@ function cardHTML(p, badge) {
   const oneSize = !pick && opts.length === 1 ? opts[0] : null;   // مقاس واحد بسعر خاص: بيتضاف على طول
   const addSize = pick ? chosen : oneSize ? oneSize.label : "";
   const oldOf = chosen ? sizeOldPrice(p, chosen) : 0;
-  // مفيش سعر ولا زرار في مكان السعر قبل ما العميل يختار الحجم: زرار "اختار الحجم" تحت هو اللي بيفتح الاختيار
+  // السعر بيبان دايماً على الكارت: قبل ما العميل يختار بيظهر "من أرخص سعر"، وبعد ما يختار بيظهر سعر الحجم اللي اختاره
   const priceHTML = pick
     ? (chosen
         ? `<span class="price">${money(sizePrice(p, chosen))}</span>`
           + (oldOf > sizePrice(p, chosen) ? `<span class="old-price">${money(oldOf)}</span>` : "")
           + `<button type="button" class="pick-size-btn mini" data-sizes="${p.id}">تغيير ${pickWord(p)}</button>`
-        : "")
+        : `<span class="price">من ${money(priceFrom(p))}</span>`)
     : `<span class="price">${opts.length > 1 ? "من " : ""}${money(priceFrom(p))}</span>`
       + `${(p.oldPrice || sizeOldPrice(p, "")) && !hasSizes(p) ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}`;
   const picksHTML = pick
