@@ -2222,6 +2222,58 @@ const PRODUCTS = [
     details: "نسكافيه — أسعار كارفور الرسمية +1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1250,
+    category: "grocery",
+    gsec: "cooking",
+    supplier: "kollo",
+    name: "سمنة روابي",
+    price: 54.5,
+    oldPrice: 0,
+    emoji: "🫙",
+    image: "images/grocery/rawaby-ghee.jpg",
+    images: ["images/grocery/rawaby-ghee.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "نباتي 350 جم", price: 54.5 },
+      { label: "نباتي 700 جم", price: 104.5 },
+      { label: "بالقشطة 700 جم", price: 104.5 },
+      { label: "نباتي 1.5 كجم", price: 202.5 },
+      { label: "بالقشطة 1.5 كجم", price: 202.5 },
+      { label: "نباتي 2.5 كجم", price: 316.5 },
+    ],
+    desc: "سمنة روابي",
+    details: "سمنة روابي — أسعار كارفور الرسمية +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1251,
+    category: "grocery",
+    gsec: "cooking",
+    supplier: "kollo",
+    name: "زيت كريستال",
+    price: 91.5,
+    oldPrice: 0,
+    emoji: "🫙",
+    image: "images/grocery/crystal-oil.jpg",
+    images: ["images/grocery/crystal-oil.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "700 مل", price: 91.5 },
+      { label: "1 لتر", price: 124.5 },
+      { label: "1.6 لتر", price: 196.5 },
+      { label: "5 لتر", price: 597.5 },
+    ],
+    desc: "زيت عباد الشمس كريستال",
+    details: "زيت عباد الشمس كريستال — أسعار كارفور الرسمية +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   }
 ];
 
