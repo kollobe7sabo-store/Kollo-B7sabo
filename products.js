@@ -2542,6 +2542,52 @@ const PRODUCTS = [
     details: "بالانس بروتين بافس 70 جم. سعر كارفور الرسمي 14.99 + 1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1264,
+    category: "grocery",
+    gsec: "treats",
+    supplier: "kollo",
+    name: "بالانس بروتين شوتس",
+    price: 15.5,
+    oldPrice: 0,
+    emoji: "🍟",
+    image: "images/grocery/balance-shots-sweet-cheese.jpg",
+    images: ["images/grocery/balance-shots-sweet-cheese.jpg", "images/grocery/balance-shots-steak-onion.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "بالجبنة الحلوة 35 جم", price: 15.5, image: "images/grocery/balance-shots-sweet-cheese.jpg" },
+      { label: "ستيك وبصل مكرمل 35 جم", price: 15.5, image: "images/grocery/balance-shots-steak-onion.jpg" },
+    ],
+    desc: "مقرمشات بروتين بالانس شوتس 35 جم — 10 جم بروتين",
+    details: "بالانس بروتين شوتس 35 جم. سعر كارفور الرسمي 14.99 + 1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1265,
+    category: "grocery",
+    gsec: "treats",
+    supplier: "kollo",
+    name: "مقرمشات بروتين بالانس",
+    price: 15.5,
+    oldPrice: 0,
+    emoji: "🍘",
+    image: "images/grocery/balance-crackers-lemon.jpg",
+    images: ["images/grocery/balance-crackers-lemon.jpg", "images/grocery/balance-crackers-chili.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "ليمون حلو 70 جم", price: 15.5, image: "images/grocery/balance-crackers-lemon.jpg" },
+      { label: "فلفل حلو 70 جم", price: 15.5, image: "images/grocery/balance-crackers-chili.jpg" },
+    ],
+    desc: "مقرمشات بروتين بالانس 70 جم — 15 جم بروتين في الكيس",
+    details: "مقرمشات بروتين بالانس 70 جم. سعر كارفور الرسمي 14.99 + 1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   }
 ];
 
