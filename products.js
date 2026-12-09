@@ -2274,6 +2274,42 @@ const PRODUCTS = [
     details: "زيت عباد الشمس كريستال — أسعار كارفور الرسمية +1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1252,
+    category: "grocery",
+    gsec: "cooking",
+    supplier: "kollo",
+    name: "خل طبيعي ريحانة 1 لتر",
+    price: 21.5,
+    oldPrice: 0,
+    emoji: "🧴",
+    image: "images/grocery/vinegar-rehana.jpg",
+    images: ["images/grocery/vinegar-rehana.jpg"],
+    badge: "",
+    inStock: true,
+    desc: "خل طبيعي ريحانة",
+    details: "خل طبيعي ريحانة — سعر كارفور الرسمي +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1253,
+    category: "grocery",
+    gsec: "cooking",
+    supplier: "kollo",
+    name: "دقيق المزاج 1 كجم",
+    price: 26.5,
+    oldPrice: 0,
+    emoji: "🌾",
+    image: "images/grocery/flour-el-mazag.jpg",
+    images: ["images/grocery/flour-el-mazag.jpg"],
+    badge: "",
+    inStock: true,
+    desc: "دقيق المزاج لجميع الاستخدامات",
+    details: "دقيق المزاج لجميع الاستخدامات — سعر كارفور الرسمي +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   }
 ];
 
