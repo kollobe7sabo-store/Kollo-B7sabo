@@ -2518,6 +2518,30 @@ const PRODUCTS = [
     details: "مياه شرب طبيعية دساني — سعر كارفور الرسمي +1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1263,
+    category: "grocery",
+    gsec: "treats",
+    supplier: "kollo",
+    name: "بالانس بروتين بافس",
+    price: 15.5,
+    oldPrice: 0,
+    emoji: "🍿",
+    image: "images/grocery/balance-puffs-cheese.jpg",
+    images: ["images/grocery/balance-puffs-cheese.jpg", "images/grocery/balance-puffs-sweet-heat.jpg", "images/grocery/balance-puffs-sweet-corn.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "جبنة 70 جم", price: 15.5, image: "images/grocery/balance-puffs-cheese.jpg" },
+      { label: "شطة حلوة 70 جم", price: 15.5, image: "images/grocery/balance-puffs-sweet-heat.jpg" },
+      { label: "ذرة حلوة 70 جم", price: 15.5, image: "images/grocery/balance-puffs-sweet-corn.jpg" },
+    ],
+    desc: "مقرمشات بروتين بالانس 70 جم — 15 جم بروتين في الكيس",
+    details: "بالانس بروتين بافس 70 جم. سعر كارفور الرسمي 14.99 + 1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   }
 ];
 
