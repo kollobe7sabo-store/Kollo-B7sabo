@@ -2310,6 +2310,55 @@ const PRODUCTS = [
     details: "دقيق المزاج لجميع الاستخدامات — سعر كارفور الرسمي +1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1254,
+    category: "grocery",
+    gsec: "treats",
+    supplier: "kollo",
+    name: "لبان كلورتس",
+    price: 14.5,
+    oldPrice: 0,
+    emoji: "🍬",
+    image: "images/grocery/clorets-gum.jpg",
+    images: ["images/grocery/clorets-gum.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "16.8 جم", price: 14.5 },
+      { label: "35 جم — 25 قطعة", price: 53.5 },
+      { label: "67.2 جم — 4 قطع", price: 47.5 },
+      { label: "84 جم — 60 قطعة", price: 127.5 },
+    ],
+    desc: "لبان كلورتس",
+    details: "لبان كلورتس — أسعار كارفور الرسمية +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1255,
+    category: "grocery",
+    gsec: "treats",
+    supplier: "kollo",
+    name: "لبان ترايدنت",
+    price: 14.5,
+    oldPrice: 0,
+    emoji: "🍬",
+    image: "images/grocery/trident-gum.jpg",
+    images: ["images/grocery/trident-gum.jpg"],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "13.5 جم", price: 14.5 },
+      { label: "7 قطع ليمون وتوت", price: 18.5 },
+      { label: "12 قطعة", price: 161.5 },
+    ],
+    desc: "لبان ترايدنت",
+    details: "لبان ترايدنت — أسعار كارفور الرسمية +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   }
 ];
 
