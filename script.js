@@ -2110,9 +2110,33 @@ function fataMessage(t) {
   return "ضيف حاجة حلوة مع طلبك بنقرة واحدة.";
 }
 
+// ناقص كام على إجمالي المنتجات عشان نوصل للحد الأدنى (0 = الطلب تمام)
+function fataShort() {
+  const min = (typeof STREAK_CFG !== "undefined" && STREAK_CFG) ? Number(STREAK_CFG.minOrder) || 0 : 0;
+  const t = getTotals();
+  if (!(min > 0) || t.subtotal >= min) return 0;
+  return Math.round((min - t.subtotal) * 100) / 100;
+}
+// أرخص منتج سعره بيكمّل الناقص (من غير منتجات ليها أحجام، عشان يتضاف بنقرة)
+function fataSuggest(short) {
+  if (!(short > 0)) return [];
+  const pool = PRODUCTS.filter((p) => p && p.inStock && !catHidden(p.category) && !hasSizes(p) && Number(p.price) > 0);
+  const fit = pool.filter((p) => Number(p.price) >= short).sort((a, b) => Number(a.price) - Number(b.price));
+  if (fit.length) return [fit[0]];
+  const big = pool.slice().sort((a, b) => Number(b.price) - Number(a.price));
+  return big.length ? [big[0]] : [];
+}
 function renderFata() {
-  $("fataMsg").textContent = fataMessage(getTotals());
-  $("fataList").innerHTML = fataItems()
+  const short = fataShort();
+  $("fataMsg").textContent = short > 0
+    ? `إجمالي المنتجات ${money(getTotals().subtotal)}. ناقصك ${money(short)} عشان الطلب يتقبل (الحد الأدنى ${money(STREAK_CFG.minOrder)}).`
+    : fataMessage(getTotals());
+  const base = fataItems();
+  const items = base.concat(fataSuggest(short).filter((x) => !base.some((y) => y.id === x.id)));
+  const goBtn = $("fataGo"), skipBtn = $("fataSkip");
+  if (goBtn) { goBtn.disabled = short > 0; goBtn.textContent = short > 0 ? `ناقصك ${money(short)}` : "كمّل الطلب"; }
+  if (skipBtn) skipBtn.hidden = short > 0;
+  $("fataList").innerHTML = items
     .map((p) => {
       const it = cart.find((i) => i.id === p.id);
       return `<div class="fata-row">
@@ -2147,6 +2171,13 @@ function submitOrder(e) {
     return;
   }
   err.hidden = true;
+
+  // الحد الأدنى إجباري: مفيش طلب تحت 50 على إجمالي المنتجات
+  if (fataShort() > 0) {
+    pendingData = data;
+    openFata();
+    return;
+  }
 
   // قبل التأكيد: نعرض شاشة الفتافيت مرة واحدة
   if (!fataOffered && fataItems().length) {
@@ -2411,6 +2442,7 @@ $("fataModal").addEventListener("click", (e) => {
 });
 // "كمّل الطلب": بنعيد التحقق لأن السلة والإجمالي اتغيروا ممكن
 const fataContinue = () => {
+  if (fataShort() > 0) { renderFata(); return; }   // لسه ناقص: مفيش إرسال
   closeFata();
   const { errors, data } = validate();
   if (errors.length) { $("formError").textContent = errors.join(" • "); $("formError").hidden = false; return; }
