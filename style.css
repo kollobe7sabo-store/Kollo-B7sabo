@@ -1745,9 +1745,14 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .lsort-btns button:active { transform: scale(.97); }
 .more-wrap { text-align: center; margin: 18px 0 10px; }
 .more-wrap[hidden] { display: none; }
-.more-btn { font-family: inherit; font-weight: 800; font-size: 1rem; padding: 14px 30px; border-radius: 14px;
-  border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
-.more-btn:active { transform: scale(.97); }
+/* برتقالي هوية الستور (--accent #f47b35) عشان الزرار يبان مش يتدوب في الخلفية */
+.more-btn { font-family: inherit; font-weight: 900; font-size: 1.02rem; padding: 15px 36px; border-radius: 999px;
+  border: 0; background: linear-gradient(135deg, #f47b35 0%, #f89a5f 100%); color: var(--ink); cursor: pointer;
+  box-shadow: 0 6px 16px rgba(244, 123, 53, .35); transition: box-shadow .15s ease, transform .1s ease; }
+.more-btn:hover { box-shadow: 0 8px 22px rgba(244, 123, 53, .45); }
+.more-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.more-btn:active { transform: scale(.97); box-shadow: 0 4px 10px rgba(244, 123, 53, .35); }
+@media (max-width: 480px) { .more-btn { width: 100%; max-width: 320px; padding: 15px 20px; } }
 
 /* ---------- وعد التوصيل ---------- */
 .dPromise { display: flex; align-items: center; gap: 12px; margin: 14px auto 0; padding: 12px 14px;
