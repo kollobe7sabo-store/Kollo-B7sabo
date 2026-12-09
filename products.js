@@ -1267,44 +1267,12 @@ const PRODUCTS = [
     specs: [["العلامة", "هوهوز"]]
   },
   {
-    id: 1227, category: "grocery", gsec: "cooking", supplier: "kollo", name: "سمنة الاصيل",
-    price: 90, oldPrice: 0, emoji: "🍚", badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "سمنة الاصيل",
-    details: "سمنة الاصيل",
-    features: [],
-    specs: [["العلامة", "kollo"]]
-  },
-  {
-    id: 1228, category: "grocery", gsec: "drinks", supplier: "kollo", name: "بن ال البيت",
-    price: 30, oldPrice: 0, emoji: "🥤", badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "سادة ومحوج",
-    details: "سادة ومحوج",
-    features: [],
-    specs: [["العلامة", "kollo"]]
-  },
-  {
     id: 1229, category: "grocery", gsec: "drinks", supplier: "hyperone", brand: "عبور لاند", name: "لبن عبور لاند كامل الدسم 1 لتر", priceEst: true,
     price: 45.95, oldPrice: 0, emoji: "🧀", image: "images/grocery/obour-land-milk-full-cream-1l.jpg", images: ["images/grocery/obour-land-milk-full-cream-1l.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
     desc: "لبن عبور لاند كامل الدسم، 1 لتر",
     details: "لبن عبور لاند كامل الدسم 1 لتر — لبن طبيعي 100% من غير مسحوق ولا مواد حافظة.",
     features: [],
     specs: [["العلامة", "عبور لاند"]]
-  },
-  {
-    id: 1230, category: "grocery", gsec: "cooking", supplier: "kollo", name: "خل حياك",
-    price: 15, oldPrice: 0, emoji: "🍚", badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "خل حياك",
-    details: "خل حياك",
-    features: [],
-    specs: [["العلامة", "kollo"]]
-  },
-  {
-    id: 1231, category: "grocery", gsec: "treats", supplier: "kollo", name: "لبان مربيلا",
-    price: 1, oldPrice: 0, emoji: "🍫", badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "لبان مربيلا",
-    details: "لبان مربيلا",
-    features: [],
-    specs: [["العلامة", "kollo"]]
   },
   {
     id: 1232, category: "grocery", gsec: "food", supplier: "kollo", name: "زبادي بالهنا",
