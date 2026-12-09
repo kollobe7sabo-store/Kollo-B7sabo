@@ -2447,7 +2447,7 @@ const PRODUCTS = [
   {
     id: 1260,
     category: "grocery",
-    gsec: "cleaning",
+    gsec: "home",
     supplier: "kollo",
     name: "مسحوق غسيل شايني",
     price: 160.5,
