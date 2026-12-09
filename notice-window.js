@@ -44,17 +44,19 @@
   function show() {
     try {
       if (document.getElementById(ID)) return;
-      var main = document.getElementById("top");
-      if (!main) return;
       var bar = document.createElement("div");
       bar.id = ID;
       bar.setAttribute("role", "status");
       bar.dir = "rtl";
       bar.textContent = TEXT;
-      bar.style.cssText = "margin:0;padding:10px 16px;background:#26352F;color:#F7F5F0;" +
-        "font:600 14px/1.6 Cairo,system-ui,sans-serif;text-align:center;" +
-        "border-bottom:1px solid rgba(247,245,240,.16)";
-      main.insertBefore(bar, main.firstChild);
+      bar.style.cssText = "margin:0;padding:8px 14px;background:#26352F;color:#F7F5F0;" +
+        "font:600 13.5px/1.6 Cairo,system-ui,sans-serif;text-align:center;" +
+        "border-top:1px solid rgba(247,245,240,.16)";
+      // بيتحط جوه الهيدر نفسه، تحت اللوجو، عشان يبان من غير ما يغطي أي حاجة
+      var head = document.getElementById("siteHeader");
+      if (head) { head.appendChild(bar); return; }
+      var main = document.getElementById("top");
+      if (main) main.insertBefore(bar, main.firstChild);
     } catch (e) {}
   }
 
