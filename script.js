@@ -2135,13 +2135,13 @@ function fataSuggest(short) {
 function renderFata() {
   const short = fataShort();
   $("fataMsg").textContent = short > 0
-    ? `إجمالي المنتجات ${money(getTotals().subtotal)}. ناقصك ${money(short)} عشان الطلب يتقبل (الحد الأدنى ${money(fataMin())}).`
-    : fataMessage(getTotals());
+    ? `إجمالي المنتجات ${money(getTotals().subtotal)}. ناقصك ${money(short)} عشان الطلب يتقبل (الحد الأدنى ${money(fataMin())}). ولو حابب، اختار حاجة من الفتافيت كمان عشان تريّح الطيار في الفكة.`
+    : "لو حابب تريّح الطيار في الفكة، اختار حاجة من دول - اللبان والمناديل كمان بتخلي الإجمالي جنيه كامل.";
   const base = fataItems();
   const items = base.concat(fataSuggest(short).filter((x) => !base.some((y) => y.id === x.id)));
   const goBtn = $("fataGo"), skipBtn = $("fataSkip");
   if (goBtn) { goBtn.disabled = short > 0; goBtn.textContent = short > 0 ? `ناقصك ${money(short)}` : "كمّل الطلب"; }
-  if (skipBtn) skipBtn.hidden = short > 0;
+  if (skipBtn) { skipBtn.hidden = false; skipBtn.textContent = "لأ شكراً، رجعني للسلة"; }
   $("fataList").innerHTML = items
     .map((p) => {
       const it = cart.find((i) => i.id === p.id);
