@@ -2465,6 +2465,56 @@ const PRODUCTS = [
     details: "مسحوق غسيل أوتوماتيك شايني 4 كجم — سعر كارفور الرسمي +1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1261,
+    category: "grocery",
+    gsec: "drinks",
+    supplier: "kollo",
+    name: "مياه أكوا دلتا",
+    price: 10.5,
+    oldPrice: 0,
+    emoji: "💧",
+    image: "",
+    images: [],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "زجاجة 1.5 لتر", price: 10.5 },
+      { label: "كرتونة 1.5 لتر × 12", price: 120.5 },
+      { label: "كرتونة 600 مل × 20", price: 119.5 },
+      { label: "قارورة 19 لتر", price: 119.5 },
+    ],
+    desc: "مياه شرب طبيعية أكوا دلتا",
+    details: "مياه شرب طبيعية أكوا دلتا — سعر كارفور الرسمي +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
+  },
+  {
+    id: 1262,
+    category: "grocery",
+    gsec: "drinks",
+    supplier: "kollo",
+    name: "مياه دساني",
+    price: 11.5,
+    oldPrice: 0,
+    emoji: "💧",
+    image: "",
+    images: [],
+    badge: "",
+    inStock: true,
+    hideVariantWord: true,
+    sizes: [
+      { label: "زجاجة 1.5 لتر", price: 11.5 },
+      { label: "كرتونة 1.5 لتر × 12", price: 131.5 },
+      { label: "كرتونة 600 مل × 20", price: 130.5 },
+      { label: "قارورة 18.9 لتر", price: 105.5 },
+    ],
+    desc: "مياه شرب طبيعية دساني",
+    details: "مياه شرب طبيعية دساني — سعر كارفور الرسمي +1 جنيه.",
+    features: [],
+    specs: [["العلامة", "kollo"]]
   }
 ];
 
