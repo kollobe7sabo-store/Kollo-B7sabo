@@ -1317,10 +1317,14 @@ const PRODUCTS = [
     specs: [["العلامة", "kollo"]]
   },
   {
-    id: 1237, category: "grocery", gsec: "food", supplier: "kollo", name: "مربى",
-    price: 0, oldPrice: 0, emoji: "🧀", image: "images/grocery/jam.jpg", images: ["images/grocery/jam.jpg"], badge: "", inStock: true, hideVariantWord: true, hidden: true,
-    desc: "مفيش سعر، وصورته الأصيل والموقع مش عنده الأصيل",
-    details: "مفيش سعر، وصورته الأصيل والموقع مش عنده الأصيل",
+    id: 1237, category: "grocery", gsec: "food", supplier: "kollo", name: "مربى فراولة البوادي",
+    price: 22.5, oldPrice: 0, emoji: "🍓", image: "images/grocery/jam.jpg", images: ["images/grocery/jam.jpg", "images/grocery/jam-350.jpg"], badge: "", inStock: true, hideVariantWord: true,
+    sizes: [
+      { label: "190 جم", price: 22.5, image: "images/grocery/jam.jpg" },
+      { label: "350 جم", price: 34.5, image: "images/grocery/jam-350.jpg" },
+    ],
+    desc: "مربى فراولة البوادي",
+    details: "مربى فراولة البوادي — سعر كارفور الرسمي +1 جنيه.",
     features: [],
     specs: [["العلامة", "kollo"]]
   },
