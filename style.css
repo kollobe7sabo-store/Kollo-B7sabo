@@ -1710,7 +1710,12 @@ body.on-extra .float-whats { bottom: 98px !important; }
 /* الأسهم على الشاشات الكبيرة بس — على الموبايل السحب بالإصبع أنضف */
 .hwrap .harrow { display: grid; }
 .hwrap.no-scroll .harrow { display: none; }
-@media (max-width: 640px) { .hwrap .harrow { display: none; } }
+@media (max-width: 640px) {
+  /* الأسهم بتظهر على الموبايل كمان — أصغر شوية، ونفس مكانها وشكلها اللي على الكمبيوتر.
+     touch-action: pan-x معناها لو حد سحب من فوق السهم الصف بيسكرول عادي. */
+  .hwrap .harrow { display: grid; width: 32px; height: 32px; touch-action: pan-x; }
+  .harrow svg { width: 17px; height: 17px; }
+}
 
 /* ---------- أقسام البقالة: بوابة اختيار القسم + زرار "تغيير القسم" ---------- */
 .gsec-gate { grid-column: 1 / -1; text-align: center; padding: 14px 8px 34px; }
