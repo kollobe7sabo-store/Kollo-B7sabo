@@ -61,7 +61,7 @@ const MALATH = {
 //            لسه مفيش صور فبحط 3 أماكن فاضية لكل قسم. ضيف أو شيل زي ما تحب.
 const DORRA = {
   name: "دُرة",
-  logo: "",                   // <-- مثلاً "images/dorra/logo.png"
+  logo: "images/dorra/logo.jpg",   // لوجو دُرة (نفس اللوجو بيظهر في صف البراندات وفي هيدر صفحتها)
   tagline: "",                    // نص تحت اسم دُرة — سايبه فاضي عشان مايطلعش أي كلام تجريبي
   theme: { bg: "#FBF3EE", text: "#4A2C2A", accent: "#B76E79", font: "" },
   sections: [
@@ -114,7 +114,7 @@ const COOK_TOP = { id: "", label: "الأكثر طلباً" };
 //  page: بيفتح صفحة جوه الستور ("malath" أو "dorra")، وبتظهر حتى من غير منتجات
 BRANDS.push(
   { name: MALATH.name, icon: "store", logo: MALATH.logo, page: "malath" },
-  { name: DORRA.name,  icon: "pearl", logo: DORRA.logo,  page: "dorra" }
+  { name: DORRA.name,  icon: "pearl", logo: DORRA.logo,  page: "dorra", fill: true }   // fill: اللوجو بيملا دايرة البراند
 );
 
 // ---------- 5) أقسام البقالة ----------
