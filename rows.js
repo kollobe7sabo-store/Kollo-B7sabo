@@ -61,13 +61,34 @@
     }
 
     function go(dir) {
-      const step = stepSize(row);
-      const max = Math.max(0, row.scrollWidth - row.clientWidth);
-      const pos = Math.abs(row.scrollLeft);
-      // بنحسب مكان الهدف بنفس الخطوات عشان كل دوسة تفضل منتج واحد بالظبط
-      let target = Math.round(pos / step) * step + dir * step;
-      target = Math.max(0, Math.min(max, target));
-      row.scrollTo({ left: (rtl ? -1 : 1) * target, behavior: "smooth" });
+      // بنجيب أقرب كارت اتقطع عند طرف الصف ناحية الاتجاه اللي بنمشي فيه ونقرّبه.
+      // كده كل دوسة بتطلّع كارت واحد جديد بالظبط، ومش معتمدين على إشارة scrollLeft
+      // في RTL (سالب في كروم وفايرفوكس، وموجب في سفاري القديم) فبيشتغل على كل متصفح.
+      const band = row.getBoundingClientRect();
+      const pad = 2;
+      let target = null, best = 0;
+      for (const el of row.children) {
+        const r = el.getBoundingClientRect();
+        if (!r.width) continue;
+        if (dir > 0) {
+          // رايحين ناحية الشمال (آخر الصف): أقرب كارت لسه متقطع من الشمال
+          if (r.left < band.left - pad && (target === null || r.left > best)) { target = el; best = r.left; }
+        } else {
+          // راجعين ناحية اليمين (أول الصف): أقرب كارت لسه متقطع من اليمين
+          if (r.right > band.right + pad && (target === null || r.right < best)) { target = el; best = r.right; }
+        }
+      }
+      if (target && target.scrollIntoView) {
+        target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      } else {
+        // احتياطي لو المتصفح قديم: نفس الحساب بالخطوات
+        const step = stepSize(row);
+        const max = Math.max(0, row.scrollWidth - row.clientWidth);
+        const pos = Math.abs(row.scrollLeft);
+        let t = Math.round(pos / step) * step + dir * step;
+        t = Math.max(0, Math.min(max, t));
+        row.scrollTo({ left: (rtl ? -1 : 1) * t, behavior: "smooth" });
+      }
       row.dataset.userScrolled = "1";               // وقّف التمرير الأوتوماتيك (الأكثر مبيعاً)
       setTimeout(sync, 420);
     }
