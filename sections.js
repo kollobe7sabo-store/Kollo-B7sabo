@@ -10,7 +10,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const PAGE_TYPES = ["dorra", "cooks", "cook", "malath", "malath-sec", "arvex"];
+  const PAGE_TYPES = ["dorra", "cooks", "cook", "malath", "malath-sec", "arvex", "shr"];
 
   /* ---------- حاوية الصفحات الجديدة ---------- */
   const host = document.createElement("section");
@@ -36,13 +36,14 @@
       document.body.classList.remove("on-extra");
       document.body.classList.remove("on-malath");
       document.body.classList.remove("on-arvex");
+      document.body.classList.remove("on-shr");
       return origRender.apply(this, arguments);
     }
     $("homeView").hidden = true;
     $("listView").hidden = true;
     document.body.classList.remove("is-home");
     document.body.classList.add("on-extra");
-    document.body.classList.remove("on-malath", "on-arvex");   // كل صفحة بتحط كلاسها هي
+    document.body.classList.remove("on-malath", "on-arvex", "on-shr");   // كل صفحة بتحط كلاسها هي
     if (typeof stopBanners === "function") stopBanners();
     clearInterval(bestTimer);
     updateHeader();
@@ -52,6 +53,7 @@
     else if (view.type === "malath") renderMalath();
     else if (view.type === "malath-sec") renderMalathSec(view.id);
     else if (view.type === "arvex") renderArvex();
+    else if (view.type === "shr") renderShr();
     else if (view.type === "cooks") renderCooks();
     else renderCook(view.id);
     host.querySelectorAll("[data-xback]").forEach((b) => b.addEventListener("click", () => {
@@ -78,6 +80,9 @@
       } else if (b && b.page === "arvex") {
         e.stopImmediatePropagation();
         openList({ type: "arvex" });
+      } else if (b && b.page === "shr") {
+        e.stopImmediatePropagation();
+        openList({ type: "shr" });
       }
       return;
     }
@@ -233,6 +238,55 @@
               <p class="arvex-empty-s">أول ما توصل أول دفعة هتظهر هنا بالسعر والتفاصيل. ولو مستعجل على ساعة معينة، كلّمنا.</p>
               <a class="arvex-wa" href="${esc(waAskHref(false))}" target="_blank" rel="noopener">كلّمنا على واتساب</a>
             </div>`}
+      </div>
+    </div>`;
+  }
+
+  /* =====================  SHR — شنط خرز هاند ميد  ===================== */
+  //  زي Arvex: مفيش منتجات مكتوبة هنا. الصفحة بتعرض منتجات الستور العادية اللي البراند بتاعها SHR
+  //  (أي اسم في SHR.aliases)، فلما تتحط شنطة جديدة من لوحة الطلبات بتظهر هنا لوحدها.
+  const shrKey = (s) => String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim();
+  function shrItems() {
+    const names = [SHR.name].concat(SHR.aliases || []).map(shrKey).filter(Boolean);
+    return PRODUCTS.filter((p) => p && names.indexOf(shrKey(brandOf(p))) >= 0 && !catHidden(p.category));
+  }
+  // واتساب الطلب المتفصل: نفس رقم الستور، والرسالة جاهزة فيها اسم البراند
+  function shrWaHref() {
+    const num = String((typeof STORE !== "undefined" && STORE.whatsapp) || "").replace(/\D/g, "");
+    const msg = (SHR.bespoke && SHR.bespoke.msg) || "أهلاً كلو بحسابو، عايز أطلب شنطة خرز متفصلة على زوقي.";
+    return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
+  }
+  function renderShr() {
+    const t = SHR.theme || {};
+    const style = `--s-bg:${esc(t.bg)};--s-ink:${esc(t.ink)};--s-muted:${esc(t.muted)};--s-line:${esc(t.line)};--s-gold:${esc(t.gold)};`;
+    document.body.classList.add("on-shr");
+    const items = shrItems();
+    const b = SHR.bespoke || {};
+    const mark = SHR.logo
+      ? `<div class="shr-logo"><img src="${esc(SHR.logo)}" alt="${esc(SHR.name)}"></div>`
+      : `<div class="shr-mark" role="img" aria-label="${esc(SHR.name)}">${esc(SHR.wordmark || SHR.name)}</div>`;
+    host.innerHTML = `<div class="shr" style="${style}">
+      <div class="shr-hero">
+        <div class="container shr-top"><button type="button" class="back-btn shr-back" data-xback="home">→ الرئيسية</button></div>
+        ${mark}
+        <span class="shr-rule" aria-hidden="true"></span>
+        ${SHR.strapline ? `<p class="shr-kicker">${esc(SHR.strapline)}</p>` : ""}
+        ${SHR.tagline ? `<p class="shr-tagline">${esc(SHR.tagline)}</p>` : ""}
+        ${SHR.url ? `<a class="shr-site" href="${esc(SHR.url)}" target="_blank" rel="noopener">زيارة موقع ${esc(SHR.name)}</a>` : ""}
+      </div>
+      <div class="container shr-body">
+        <h3 class="shr-title">الشنط</h3>
+        ${items.length
+          ? `<div class="grid">${items.map((p) => cardHTML(p)).join("")}</div>`
+          : `<div class="shr-empty">
+              <p class="shr-empty-t">لسه مفيش شنط معروضة.</p>
+              <p class="shr-empty-s">أول ما توصل أول شنطة هتظهر هنا بالسعر والتفاصيل. ولو مستعجل على موديل معين، كلّمنا.</p>
+            </div>`}
+        ${b.title ? `<div class="shr-bespoke">
+            <p class="shr-bespoke-k">${esc(b.title)}</p>
+            ${b.text ? `<p class="shr-bespoke-s">${esc(b.text)}</p>` : ""}
+            <a class="shr-wa" href="${esc(shrWaHref())}" target="_blank" rel="noopener">كلّمنا على واتساب</a>
+          </div>` : ""}
       </div>
     </div>`;
   }
@@ -561,7 +615,7 @@
 
   /* ---------- اللينك المباشر ?page=dorra  أو  ?page=cooks  أو  ?page=malath ---------- */
   const q = new URLSearchParams(location.search).get("page");
-  if (q === "dorra" || q === "cooks" || q === "malath" || q === "arvex") openList({ type: q });
+  if (q === "dorra" || q === "cooks" || q === "malath" || q === "arvex" || q === "shr") openList({ type: q });
 
   /* =====================  صوت إتمام الطلب  ===================== */
   //  بيشتغل أول ما نافذة "تم الطلب" تظهر. الملف: ORDER_SOUND في sections-data.js

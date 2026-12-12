@@ -263,6 +263,14 @@ body.is-home .scroll-hint { display: flex; }
 /* لوجو البراند: لو الصورة مش موجودة بتظهر أيقونة البراند مكانها، مش صورة مكسورة ونص alt */
 .brand-logo .brand-fb { display: none; }
 .brand-logo.no-logo .brand-fb { display: grid; place-items: center; }
+/* براند لسه ملوش لوجو بيكتب اسمه تايبوجرافي في الدايرة (زي SHR) */
+.brand-logo .brand-txt { display: none; }
+.brand-logo.no-logo .brand-txt {
+  display: grid; place-items: center;
+  font-family: "Oswald", "Cairo", system-ui, sans-serif;
+  font-weight: 600; font-size: 1.14rem; letter-spacing: .1em; text-indent: .1em;
+  color: var(--text);
+}
 .brand-name { font-weight: 700; font-size: .92rem; text-align: center; }
 
 /* ===== صفحة القوائم: شوروم غامق والمنتجات عايمة ===== */

@@ -294,7 +294,7 @@ function brandTilesHTML(brands) {
   return brands
     .map((b) => {
       // لو اللوجو مش موجود (زي ملاذ قبل ما يوصل اللوجو) بنعرض أيقونة البراند بدل صورة مكسورة ونصها
-      const fb = `<span class="brand-fb">${ico(b.icon || "star")}</span>`;
+      const fb = b.text && !b.logo ? `<span class="brand-txt">${esc(b.text)}</span>` : `<span class="brand-fb">${ico(b.icon || "star")}</span>`;
       const img = b.logo ? `<img src="${b.logo}" alt="" loading="lazy" onerror="this.parentNode.classList.add('no-logo');this.remove()">` : "";
       return `<button class="brand-tile" data-brand="${b.name}">
         <span class="brand-logo${b.fill ? " fill" : ""}${b.logo ? "" : " no-logo"}">${img}${fb}</span>

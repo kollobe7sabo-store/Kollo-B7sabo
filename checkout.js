@@ -139,8 +139,11 @@
   }
 
   /* ---------- نافذة نجاح الطلب ---------- */
-  function showSuccess(orderId, payMethod, total, profileSaveFailed) {
+  function showSuccess(orderId, payMethod, total, profileSaveFailed, bespokeBag) {
     $("orderNo").textContent = "#" + String(orderId || "").slice(-6).toUpperCase();
+    // شنط SHR: العميل لازم يشوف إن شنطته بتتعمل له لوحده
+    const bs = $("successShr");
+    if (bs) bs.hidden = !bespokeBag;
     $("successNote").textContent = profileSaveFailed
       ? "تم تسجيل طلبك، لكن تعذر حفظ بيانات التواصل في حسابك. عدّل بياناتك عند الطلب القادم."
       : "هنتواصل معاك على رقم واتساب المسجل لتأكيد الطلب وترتيب التوصيل.";
@@ -212,6 +215,11 @@
 
     const t = getTotals();   // نحسبها قبل ما نفضّي السلة
     const payMethod = selectedPay();   // ناخدها قبل ما الفورم تتصفّر
+    // الطلب فيه شنطة من SHR؟ (لازم تتحدد قبل ما السلة تتضفّر)
+    const bespokeBag = cart.some((i) => {
+      const p = PRODUCTS.find((x) => Number(x.id) === Number(i.id));
+      return !!(p && (p.brand === "SHR" || p.vendor === "SHR"));
+    });
     const submitBtns = [$("wizSubmit")];
     submitBtns.forEach((b) => { b.disabled = true; b.textContent = "جاري تسجيل الطلب..."; });
 
@@ -280,7 +288,7 @@
     renderSlots();
     renderPayInfo();
     closeDrawer();
-    showSuccess(orderId, payMethod, t.total, profileSaveFailed);
+    showSuccess(orderId, payMethod, t.total, profileSaveFailed, bespokeBag);
   };
 
   /* ---------- ربط الأحداث ---------- */
