@@ -266,10 +266,15 @@ body.is-home .scroll-hint { display: flex; }
 /* براند لسه ملوش لوجو بيكتب اسمه تايبوجرافي في الدايرة (زي SHR) */
 .brand-logo .brand-txt { display: none; }
 .brand-logo.no-logo .brand-txt {
-  display: grid; place-items: center;
+  display: grid; place-items: center; gap: 0;
   font-family: "Oswald", "Cairo", system-ui, sans-serif;
-  font-weight: 600; font-size: 1.14rem; letter-spacing: .1em; text-indent: .1em;
+  font-weight: 500; font-size: 1.12rem; letter-spacing: .12em; text-indent: .12em;
   color: var(--text);
+}
+/* خرزة ذهبية صغيرة تحت الاسم في دايرة البراند (نفس موتيف صفحة SHR) */
+.brand-logo.no-logo .brand-txt::after {
+  content: ""; width: 4px; height: 4px; border-radius: 50%;
+  background: #9A7B45; margin-top: 3px;
 }
 .brand-name { font-weight: 700; font-size: .92rem; text-align: center; }
 

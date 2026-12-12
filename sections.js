@@ -264,7 +264,11 @@
     const b = SHR.bespoke || {};
     const mark = SHR.logo
       ? `<div class="shr-logo"><img src="${esc(SHR.logo)}" alt="${esc(SHR.name)}"></div>`
-      : `<div class="shr-mark" role="img" aria-label="${esc(SHR.name)}">${esc(SHR.wordmark || SHR.name)}</div>`;
+      : `<div class="shr-mark" role="img" aria-label="${esc(SHR.name)}">
+          <span class="shr-mark-rule" aria-hidden="true"></span>
+          <span class="shr-mark-word">${esc(SHR.wordmark || SHR.name)}</span>
+          <span class="shr-mark-rule" aria-hidden="true"></span>
+        </div>`;
     host.innerHTML = `<div class="shr" style="${style}">
       <div class="shr-hero">
         <div class="container shr-top"><button type="button" class="back-btn shr-back" data-xback="home">→ الرئيسية</button></div>
