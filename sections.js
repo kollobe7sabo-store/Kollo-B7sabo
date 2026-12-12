@@ -265,9 +265,8 @@
     const mark = SHR.logo
       ? `<div class="shr-logo"><img src="${esc(SHR.logo)}" alt="${esc(SHR.name)}"></div>`
       : `<div class="shr-mark" role="img" aria-label="${esc(SHR.name)}">
-          <span class="shr-mark-rule" aria-hidden="true"></span>
-          <span class="shr-mark-word">${esc(SHR.wordmark || SHR.name)}</span>
-          <span class="shr-mark-rule" aria-hidden="true"></span>
+          <span class="shr-mark-word">${esc(SHR.wordmark || SHR.name).split("").join('<i class="shr-bead" aria-hidden="true"></i>')}</span>
+          <span class="shr-mark-line" aria-hidden="true"></span>
         </div>`;
     host.innerHTML = `<div class="shr" style="${style}">
       <div class="shr-hero">
