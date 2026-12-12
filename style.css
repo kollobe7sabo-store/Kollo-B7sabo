@@ -267,6 +267,7 @@ body.is-home .scroll-hint { display: flex; }
 .brand-logo .brand-txt { display: none; }
 .brand-logo.no-logo .brand-txt {
   display: flex; align-items: center; justify-content: center;
+  direction: ltr; unicode-bidi: isolate;   /* الصف RTL، فالحروف اللاتينية لازم تتقري من الشمال لليمين */
   font-family: "Oswald", "Cairo", system-ui, sans-serif;
   font-weight: 600; font-size: .92rem; letter-spacing: .01em;
   color: var(--text);
