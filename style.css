@@ -263,6 +263,20 @@ body.is-home .scroll-hint { display: flex; }
 /* لوجو البراند: لو الصورة مش موجودة بتظهر أيقونة البراند مكانها، مش صورة مكسورة ونص alt */
 .brand-logo .brand-fb { display: none; }
 .brand-logo.no-logo .brand-fb { display: grid; place-items: center; }
+/* براند لسه ملوش لوجو بيكتب اسمه تايبوجرافي في الدايرة (زي SHR) */
+.brand-logo .brand-txt { display: none; }
+.brand-logo.no-logo .brand-txt {
+  display: flex; align-items: center; justify-content: center;
+  direction: ltr; unicode-bidi: isolate;   /* الصف RTL، فالحروف اللاتينية لازم تتقري من الشمال لليمين */
+  font-family: "Oswald", "Cairo", system-ui, sans-serif;
+  font-weight: 600; font-size: .92rem; letter-spacing: .01em;
+  color: var(--text);
+}
+/* خرزة ذهبية بين حروف اسم البراند في الدايرة (نفس موتيف صفحة SHR) */
+.brand-txt .brand-bead {
+  display: inline-block; width: 3px; height: 3px; border-radius: 50%;
+  background: #9A7B45; margin: 0 2.5px; flex: none;
+}
 .brand-name { font-weight: 700; font-size: .92rem; text-align: center; }
 
 /* ===== صفحة القوائم: شوروم غامق والمنتجات عايمة ===== */

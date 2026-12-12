@@ -1,0 +1,144 @@
+/* ============================================================
+   SHR — شنط خرز هاند ميد · صفحة البراند جوه ستور كلو بحسابو
+   الهوية: أرضية لؤلؤية دافية · حبر غامق دافي · خط ذهبي رفيع
+   · الاسم SHR تايبوجرافي مباعد الحروف (مكان اللوجو لحد ما يوصل لوجو حقيقي).
+   كل حاجة هنا محصورة في .shr و body.on-shr.
+   ============================================================ */
+.shr {
+  --s-bg: #F6F2EB;          /* الأرضية اللؤلؤية */
+  --s-ink: #221D1B;         /* الحبر الغامق الدافي */
+  --s-muted: #6F655D;       /* رمادي دافي للنص الثانوي */
+  --s-line: #DED4C6;        /* الخط الرفيع */
+  --s-gold: #9A7B45;        /* الذهب القديم */
+  background: var(--s-bg);
+  color: var(--s-ink);
+  min-height: 78vh;
+  padding-bottom: 46px;
+  font-family: "Cairo", system-ui, sans-serif;
+}
+.shr .container { padding-inline: 16px; }
+
+/* ---------- الهيدر ---------- */
+.shr-hero { text-align: center; padding: 0 16px 8px; }
+.shr-top { display: flex; justify-content: flex-start; padding-top: 82px; }
+.shr-back { color: var(--s-ink); border-color: rgba(34,29,27,.22); background: transparent; }
+
+/* الاسم التايبوجرافي: بديل اللوجو لحد ما يوصل لوجو حقيقي
+   حروف S · H · R بينهم خرزة ذهبية صغيرة (زي خرز الشنط)، وتحتها خط ذهبي قصير. */
+.shr-mark { display: block; text-align: center; padding-top: 2px; }
+.shr-mark-word {
+  display: inline-block;
+  font-family: "Oswald", "Cairo", system-ui, sans-serif;
+  font-weight: 600; font-size: clamp(2.05rem, 6.8vw, 3.05rem);
+  line-height: 1; letter-spacing: .14em;
+  color: var(--s-ink);
+  direction: ltr; unicode-bidi: isolate;   /* الحروف اللاتينية من الشمال لليمين */
+}
+.shr-bead {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--s-gold);
+  vertical-align: middle; margin: 0 .34em .18em;
+}
+.shr-mark-line {
+  display: block; width: 64px; height: 1px;
+  background: var(--s-gold); opacity: .75;
+  margin: 12px auto 0;
+}
+.shr-logo { padding-top: 10px; }
+.shr-logo img { display: block; width: min(430px, 74vw); height: auto; margin: 0 auto; }
+.shr-rule {
+  display: block; width: 1px; height: 18px; margin: 16px auto 12px;
+  background: var(--s-gold); opacity: .55;
+}
+.shr-kicker {
+  margin: 0; font-weight: 300; font-size: clamp(.64rem, 2.3vw, .76rem);
+  letter-spacing: .4em; text-indent: .4em;
+  text-transform: uppercase; color: var(--s-ink);
+}
+.shr-tagline { margin: 10px 0 0; font-size: .92rem; color: var(--s-muted); }
+
+/* ---------- جسم الصفحة ---------- */
+.shr-body { max-width: 1100px; margin: 0 auto; padding-top: 30px; }
+.shr-title {
+  margin: 0 0 18px; padding-bottom: 12px;
+  font-size: 1.1rem; font-weight: 700; letter-spacing: .02em;
+  border-bottom: 1px solid var(--s-line);
+}
+.shr .grid { padding: 0; }
+.shr .card {
+  background: #fff; border: 1px solid var(--s-line); border-radius: 4px;
+  padding: 12px 10px 14px;
+}
+.shr .card .p-name { color: var(--s-ink); font-weight: 700; }
+.shr .card .price { color: var(--s-ink); }
+.shr .card .old-price { color: var(--s-muted); }
+.shr .card .add-btn { background: var(--s-ink); border-color: var(--s-ink); color: #F8F4ED; }
+.shr .card .save-btn { background: var(--s-ink); color: #F8F4ED; }
+.shr .card .badge { background: var(--s-gold); color: #fff; letter-spacing: .06em; }
+.shr .card .size-chip { border-color: var(--s-line); color: var(--s-ink); }
+.shr .card .size-chip.on { background: var(--s-ink); border-color: var(--s-ink); color: #F8F4ED; }
+
+/* ---------- الحالة الفاضية (لو اتشالت كل الشنط) ---------- */
+.shr-empty { margin: 0 auto; max-width: 520px; text-align: center; padding: 34px 20px 44px; }
+.shr-empty-t { margin: 0 0 8px; font-size: 1.06rem; font-weight: 700; color: var(--s-ink); }
+.shr-empty-s { margin: 0; font-size: .92rem; line-height: 1.85; color: var(--s-muted); }
+
+/* ---------- آخر الصفحة: اطلب شنطة متفصلة على زوقك ---------- */
+.shr-bespoke {
+  margin: 34px auto 0; max-width: 720px; text-align: center;
+  padding: 30px 22px 32px;
+  background: #fff; border: 1px solid var(--s-line); border-radius: 6px;
+  position: relative;
+}
+.shr-bespoke::before {
+  content: ""; position: absolute; top: 0; inset-inline: 0; height: 3px;
+  background: var(--s-gold); opacity: .8; border-radius: 6px 6px 0 0;
+}
+.shr-bespoke-k { margin: 0 0 10px; font-size: 1.14rem; font-weight: 800; color: var(--s-ink); }
+.shr-bespoke-s { margin: 0 auto 20px; max-width: 520px; font-size: .92rem; line-height: 1.9; color: var(--s-muted); }
+.shr-wa {
+  display: inline-block; padding: 11px 30px;
+  background: var(--s-ink); border: 1px solid var(--s-ink); color: #F8F4ED;
+  font-size: .95rem; font-weight: 700; text-decoration: none; border-radius: 999px;
+  transition: background .2s, color .2s;
+}
+.shr-wa:hover { background: transparent; color: var(--s-ink); }
+.shr-site {
+  display: inline-block; margin-top: 14px; padding: 8px 20px;
+  border: 1px solid var(--s-ink); color: var(--s-ink);
+  font-size: .9rem; font-weight: 700; text-decoration: none;
+}
+
+/* ---------- الهيدر الثابت والشريط السفلي في صفحة SHR بس ---------- */
+body.on-shr .header.solid { background: rgba(34,29,27,.95); box-shadow: 0 1px 0 rgba(154,123,69,.6); }
+body.on-shr .header .nav-link { color: #F3EDE4; }
+body.on-shr .header .nav-link::after { background: #C7A469; }
+body.on-shr .header .icon-act { color: #F3EDE4; }
+body.on-shr .header .icon-act:hover { background: rgba(243,237,228,.12); border-color: rgba(243,237,228,.45); }
+body.on-shr .header .cart-count { background: #C7A469; color: #221D1B; }
+body.on-shr .search-pop { background: rgba(34,29,27,.98); border-bottom-color: rgba(154,123,69,.5); }
+body.on-shr .search { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(222,212,198,.4); }
+body.on-shr .search::placeholder { color: rgba(255,255,255,.55); }
+body.on-shr .float-bar { background: #221D1B; box-shadow: 0 8px 24px rgba(0,0,0,.3), 0 0 0 1px rgba(154,123,69,.45); }
+body.on-shr #extraView { margin-top: 0; }
+
+/* ---------- سطر الشنطة المتفصلة في نافذة "طلبك اتسجل" ---------- */
+.success-shr {
+  margin: 0 0 14px; padding: 12px 14px;
+  background: #F6F2EB; border: 1px solid #DED4C6; border-radius: 10px;
+  color: #221D1B; font-size: .95rem; font-weight: 700; line-height: 1.7;
+}
+.success-shr[hidden] { display: none; }
+.success-shr span { display: block; font-weight: 400; font-size: .84rem; color: #6F655D; margin-top: 4px; }
+
+/* ---------- الموبايل ---------- */
+@media (max-width: 560px) {
+  .shr-hero { padding: 0 14px 4px; }
+  .shr-top { padding-top: 74px; }
+  .shr-mark-word { font-size: clamp(1.95rem, 8.2vw, 2.5rem); }
+  .shr-bead { width: 5px; height: 5px; margin: 0 .3em .16em; }
+  .shr-mark-line { width: 52px; margin-top: 10px; }
+  .shr-rule { height: 14px; margin: 12px auto 10px; }
+  .shr-bespoke { padding: 24px 16px 26px; }
+  .shr-empty { padding: 28px 18px 30px; }
+}

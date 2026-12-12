@@ -80,6 +80,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="arvex.css">
+  <link rel="stylesheet" href="shr.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -701,6 +702,8 @@
       <div class="success-check"><svg class="ico"><use href="#i-check"/></svg></div>
       <h2>طلبك اتسجل!</h2>
       <p class="success-no">رقم الطلب: <b id="orderNo" dir="ltr"></b></p>
+      <!-- شنط SHR: السطر ده بيظهر بس لو الطلب فيه شنطة من SHR (checkout.js) -->
+      <p class="success-shr" id="successShr" hidden>شغالين على شنطتك الخاصة اللي معمولة خصيصا ليك<span>كل شنطة بنعملها لوحدك بعد تأكيد الطلب، فبياخد شوية وقت أطول من المنتجات الجاهزة.</span></p>
       <p class="success-note" id="successNote">هنتواصل معاك على رقم واتساب المسجل لتأكيد الطلب وترتيب التوصيل.</p>
       <!-- خطوة الدفع الإلكتروني: بتظهر بس لو العميل اختار محفظة أو InstaPay -->
       <div class="success-pay" id="successPay" hidden>
