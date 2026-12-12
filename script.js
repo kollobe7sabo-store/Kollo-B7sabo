@@ -1852,6 +1852,13 @@ function pickFlavour(f) {
   renderFlavours();
   const e = $("pmFlavourError");
   if (e) e.hidden = true;
+  // منتج كل لون فيه صورة مخصوصة (ساعات Arvex): الصورة الكبيرة بتتغير مع اللون
+  const ci = modalProduct && modalProduct.colourImages;
+  if (ci) {
+    modalOptImg = ci[f] ? String(ci[f]) : "";
+    modalImg = 0;
+    renderGallery();
+  }
 }
 
 function pickSize(s) {
@@ -1928,6 +1935,13 @@ function openProduct(id) {
 
   renderSizes();
   renderFlavours();
+  // منتج بألوان ليها صور: النافذة بتفتح على أول لون عشان الصورة تبقى صح من الأول
+  if (p.colourImages) {
+    const firstColour = flavourOptions(p)[0] || "";
+    modalFlavour = firstColour;
+    modalOptImg = firstColour && p.colourImages[firstColour] ? String(p.colourImages[firstColour]) : "";
+    renderFlavours();
+  }
 
   $("pmDetails").textContent = p.details || p.desc;
   $("pmPolicies").innerHTML = policyHTML(p);   // سياسات الشحن والدفع عند الاستلام
@@ -2343,6 +2357,8 @@ document.addEventListener("click", (e) => {
     if (p && needsSizePick(p) && !sz) toggleSizePicks(id);
     // مقاسات بسعر واحد (الملابس): النافذة عشان يختار المقاس
     else if (p && hasSizes(p) && !sz) openProduct(id);
+    // منتج بألوان ليها صور: النافذة عشان يختار اللون الأول
+    else if (p && p.colourImages) openProduct(id);
     else addToCart(id, 1, sz);
   } else if (t.dataset.sizes) {
     toggleSizePicks(Number(t.dataset.sizes));

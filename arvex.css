@@ -49,6 +49,7 @@
 .arvex .card .price { color: var(--a-ink); }
 .arvex .card .old-price { color: var(--a-muted); }
 .arvex .card .add-btn { background: var(--a-ink); border-color: var(--a-ink); color: #F3F0EA; }
+.arvex .card .add-btn:hover { background: #2C2A31; border-color: #2C2A31; color: #F3F0EA; }
 .arvex .card .save-btn { background: var(--a-ink); color: #F3F0EA; }
 .arvex .card .badge { background: var(--a-ink); color: #F3F0EA; letter-spacing: .1em; }
 
@@ -82,6 +83,9 @@ body.on-arvex .header .cart-count { background: #EDE9E1; color: #17161A; }
 body.on-arvex .search-pop { background: rgba(23,22,26,.98); border-bottom-color: rgba(217,212,202,.35); }
 body.on-arvex .search { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(217,212,202,.4); }
 body.on-arvex .search::placeholder { color: rgba(255,255,255,.55); }
+/* الزراير الطايرة (واتساب والشكاوي) على صفحة Arvex بس: حبر غامق بدل البرتقالي */
+body.on-arvex .float-whats,
+body.on-arvex .float-feedback { background: #17161A; color: #F3F0EA; box-shadow: 0 6px 18px rgba(23,22,26,.35); }
 body.on-arvex .float-bar { background: #17161A; box-shadow: 0 8px 24px rgba(0,0,0,.3), 0 0 0 1px rgba(217,212,202,.35); }
 body.on-arvex #extraView { margin-top: 0; }
 
