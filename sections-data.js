@@ -71,6 +71,22 @@ const DORRA = {
   ]
 };
 
+// ---------- 3.5) Arvex watch (صفحة جوه الستور بهويتها: كريمي وأسود قريب) ----------
+//  أيقونتها في "تسوق بالبراند" بتفتح صفحتها (وكمان ?page=arvex). الهيدر (لوجو كلو، الحساب، البحث، العربة) زي ما هو.
+//  مفيش منتجات مكتوبة هنا خالص: منتجات الصفحة هي منتجات الستور العادية اللي البائع/البراند بتاعها "Arvex watch"
+//  (أو أي اسم في aliases تحت). يعني الساعات بتتضاف من لوحة الطلبات زي أي منتج، وبتظهر هنا لوحدها.
+//  لحد ما تتضاف أول ساعة، الصفحة بتعرض حالة فاضية نضيفة.
+//  url: (اختياري) لو Arvex عندها موقع خارجي اكتبه وهيظهر زرار "زيارة الموقع" في الصفحة. سيبه "" لو مفيش.
+const ARVEX = {
+  name: "Arvex watch",
+  aliases: ["Arvex", "ARVEX", "arvex watch", "Arvex Watch"],   // أي اسم منهم في خانة البراند/البائع بيدخل في الصفحة
+  strapline: "WATCH ELEGANT PRESENCE",                            // السطر الصغير المباعد الحروف تحت اللوجو (زي اللوجو بالظبط)
+  url: "",
+  logo: "images/arvex/logo.jpg",          // اللوجو الكامل (أرضيته نفس أرضية الصفحة فبيدوب فيها)
+  icon: "images/arvex/logo-icon.jpg",     // نسخة مربعة للدايرة في صف "تسوق بالبراند"
+  theme: { bg: "#E5E4E0", ink: "#17161A", muted: "#6E6A63", line: "#D9D4CA" }
+};
+
 // ---------- 4) الأطعمة الجاهزة (الطباخين) ----------
 //  لكل طباخ: id (إنجليزي من غير مسافات ومميز)، name، photo، bio، rating (تقييم ابتدائي من 5)، ratingCount
 //  dishes: أطباقه [{ name, image, price }]  (price تقريبي لحد ما تكتب الحقيقي، 0 = مش بيظهر سعر)
@@ -114,7 +130,8 @@ const COOK_TOP = { id: "", label: "الأكثر طلباً" };
 //  page: بيفتح صفحة جوه الستور ("malath" أو "dorra")، وبتظهر حتى من غير منتجات
 BRANDS.push(
   { name: MALATH.name, icon: "store", logo: MALATH.logo, page: "malath" },
-  { name: DORRA.name,  icon: "pearl", logo: DORRA.logo,  page: "dorra", fill: true }   // fill: اللوجو بيملا دايرة البراند
+  { name: DORRA.name,  icon: "pearl", logo: DORRA.logo,  page: "dorra", fill: true },  // fill: اللوجو بيملا دايرة البراند
+  { name: ARVEX.name,  icon: "clock", logo: ARVEX.icon,  page: "arvex", fill: true }   // Arvex: خلفية اللوجو كريمي فبيملا الدايرة
 );
 
 // ---------- 5) أقسام البقالة ----------

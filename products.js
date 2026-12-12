@@ -101,6 +101,7 @@ const CATEGORIES = [
   { id: "planners", name: "مذكرات", icon: "planner" },
   { id: "perfumes", name: "عطور", icon: "perfume" },
   { id: "bags", name: "شنط", icon: "bag" },
+  { id: "watches", name: "ساعات", icon: "clock" },   // براند الساعات (Arvex) — القسم بيختفي لوحده لحد أول منتج
   { id: "clothes", name: "ملابس", icon: "shirt" },
   { id: "beauty", name: "عناية وجمال", icon: "drop" },
   { id: "cleaning", name: "المنظفات", icon: "spray" },

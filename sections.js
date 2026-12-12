@@ -10,7 +10,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const PAGE_TYPES = ["dorra", "cooks", "cook", "malath", "malath-sec"];
+  const PAGE_TYPES = ["dorra", "cooks", "cook", "malath", "malath-sec", "arvex"];
 
   /* ---------- حاوية الصفحات الجديدة ---------- */
   const host = document.createElement("section");
@@ -35,12 +35,14 @@
       clearTimers();
       document.body.classList.remove("on-extra");
       document.body.classList.remove("on-malath");
+      document.body.classList.remove("on-arvex");
       return origRender.apply(this, arguments);
     }
     $("homeView").hidden = true;
     $("listView").hidden = true;
     document.body.classList.remove("is-home");
     document.body.classList.add("on-extra");
+    document.body.classList.remove("on-malath", "on-arvex");   // كل صفحة بتحط كلاسها هي
     if (typeof stopBanners === "function") stopBanners();
     clearInterval(bestTimer);
     updateHeader();
@@ -49,6 +51,7 @@
     if (view.type === "dorra") renderDorra();
     else if (view.type === "malath") renderMalath();
     else if (view.type === "malath-sec") renderMalathSec(view.id);
+    else if (view.type === "arvex") renderArvex();
     else if (view.type === "cooks") renderCooks();
     else renderCook(view.id);
     host.querySelectorAll("[data-xback]").forEach((b) => b.addEventListener("click", () => {
@@ -72,6 +75,9 @@
       } else if (b && b.page === "dorra") {
         e.stopImmediatePropagation();
         openList({ type: "dorra" });
+      } else if (b && b.page === "arvex") {
+        e.stopImmediatePropagation();
+        openList({ type: "arvex" });
       }
       return;
     }
@@ -193,6 +199,41 @@
     host.innerHTML = `<div class="malath" style="${style}">
       <div class="malath-hero malath-hero-sm"><button type="button" class="back-btn malath-back" data-xback="malath">→ أقسام ${esc(MALATH.name)}</button><h2>${esc(s.name)}</h2></div>
       <div class="container">${items.length ? `<div class="grid">${items.map((p) => cardHTML(p)).join("")}</div>` : `<p class="empty">منتجات ${esc(s.name)} هتتضاف قريباً.</p>`}</div>
+    </div>`;
+  }
+
+  /* =====================  Arvex watch  ===================== */
+  //  مفيش منتجات مكتوبة في الكود: الصفحة بتعرض منتجات الستور العادية اللي البراند/البائع بتاعها Arvex watch
+  //  (أي اسم في ARVEX.aliases)، فلما تتضاف ساعات من لوحة الطلبات بتظهر هنا لوحدها.
+  //  لحد ما تتضاف أول ساعة، بتظهر حالة فاضية نضيفة.
+  const arvexKey = (s) => String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim();
+  function arvexItems() {
+    const names = [ARVEX.name].concat(ARVEX.aliases || []).map(arvexKey).filter(Boolean);
+    return PRODUCTS.filter((p) => p && names.indexOf(arvexKey(brandOf(p))) >= 0 && !catHidden(p.category));
+  }
+  function renderArvex() {
+    const t = ARVEX.theme || {};
+    const style = `--a-bg:${esc(t.bg)};--a-ink:${esc(t.ink)};--a-muted:${esc(t.muted)};--a-line:${esc(t.line)};`;
+    document.body.classList.add("on-arvex");
+    const items = arvexItems();
+    host.innerHTML = `<div class="arvex" style="${style}">
+      <div class="arvex-hero">
+        <div class="container arvex-top"><button type="button" class="back-btn arvex-back" data-xback="home">→ الرئيسية</button></div>
+        <div class="arvex-logo">${ARVEX.logo ? `<img src="${esc(ARVEX.logo)}" alt="${esc(ARVEX.name)}">` : `<h2>${esc(ARVEX.name)}</h2>`}</div>
+        <span class="arvex-rule" aria-hidden="true"></span>
+        ${ARVEX.strapline ? `<p class="arvex-kicker">${esc(ARVEX.strapline)}</p>` : ""}
+        ${ARVEX.url ? `<a class="arvex-site" href="${esc(ARVEX.url)}" target="_blank" rel="noopener">زيارة موقع ${esc(ARVEX.name)}</a>` : ""}
+      </div>
+      <div class="container arvex-body">
+        <h3 class="arvex-title">الساعات</h3>
+        ${items.length
+          ? `<div class="grid">${items.map((p) => cardHTML(p)).join("")}</div>`
+          : `<div class="arvex-empty">
+              <p class="arvex-empty-t">لسه مفيش ساعات معروضة.</p>
+              <p class="arvex-empty-s">أول ما توصل أول دفعة هتظهر هنا بالسعر والتفاصيل. ولو مستعجل على ساعة معينة، كلّمنا.</p>
+              <a class="arvex-wa" href="${esc(waAskHref(false))}" target="_blank" rel="noopener">كلّمنا على واتساب</a>
+            </div>`}
+      </div>
     </div>`;
   }
 
@@ -520,7 +561,7 @@
 
   /* ---------- اللينك المباشر ?page=dorra  أو  ?page=cooks  أو  ?page=malath ---------- */
   const q = new URLSearchParams(location.search).get("page");
-  if (q === "dorra" || q === "cooks" || q === "malath") openList({ type: q });
+  if (q === "dorra" || q === "cooks" || q === "malath" || q === "arvex") openList({ type: q });
 
   /* =====================  صوت إتمام الطلب  ===================== */
   //  بيشتغل أول ما نافذة "تم الطلب" تظهر. الملف: ORDER_SOUND في sections-data.js
