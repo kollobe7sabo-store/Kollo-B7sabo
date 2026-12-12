@@ -11,7 +11,7 @@
   --a-line: #D9D4CA;        /* الخط الرفيع */
   background: var(--a-bg);
   color: var(--a-ink);
-  min-height: 78vh;
+  min-height: 100vh;   /* الصفحة بتاخد الشاشة كلها عشان الفوتر ميزاحمش المحتوى */
   padding-bottom: 46px;
   font-family: "Cairo", system-ui, sans-serif;
 }
