@@ -243,8 +243,10 @@ function setupStore() {
 }
 
 /* ---------- التصنيفات ---------- */
-// تصنيف مخفي مؤقتاً (hidden: true في products.js) → هو ومنتجاته مش بيظهروا
+// تصنيف مخفي مؤقتاً (hidden: true في products.js، أو من settings.js ← HIDDEN_SECTIONS) → هو ومنتجاته مش بيظهروا
 const catHidden = (id) => CATEGORIES.some((c) => c.id === id && c.hidden);
+// قسم متخفي: مفيش دخول ليه من لينك قديم ولا من بانر (صفحة الطباخين = قسم readyfood)
+const viewHidden = (v) => !!v && (v.type === "cat" ? catHidden(v.id) : (v.type === "cooks" || v.type === "cook") && catHidden("readyfood"));
 
 // التصنيف الفاضي (من غير منتجات) بيختفي لوحده لحد ما تضيف له منتجات
 const visibleCats = () => CATEGORIES.filter((c) => !c.hidden && !c.rowHidden && c.id !== "all" && (c.page || PRODUCTS.some((p) => p.category === c.id)));
@@ -370,11 +372,18 @@ function bannerInk(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#26352F" : "#F7F5F0";
 }
 
+// بانر متخفي من settings.js (STORE.hiddenBannerTitles) — بيتشال من العرض ومش بيتمسح من اللوحة
+function bannerHidden(b) {
+  const t = String((b && b.title) || "");
+  const list = typeof STORE !== "undefined" && Array.isArray(STORE.hiddenBannerTitles) ? STORE.hiddenBannerTitles : [];
+  return list.some((x) => x && t.indexOf(String(x)) >= 0);
+}
+
 // بانر العروض بيتضاف أول بانر طول ما العرض شغال، وبعدها البانرز العادية من BANNERS
 function bannerList() {
   const dyn = (window.KOLLO_CATALOG && KOLLO_CATALOG.bannersFor) ? KOLLO_CATALOG.bannersFor("kollo") : [];
-  if (dyn && dyn.length) return dyn;
-  const base = typeof BANNERS !== "undefined" ? BANNERS : [];
+  if (dyn && dyn.length) return dyn.filter((b) => !bannerHidden(b));
+  const base = (typeof BANNERS !== "undefined" ? BANNERS : []).filter((b) => !bannerHidden(b));
   if (!offerActive()) return base;
   return [
     { title: OFFER_CFG.name, text: `${OFFER_CFG.tagline} · لحد ${offerEnd()}`, cta: "شوف العروض", icon: "tag", style: "orange", go: { view: "offers" } },
@@ -468,6 +477,7 @@ function viewLabel(v) {
   return "الرئيسية";
 }
 function applyView(v) {
+  if (viewHidden(v)) v = { type: "home" };   // قسم متخفي: لينك قديم أو بانر مش بيودّي له
   view = v;
   searchTerm = "";
   $("searchInput").value = "";
@@ -1915,7 +1925,7 @@ function renderGallery() {
 
 function openProduct(id) {
   const p = PRODUCTS.find((x) => x.id === id);
-  if (!p) return;
+  if (!p || catHidden(p.category)) return;   // منتج قسم متخفي مش بيتفتح من أي مكان
   modalProduct = p;
   modalQty = 1;
   modalImg = 0;
@@ -2404,7 +2414,7 @@ function renderSuggestions(q) {
   if (!box) return;
   const t = normAr(q);
   if (t.length < 2) { box.hidden = true; box.textContent = ""; return; }
-  const hits = PRODUCTS.filter((p) => normAr(`${p.name} ${p.brand || ""}`).indexOf(t) >= 0).slice(0, 6);
+  const hits = PRODUCTS.filter((p) => !catHidden(p.category) && normAr(`${p.name} ${p.brand || ""}`).indexOf(t) >= 0).slice(0, 6);
   box.textContent = "";
   if (!hits.length) { box.hidden = true; return; }
   hits.forEach((p) => {
