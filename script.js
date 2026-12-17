@@ -246,7 +246,23 @@ function setupStore() {
 // تصنيف مخفي مؤقتاً (hidden: true في products.js، أو من settings.js ← HIDDEN_SECTIONS) → هو ومنتجاته مش بيظهروا
 const catHidden = (id) => CATEGORIES.some((c) => c.id === id && c.hidden);
 // قسم متخفي: مفيش دخول ليه من لينك قديم ولا من بانر (صفحة الطباخين = قسم readyfood)
-const viewHidden = (v) => !!v && (v.type === "cat" ? catHidden(v.id) : (v.type === "cooks" || v.type === "cook") && catHidden("readyfood"));
+// فيه عروض حقيقية تتعرض؟ (من اللوحة أو عرض الكود) — من غيرها صفحة العروض فاضية
+function realOffers() {
+  const catOffers = (window.KOLLO_CATALOG && KOLLO_CATALOG.offerItems) ? KOLLO_CATALOG.offerItems("kollo") : [];
+  return catOffers.length > 0 || offerActive();
+}
+const viewHidden = (v) => !!v && (
+  v.type === "cat" ? catHidden(v.id)
+  : (v.type === "cooks" || v.type === "cook") ? catHidden("readyfood")
+  : v.type === "offers" ? !realOffers()
+  : false
+);
+// زراير العروض (الهيدر والهيرو والفوتر): بتظهر بس لما يبقى فيه عروض حقيقية
+function syncOffersEntry() {
+  const on = realOffers();
+  // style.display مش hidden: بعض الأزرار عندها display في CSS بيغلب خاصية hidden
+  document.querySelectorAll('[data-view="offers"]').forEach((b) => { b.style.display = on ? "" : "none"; });
+}
 
 // التصنيف الفاضي (من غير منتجات) بيختفي لوحده لحد ما تضيف له منتجات
 const visibleCats = () => CATEGORIES.filter((c) => !c.hidden && !c.rowHidden && c.id !== "all" && (c.page || PRODUCTS.some((p) => p.category === c.id)));
@@ -857,6 +873,7 @@ function scheduleMiss(term, src) {
 }
 
 function renderProducts() {
+  syncOffersEntry();   // بعد ما كتالوج اللوحة يوصل، زراير العروض بتتظبط على الجديد
   pruneHiddenProducts();
   const term = searchTerm.trim().toLowerCase();
   const searching = !!term;
@@ -1104,6 +1121,7 @@ function addToCart(id, qty = 1, size = "", open = true, flavour = "") {
   else cart.push({ id, qty, size, flavour });
   saveCart();
   renderCart();
+  renderPmMin();
   // مش بنفتح السلة لوحدها: تنبيه صغير بينزل من فوق وبيختفي لوحده
   if (open) {
     cartToast();
@@ -1625,6 +1643,20 @@ function getTotals() {
   return typeof window.REF_ADJUST === "function" ? window.REF_ADJUST(out) : out;
 }
 
+// الحد الأدنى للطلب جنب زرار «أضف للسلة» في نافذة المنتج
+function renderPmMin() {
+  const box = $("pmMinNote");
+  if (!box) return;
+  const min = fataMin();
+  if (!(min > 0)) { box.hidden = true; return; }
+  const short = fataShort();
+  box.hidden = false;
+  box.classList.toggle("short", short > 0);
+  box.textContent = short > 0
+    ? `الحد الأدنى للطلب ${money(min)} — ناقصك ${money(short)}`
+    : `الحد الأدنى للطلب ${money(min)}`;
+}
+
 function renderCart() {
   syncCouponBox();
   syncUniNote();
@@ -1666,7 +1698,7 @@ function renderCart() {
   $("sumDelivery").textContent = t.free ? "مجاني" : money(t.delivery);
   // شريحة التوصيل: الزرار والنوت بتاع المسافة (مش في محافظة تانية ومش على سلة فاضية)
   const bb = $("bandBox");
-  if (bb) bb.hidden = !cart.length || isGovArea() || t.free;   // توصيل مجاني (ميعاد المدينة الجامعية أو كود): مفيش شريحة تتحدد
+  if (bb) bb.hidden = !cart.length || isGovArea() || t.free;   // توصيل مجاني بكود: مفيش شريحة تتحدد
   const bn = $("bandNote");
   if (bn && !isGovArea() && cart.length && !t.free) {
     bn.hidden = false;
@@ -1688,6 +1720,20 @@ function renderCart() {
   $("discountCode").textContent = appliedCoupon ? appliedCoupon.code : (t.discountLabel || "");
   $("sumDiscount").textContent = money(t.discount);
   $("sumTotal").textContent = money(t.total);
+  // الحد الأدنى للطلب: بيبان في السلة قبل الشيك أوت بدل ما العميل يمشي 5 خطوات ويترفض في الآخر
+  const mn = $("cartMinNote");
+  if (mn) {
+    const min = fataMin();
+    const short = fataShort();
+    if (!cart.length || !(min > 0)) mn.hidden = true;
+    else {
+      mn.hidden = false;
+      mn.classList.toggle("short", short > 0);
+      mn.textContent = short > 0
+        ? `الحد الأدنى للطلب ${money(min)} — ناقصك ${money(short)}`
+        : `الحد الأدنى للطلب ${money(min)} ✓`;
+    }
+  }
   renderCoupon(t);
   renderStreak(t);
   $("freeNote").textContent = t.note;
@@ -1883,6 +1929,7 @@ function openProduct(id) {
 
   renderGallery();
   updateSavedUI();
+  renderPmMin();
   $("productModal").hidden = false;
   $("productModal").querySelector(".modal-box").scrollTop = 0;
   document.body.style.overflow = "hidden";
@@ -1979,8 +2026,9 @@ function validate() {
   // أرقام مصرية: 01 + 9 أرقام (بنقبل الأرقام العربي كمان)
   const normalized = phone.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
   if (!/^01[0125]\d{8}$/.test(normalized)) { errors.push("رقم التليفون مش صحيح"); $("custPhone").classList.add("invalid"); }
+  // رقم الواتساب اختياري: بنفحصه بس لو العميل كتب حاجة (كان بيمنع الطلب وهو فاضي)
   const normalizedWhatsapp = whatsapp.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-  if (!/^01[0125]\d{8}$/.test(normalizedWhatsapp)) { errors.push("رقم واتساب مش صحيح"); $("custWhatsapp").classList.add("invalid"); }
+  if (normalizedWhatsapp && !/^01[0125]\d{8}$/.test(normalizedWhatsapp)) { errors.push("رقم واتساب مش صحيح"); $("custWhatsapp").classList.add("invalid"); }
   if (!area) { errors.push("اختار المنطقة"); $("custArea").classList.add("invalid"); }
   const gov = chosenGov();
   if (isGovArea() && !gov) { errors.push("اختار المحافظة"); $("custGov").classList.add("invalid"); }
