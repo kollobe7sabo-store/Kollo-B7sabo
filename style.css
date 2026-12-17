@@ -567,8 +567,6 @@ html[dir="ltr"] .drawer.open { transform: translateX(0); }
 .streak-msg { font-size: .85rem; color: var(--text); }
 .streak-warn { color: #a35e00; font-weight: 600; margin-top: 4px; }
 .streak .link-btn { display: block; margin-top: 8px; padding: 0; }
-.slot-hint { font-size: .82rem; color: var(--muted); margin: -4px 0 10px; }
-.slot-hint .ico { vertical-align: -.2em; }
 
 /* كود الخصم */
 .coupon { margin-top: 16px; }
@@ -1781,17 +1779,6 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .more-btn:active { transform: scale(.97); box-shadow: 0 4px 10px rgba(244, 123, 53, .35); }
 @media (max-width: 480px) { .more-btn { width: 100%; max-width: 320px; padding: 15px 20px; } }
 
-/* ---------- وعد التوصيل ---------- */
-.dPromise { display: flex; align-items: center; gap: 12px; margin: 14px auto 0; padding: 12px 14px;
-  border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
-.dPromise[hidden] { display: none; }
-.dPromise-ico { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center;
-  border-radius: 50%; background: rgba(37, 211, 102, .14); color: #0e8a48; flex: 0 0 auto; }
-.dPromise-ico .ico { width: 18px; height: 18px; }
-.dPromise-body { min-width: 0; }
-.dPromise-main { margin: 0; font-weight: 800; font-size: .95rem; color: var(--ink); }
-.dPromise-sub { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
-
 /* ---------- اطلب تاني ---------- */
 .again-btn { display: block; width: 100%; margin-top: 8px; font-family: inherit; font-weight: 800; font-size: .9rem;
   padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--accent); background: rgba(255,138,0,.06);
@@ -1895,7 +1882,7 @@ body.on-extra .float-whats { bottom: 98px !important; }
 
   /* ---------- خانات وجوا النوافذ ---------- */
   .pm-specs th, #productModal .pm-specs th, .fata-emoji { background: var(--surface-3); color: var(--muted); }
-  .pm-key-item, .rate-prompt, .sugg-item, .lsort-btns button, .band-btn, .dPromise,
+  .pm-key-item, .rate-prompt, .sugg-item, .lsort-btns button, .band-btn,
   .support-chips button, .uni-support-btn, .gsec-ico, .dorra-opt-ico, .deco-strip .ds-item,
   .prize-box, .unlock-box, .upsell-no, .soon-form input, .soon-keybox input, .soon-wa:hover,
   .success-pay .sp-line b, #productModal .qty-big, .malath-tile, .malath-logo,
@@ -1940,7 +1927,7 @@ body.on-extra .float-whats { bottom: 98px !important; }
 /* ---- الوضع الليلي: تعديلات تانية (نصوص كانت غامقة على أسطح فاتحة وبقت على أسطح غامقة) ---- */
 @media (prefers-color-scheme: dark) {
   #productModal .pm-price, .upsell-text, .upsell-no, .ref-head strong, .band-btn,
-  .cat-cta-btn2, .lsort-btns button, .dPromise-main, .harrow,
+  .cat-cta-btn2, .lsort-btns button, .harrow,
   #extraView .cooks-page .list-head h2, #extraView .cooks-page .back-btn { color: var(--text); }
   .wiz-back:hover { color: var(--text); border-color: var(--line); }
   .lsort-btns button.on { color: #1a1206; }

@@ -96,7 +96,6 @@
     }
     if (n === 3) {
       if (!$("custArea").value) return "اختار المنطقة";
-      if (isSlotArea($("custArea").value) && !deliverySlot) return "اختار ميعاد التوصيل";
       return "";
     }
     if (n === 4) return $("custAddress").value.trim().length < 6 ? "اكتب العنوان بالتفصيل" : "";
@@ -284,8 +283,6 @@
     showCouponMsg("");
     renderCart();
     $("orderForm").reset();
-    deliverySlot = "";
-    renderSlots();
     renderPayInfo();
     closeDrawer();
     showSuccess(orderId, payMethod, t.total, profileSaveFailed, bespokeBag);

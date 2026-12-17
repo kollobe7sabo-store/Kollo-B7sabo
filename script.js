@@ -382,7 +382,11 @@ function bannerHidden(b) {
 // بانر العروض بيتضاف أول بانر طول ما العرض شغال، وبعدها البانرز العادية من BANNERS
 function bannerList() {
   const dyn = (window.KOLLO_CATALOG && KOLLO_CATALOG.bannersFor) ? KOLLO_CATALOG.bannersFor("kollo") : [];
-  if (dyn && dyn.length) return dyn.filter((b) => !bannerHidden(b));
+  // لو كل بانرات اللوحة متخفية، بنرجع لبانرات الكود بدل ما الكاروسيل يفضل فاضي
+  if (dyn && dyn.length) {
+    const shown = dyn.filter((b) => !bannerHidden(b));
+    if (shown.length) return shown;
+  }
   const base = (typeof BANNERS !== "undefined" ? BANNERS : []).filter((b) => !bannerHidden(b));
   if (!offerActive()) return base;
   return [
@@ -824,32 +828,6 @@ function normAr(v) {
     .replace(/[أإآٱىئةؤء]/g, (c) => AR_FOLD[c])
     .toLowerCase()
     .trim();
-}
-
-/* ---------- وعد التوصيل: النهارده لحد 8م + عدّاد ---------- */
-// 8 مساءً = ميعاد رحلة المدينة الجامعية (FREE_SLOTS.times)، والطلب لازم يسبقها بـ 60 دقيقة.
-// بعد 8 بالليل الوعد بيتحول لبكرة تلقائياً، ومفيش أي حالة بتوعد بحاجة عدّت.
-const PROMISE = { hour: 20, minute: 0, leadMinutes: 60 };
-function promiseState(now) {
-  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), PROMISE.hour, PROMISE.minute);
-  const cutoff = new Date(t.getTime() - PROMISE.leadMinutes * 60000);   // 7 مساءً: آخر وقت للحجز في رحلة 8
-  const today = now < t;                                                 // لسه قبل 8 بالليل؟
-  const target = today ? t : new Date(t.getTime() + 86400000);
-  return { today, cutoff, target, ms: target - now, slotOpen: now < cutoff };
-}
-function renderDeliveryPromise(now) {
-  const box = $("dPromise");
-  if (!box) return;
-  const at = now || new Date();
-  const st = promiseState(at);
-  const h = Math.floor(st.ms / 3600000);
-  const m = Math.floor((st.ms % 3600000) / 60000);
-  box.hidden = false;
-  $("dPromiseMain").innerHTML = (st.today ? "التوصيل النهارده لحد 8م" : "التوصيل بكرة لحد 8م")
-    + ` · باقي <b>${h} ساعة ${m} دقيقة</b>`;
-  $("dPromiseSub").textContent = st.slotOpen
-    ? "رحلة المدينة الجامعية (بنات/شباب) الساعة 8 توصيلها مجاني — اطلب قبل 7م."
-    : "رحلة المدينة الجامعية بكرة الساعة 8 توصيلها مجاني — اطلب قبل 7م.";
 }
 
 // ---------- الترتيب + العدّاد + شوف المزيد ----------
@@ -1532,46 +1510,6 @@ function renderStreak(t) {
     <button type="button" class="link-btn" data-info="streak">اعرف أكتر عن السلسلة</button>`;
 }
 
-/* ---------- توصيل مجاني في مواعيد محددة (المدينة الجامعية) ---------- */
-// الإعدادات في آخر ملف products.js (FREE_SLOTS)
-const SLOT_CFG = typeof FREE_SLOTS !== "undefined" ? FREE_SLOTS : null;
-let deliverySlot = "";   // "" = لسه ما اختارش، "asap" = توصيل سريع، غير كده = مفتاح الميعاد
-
-const isSlotArea = (area) => !!SLOT_CFG && SLOT_CFG.areas.includes(area);
-const slotKey = (d) => `${dateKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-function slotLabel(d) {
-  const today = new Date();
-  const diff = Math.round(
-    (new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000
-  );
-  const day = diff === 0 ? "اليوم" : diff === 1 ? "بكرة" : `${d.getDate()}/${d.getMonth() + 1}`;
-  const h = d.getHours();
-  const m = d.getMinutes();
-  return `${day} الساعة ${h % 12 || 12}${m ? ":" + pad(m) : ""} ${h < 12 ? "صباحاً" : "مساءً"}`;
-}
-
-// أقرب 3 مواعيد لسه ينفع الطلب يلحقها (قبلها بـ leadMinutes على الأقل)
-function upcomingSlots() {
-  if (!SLOT_CFG) return [];
-  const now = new Date();
-  const times = [...SLOT_CFG.times].sort();
-  const out = [];
-  for (let day = 0; day < 3 && out.length < 3; day++) {
-    for (const t of times) {
-      const [h, m] = t.split(":").map(Number);
-      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, h, m);
-      if (at - now >= SLOT_CFG.leadMinutes * 60000) out.push(at);
-    }
-  }
-  return out.slice(0, 3);
-}
-
-function chosenSlot() {
-  if (!isSlotArea($("custArea").value) || !deliverySlot || deliverySlot === "asap") return null;
-  return upcomingSlots().find((s) => slotKey(s) === deliverySlot) || null;
-}
-
 // الدعم الاختياري: 5 / 10 / 15 جنيه. مش ملزم، وافتراضيًا صفر —
 // مفيش أي مبلغ بيتضاف للطلب غير لما العميل يختار بنفسه، وبيظهر سطر لوحده غير التوصيل.
 const SUPPORT_AMOUNTS = [5, 10, 15];
@@ -1632,26 +1570,6 @@ function askMyLocation() {
   }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
 }
 
-function renderSlots() {
-  syncUniNote();
-  const wrap = $("slotWrap");
-  wrap.hidden = !isSlotArea($("custArea").value);
-  if (wrap.hidden) {
-    if (deliverySlot) { deliverySlot = ""; renderCart(); }
-    return;
-  }
-  const slots = upcomingSlots();
-  const before = deliverySlot;
-  if (deliverySlot && deliverySlot !== "asap" && !slots.some((s) => slotKey(s) === deliverySlot)) deliverySlot = "";   // الميعاد فات
-  $("custSlot").innerHTML =
-    // خيار فاضي مخفي (مش ظاهر في القايمة): بيخلي العميل يختار بنفسه من غير سطر "اختار ميعاد التوصيل"
-    `<option value="" disabled hidden></option>` +
-    slots.map((s) => `<option value="${slotKey(s)}">${slotLabel(s)} (توصيل مجاني)</option>`).join("") +
-    `<option value="asap">توصيل سريع (رسوم التوصيل العادية)</option>`;
-  $("custSlot").value = deliverySlot;
-  if (before !== deliverySlot) renderCart();
-}
-
 // "محافظة أخرى" = التوصيل بسعر ثابت من settings.js (STORE.otherGovernorateFee)
 const GOV_AREA = "محافظة أخرى";
 const isGovArea = () => $("custArea") && $("custArea").value === GOV_AREA;
@@ -1678,9 +1596,7 @@ function getTotals() {
   // مفيش أي توصيل مجاني مربوط بمبلغ الطلب — اتشال خلاص، التوصيل بيتحسب عادي.
   const st = streakStatus();
   st.ok = !!STREAK_CFG && subtotal >= STREAK_CFG.minOrder;
-  const slot = chosenSlot();
-  const slotFree = !!slot;
-  const slotText = slot ? `${slotLabel(slot)} (توصيل مجاني)` : isSlotArea($("custArea").value) && deliverySlot === "asap" ? "توصيل سريع" : "";
+  const slotText = "";   // مفيش مواعيد توصيل مجاني خلاص — التوصيل بيتحسب بشريحة المسافة أو السلسلة أو الكود
 
   let delivery = base;
   let reason = "";
@@ -1695,14 +1611,12 @@ function getTotals() {
     const f = streakFee(st.day);
     if (f < delivery) { delivery = f; reason = "streak"; }
   }
-  if (slotFree) { delivery = 0; reason = "slot"; }
   // كود التوصيل المجاني (زي OPENING): بيصفّر التوصيل بس، وأسعار المنتجات زي ما هي
   if (hasItems && appliedCoupon && appliedCoupon.freeDelivery) { delivery = 0; reason = "coupon"; }
   if (!hasItems) { delivery = 0; reason = ""; }
 
   let note = "";
-  if (reason === "slot") note = "توصيل مجاني لأنك اخترت ميعاد من مواعيد التوصيل المجاني";
-  else if (reason === "streak") note = delivery === 0 ? "التوصيل مجاني بسبب سلسلة طلباتك" : `خصم السلسلة: التوصيل ${money(delivery)} بدل ${money(base)}`;
+  if (reason === "streak") note = delivery === 0 ? "التوصيل مجاني بسبب سلسلة طلباتك" : `خصم السلسلة: التوصيل ${money(delivery)} بدل ${money(base)}`;
   else if (reason === "coupon") note = `توصيل مجاني بكود ${appliedCoupon.code}`;
 
   const out = { subtotal, discount, donation, delivery, total: subtotal - discount + delivery + donation, free: hasItems && delivery === 0, note, streak: st, slotText };
@@ -1781,7 +1695,6 @@ function renderCart() {
 
 /* ---------- فتح وقفل السلة ---------- */
 function openDrawer() {
-  renderSlots();   // نحدّث المواعيد والسلسلة على حسب الوقت الحالي
   renderCart();
   $("drawer").classList.add("open");
   $("drawer").setAttribute("aria-hidden", "false");
@@ -2052,8 +1965,7 @@ const PAY_LABELS = {
 
 /* ---------- إرسال الطلب ---------- */
 function validate() {
-  renderSlots();   // لو الميعاد المختار فات مع الوقت بيتصفّر
-  const fields = ["custName", "custPhone", "custWhatsapp", "custArea", "custAddress", "custSlot"];
+  const fields = ["custName", "custPhone", "custWhatsapp", "custArea", "custAddress"];
   fields.forEach((id) => $(id).classList.remove("invalid"));
 
   const errors = [];
@@ -2073,7 +1985,6 @@ function validate() {
   const gov = chosenGov();
   if (isGovArea() && !gov) { errors.push("اختار المحافظة"); $("custGov").classList.add("invalid"); }
   else $("custGov").classList.remove("invalid");
-  if (isSlotArea(area) && !deliverySlot) { errors.push("اختار ميعاد التوصيل"); $("custSlot").classList.add("invalid"); }
   if (address.length < 6) { errors.push("اكتب العنوان بالتفصيل"); $("custAddress").classList.add("invalid"); }
 
   // محافظة تانية: المنطقة بتتسجل بالمحافظة، والعنوان بيتكتب فيه "المركز: هنتفق عليه"
@@ -2260,8 +2171,6 @@ function finalizeOrder(data) {
   showCouponMsg("");
   renderCart();
   $("orderForm").reset();
-  deliverySlot = "";
-  renderSlots();
   renderPayInfo();
   closeDrawer();
 }
@@ -2405,9 +2314,6 @@ document.addEventListener("keydown", (e) => {
   else if (modalProduct && e.key === "ArrowRight") shiftModalImage(-1);
 });
 
-renderDeliveryPromise();
-setInterval(() => renderDeliveryPromise(), 30000);
-
 // اقتراحات البحث: من أول حرفين، بالحروف المطبّعة (جبنه = جبنة) واسم البراند داخل البحث
 function renderSuggestions(q) {
   const box = $("suggBox");
@@ -2484,7 +2390,7 @@ const fataContinue = () => {
 };
 $("fataGo").addEventListener("click", fataContinue);
 $("fataSkip").addEventListener("click", fataContinue);
-$("custArea").addEventListener("change", () => { syncGov(); renderSlots(); renderCart(); });
+$("custArea").addEventListener("change", () => { syncGov(); renderCart(); });
 
 // الدعم الاختياري: دوسة على 5 أو 10 أو 15 بتضيفها، ودوسة تانية على نفس الرقم بتشيلها (يرجع صفر)
 if ($("supportChips")) {
@@ -2501,7 +2407,6 @@ if ($("supportChips")) {
 // زرار «حدد مكاني»: بيطلب إذن المكان ويحسب شريحة التوصيل
 if ($("bandBtn")) $("bandBtn").addEventListener("click", askMyLocation);
 if ($("custGov")) $("custGov").addEventListener("change", () => { renderCart(); });
-$("custSlot").addEventListener("change", (e) => { deliverySlot = e.target.value; renderCart(); });
 if ($("cartToastClose")) $("cartToastClose").addEventListener("click", hideCartToast);
 
 // ربط المنتجات: "نعم" بتضيف المنتج المرتبط و"لا" بتقفل بس
@@ -2525,7 +2430,6 @@ setupStore();
 renderProducts();
 renderCart();
 renderPayInfo();
-renderSlots();
 
 
 /* ---------- شريط زينة في السلة والطلب: لوجوهات براندات البقالة بتتبدّل لوحدها (للزينة بس) ---------- */
