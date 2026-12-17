@@ -3,11 +3,13 @@
    مستوحى من ستايل Browَns: هيرو غامق بخط ضخم، كروت نضيفة
    بحدود رفيعة، ليبلز مونو صغيرة، وسلة على شكل فاتورة.
    الهوية: كحلي غامق (من اللوجو) · عاجي · برتقالي
+   الوضع الليلي في آخر الملف (بيشتغل لوحده مع إعداد الموبايل).
    ============================================================ */
 :root {
   --ink: #26352F;            /* الأخضر الغامق: الهيرو والفوتر والأزرار */
   --ink-2: #2e4038;          /* كحلي أفتح شوية للأسطح الغامقة */
   --cream: #F7F5F0;          /* العاجي: خلفية الموقع */
+  --bg: #F7F5F0;             /* خلفية الصفحة (بتتغيّر لوحدها في الوضع الليلي) */
   --paper: #ffffff;          /* ورق أفتح: الكروت والفاتورة */
   --accent: #f47b35;         /* البرتقالي (من اللوجو) */
   --accent-dark: #dc661f;
@@ -30,7 +32,7 @@ html { scroll-behavior: smooth; }
 
 body {
   font-family: var(--font);
-  background: var(--cream);
+  background: var(--bg);
   color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -1827,3 +1829,126 @@ body.on-extra .float-whats { bottom: 98px !important; }
 .service-row span, .service-row b { text-decoration: line-through; color: var(--muted); font-weight: 600; }
 .service-row b { font-size: .95rem; }
 .order-struck { text-decoration: line-through; color: var(--muted); }
+
+/* ============================================================
+   الوضع الليلي — كلو بحسابو
+   بيشتغل لوحده مع إعداد الموبايل (prefers-color-scheme: dark)، من غير زرار
+   ومن غير أي جافاسكريبت، فالمتصفح بيطبّق اللون قبل أول رسمة للصفحة (مفيش وميض فاتح).
+
+   الفكرة (مش عكس الألوان): الصفحة أغمق حاجة، والكارت أفتح منها،
+   وأي حاجة بتطلع فوق الصفحة (الدرج، النافذة، القايمة، التنبيه) أفتح من الكارت،
+   عشان تحس إنها أقرب للقارئ. البرتقالي هو نفسه (عدّى التباين 5.4:1 على الأسطح الغامقة).
+
+   صور المنتجات: خلفيتها بيضا من الاستوديو، فسايبينها زي ما هي كأنها "بلاطة" فاتحة
+   على الكارت الغامق — ألوان المنتج بتفضل مظبوطة زي ما هي، وبنخفّف اللمعة 3% بس.
+   ============================================================ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;          /* السكرول والإنبوتس الأصلية تبقى غامقة */
+    --bg: #0F1411;               /* الصفحة */
+    --paper: #181F1B;            /* الكروت */
+    --surface-2: #222A25;        /* اللي بيطلع فوق الصفحة: الدرج والنوافذ */
+    --surface-3: #2B342E;        /* اللي جوه النافذة: خانات وشرايط */
+    --plate: #F2EFE8;            /* بلاطة صورة المنتج — فاتحة في الوضعين */
+    --text: #F2EFE8;
+    --muted: #9FAAA4;
+    --line: rgba(242, 239, 232, .13);
+    --line-dark: rgba(242, 239, 232, .18);
+    --accent-dark: #FF9052;      /* البرتقالي الغامق في الفاتح بيبقا فاتح هنا */
+    --green: #35C878;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .55);
+    --ink: #26332D;              /* الأسطح الغامقة (الهيرو/الفوتر) تفضل أفتح من الصفحة */
+    --ink-2: #2E4038;
+  }
+
+  body { background: var(--bg); color: var(--text); }
+  ::selection { color: #1a1206; }
+
+  /* ---------- أسطح الصفحة ---------- */
+  .header.solid { background: rgba(24, 31, 27, .92); }
+  .home-content, #listView, .showroom, .grid, .hscroll { background: transparent; }
+  .day-line, .sec-title { color: var(--text); }
+
+  /* ---------- الكروت ---------- */
+  .cat-tile { background: var(--paper); border-color: var(--line); }
+  .cat-tile:hover, .cat-tile:active { background: var(--surface-3); border-color: var(--line); color: var(--text); }
+  .card { color: var(--text); }
+  .badge { color: #1a1206; }
+
+  /* صور المنتجات: بلاطة فاتحة + إطار رفيع دافي، ولمعة أقل شوية */
+  .p-img img { filter: brightness(.97); box-shadow: 0 14px 30px rgba(0, 0, 0, .55); }
+  .card:hover .p-img img, .card:focus-within .p-img img { box-shadow: 0 26px 44px rgba(0, 0, 0, .6); }
+  .ci-img, .gallery-main, .thumb, .gift-prod, #productModal .gallery-main, #productModal .thumb {
+    background: var(--plate); border-color: rgba(242, 239, 232, .16);
+  }
+  #productModal .gallery { background: linear-gradient(180deg, #202823 0%, #1B221E 100%); }
+
+  /* ---------- اللي بيطلع فوق الصفحة (أفتح من الكارت) ---------- */
+  .drawer { background: var(--surface-2); box-shadow: 0 0 60px rgba(0, 0, 0, .6); }
+  .modal-box, .gift-box { background: var(--surface-2); border-color: var(--line); }
+  .summary { background: var(--paper); }
+  .summary::before, .summary::after { background: var(--surface-2); }
+  #productModal .modal-box { background: var(--surface-2); }
+  #productModal .pm-actions { background: var(--surface-2); box-shadow: 0 -10px 22px rgba(0, 0, 0, .35); }
+  .overlay { background: rgba(0, 0, 0, .62); }
+  .modal { background: rgba(0, 0, 0, .62); }
+
+  /* ---------- خانات وجوا النوافذ ---------- */
+  .pm-specs th, #productModal .pm-specs th, .fata-emoji { background: var(--surface-3); color: var(--muted); }
+  .pm-key-item, .rate-prompt, .sugg-item, .lsort-btns button, .band-btn, .dPromise,
+  .support-chips button, .uni-support-btn, .gsec-ico, .dorra-opt-ico, .deco-strip .ds-item,
+  .prize-box, .unlock-box, .upsell-no, .soon-form input, .soon-keybox input, .soon-wa:hover,
+  .success-pay .sp-line b, #productModal .qty-big, .malath-tile, .malath-logo,
+  .m-hscroll .card, .dorra .card { background: var(--surface-3); border-color: var(--line); }
+  .succe { background: var(--surface-3); border-color: var(--line); }
+  .ref-card { background: var(--surface-2); border-color: var(--line); }
+  .ref-link, .ref-friend, .gift-tag, .ref-used-tag, .ref-code, .prize-code, .prize-ok, .gift-ok {
+    background: var(--surface-3); color: var(--text); border-color: var(--line);
+  }
+  .streak, .pay-info, .st-you, .fata-msg { background: rgba(244, 123, 53, .10); color: var(--text); }
+  .ph { background: repeating-linear-gradient(45deg, #232B26, #232B26 10px, #2B342E 10px, #2B342E 20px); color: var(--muted); }
+  .acc-bar { background: var(--surface-3); }
+
+  /* ---------- النصوص ---------- */
+  .soon-title, .soon-offer, .soon-hi, .soon-google, .soon-wa, .soon-keylink,
+  .success-pay .copy-btn, .pm-rating .rt-avg, .rate-prompt .rp-title, .pm-key-item b,
+  .pm-full > summary, .pkg-box h2, .acc-google, .ref-link, .ref-friend,
+  .ref-code, .prize-code, .prize-ok, .gift-ok, .soon-form input, .soon-keybox input { color: var(--text); }
+  .soon-text, .soon-link, .soon-small, .p-sizenote, .pm-sizenote, .success-pay .sp-note,
+  .pm-rating .rt-lab, .pm-rating .rt-msg, .pm-rating .rt-lock, .cmt-lock,
+  .rate-prompt .rp-name, .rate-prompt .rp-later, .pm-key-item small,
+  .pkg-price s, .pkg-end { color: var(--muted); }
+  .ci-remove, .coupon-row button.remove, .coupon-msg.err, .error, .pm-stock.out,
+  .size-error, .soon-err, .cmt-msg, .fb-msg, .prize-kicker.warn,
+  #productModal .pm-stock.out { color: #FF8A7A; }
+  .coupon-row button.remove, .invalid { border-color: #FF8A7A; }
+  .pm-rating .rt-star, .rate-prompt .rp-stars button { color: rgba(242, 239, 232, .25); }
+  .acc-box.is-ok p { color: #35C878; }
+  .acc-box { background: var(--paper); border-color: var(--line); }
+
+  /* ---------- خانات الإدخال والأزرار ---------- */
+  input, select, textarea { background: var(--surface-3); color: var(--text); border-color: var(--line); }
+  input::placeholder, textarea::placeholder { color: rgba(242, 239, 232, .38); }
+  .btn, .acc-logout, .acc-google { border-color: var(--line); }
+  .f-link, .footer a { color: var(--cream); }
+
+  /* ---------- صفحات المحتوى ---------- */
+  .policy-page, .privacy-page, .legal-page { background: var(--bg); color: var(--text); }
+  .soon-page { background: var(--bg); color: var(--text); }
+}
+
+/* ---- الوضع الليلي: تعديلات تانية (نصوص كانت غامقة على أسطح فاتحة وبقت على أسطح غامقة) ---- */
+@media (prefers-color-scheme: dark) {
+  #productModal .pm-price, .upsell-text, .upsell-no, .ref-head strong, .band-btn,
+  .cat-cta-btn2, .lsort-btns button, .dPromise-main, .harrow,
+  #extraView .cooks-page .list-head h2, #extraView .cooks-page .back-btn { color: var(--text); }
+  .wiz-back:hover { color: var(--text); border-color: var(--line); }
+  .lsort-btns button.on { color: #1a1206; }
+  .pay:has(input:checked) { background: var(--surface-3); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .add-btn { border-color: rgba(242, 239, 232, .16); }
+  .add-btn:disabled { background: var(--surface-3); border-color: var(--line); color: var(--muted); }
+  .pm-cat, #productModal .pm-cat { color: var(--accent); }
+  .pm-help a, .co-help a { color: var(--accent); }
+  .cat-cta-btn { background: var(--surface-3); color: var(--text); }
+  .cat-cta-wa { background: #25D366; color: #06331B; }
+}
