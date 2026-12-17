@@ -1952,3 +1952,26 @@ body.on-extra .float-whats { bottom: 98px !important; }
   .cat-cta-btn { background: var(--surface-3); color: var(--text); }
   .cat-cta-wa { background: #25D366; color: #06331B; }
 }
+
+/* ---- الوضع الليلي: أزرار القفل في النوافذ ----
+   زرار قفل نافذة المنتج كان دايرة بيضا ثابتة وعلامة القفل بلون النص (عاجي في الوضع الليلي) = مش بتتبان.
+   نفس الزرار موجود في نافذة الحساب والستريك والفاتورة والشكاوي والباكدج، فالتعديل هنا بيغطيهم كلهم. */
+@media (prefers-color-scheme: dark) {
+  .modal-close {
+    background: var(--surface-3);
+    color: var(--text);
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+  }
+  .modal-close:hover { background: var(--accent); color: #1a1206; border-color: var(--accent); }
+  /* دي أقوى من القاعدة البيضا الثابتة بتاعة نافذة المنتج */
+  #productModal .modal-close { background: var(--surface-3); }
+}
+
+/* ---- الفقاعات العايمة (واتساب + الشكاوي) ----
+   لو صف منتجات أو براندات واقف تحتها بنخفيها، عشان متغطيش أسماء المنتجات.
+   بترجع لوحدها أول ما الصف يبعد (rows.js). */
+.float-whats, .float-feedback { transition: opacity .18s ease, transform .18s ease; }
+body.bubbles-away .float-whats, body.bubbles-away .float-feedback {
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+}
