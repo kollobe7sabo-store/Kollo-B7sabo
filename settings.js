@@ -129,3 +129,31 @@ var storeSocial = {
   facebook: "https://www.facebook.com/share/1HofaqrNYK/",
   tiktok: "https://www.tiktok.com/@kollo_be7sabo"
 };
+
+// ---------- 7) حاجات متخفية في الستور (مخفي مش ممسوح) ----------
+//  كل حاجة هنا بتختفي من غير ما تتمسح: المنتجات في products.js والأقسام في sections-data.js
+//  بتفضل زي ما هي، وأول ما ترجّع المفتاح لـ false بترجع تظهر تاني لوحدها.
+//
+//  hiddenSections: أي قسم مكتوب هنا بـ true:
+//    - بيتشال من شبكة التصنيفات في الرئيسية.
+//    - منتجاته مش بتظهر في البحث ولا الاقتراحات ولا البراندات ولا العروض ولا المقترحات ولا الأكثر مبيعاً.
+//    - مش بيتفتح من لينك قديم (زي ?page=cooks).
+//  hiddenBannerTitles: عنوان أي بانر في الكاروسيل بيتشال من العرض (الكلام ده على البانرات
+//    اللي بتتعدل من لوحة الطلبات، فبنشيلها بالعنوان بتاعها).
+const HIDDEN_SECTIONS = {
+  grocery: true,     // منتجات البقالة — مقفولة 17/12/2026 لحد ما نقدر نخزّن بقالة بجد
+  readyfood: true    // أطعمة جاهزة — صفحة الطباخين لسه من غير منتجات حقيقية
+};
+const HIDDEN_BANNER_TITLES = ["عروض رمضان"];   // بانر "قريباً" اللي كان أول الكاروسيل
+STORE.hiddenSections = HIDDEN_SECTIONS;
+STORE.hiddenBannerTitles = HIDDEN_BANNER_TITLES;
+
+// بنحوّل المفاتيح دي لـ hidden: true على التصنيف نفسه، فالموقع كله (script.js وrecommend.js)
+// بيشيله من أي مكان بيعرض تصنيفات أو منتجات، من غير أي تعديل في products.js.
+try {
+  if (typeof CATEGORIES !== "undefined") {
+    CATEGORIES.forEach(function (c) {
+      if (c && HIDDEN_SECTIONS[c.id]) c.hidden = true;
+    });
+  }
+} catch (e) { console.warn("Kollo: الأقسام المتخفية", e); }
