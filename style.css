@@ -1962,3 +1962,12 @@ body.on-extra .float-whats { bottom: 98px !important; }
 body.bubbles-away .float-whats, body.bubbles-away .float-feedback {
   opacity: 0; pointer-events: none; transform: translateY(8px);
 }
+
+/* ---- الحد الأدنى للطلب: سطر في السلة وجنب زرار الإضافة ---- */
+.min-note { margin: 8px 0 0; font-size: .82rem; font-weight: 700; color: var(--muted); }
+.min-note.short { color: #B4471B; }
+.min-note.pm-min { margin: 10px 2px 0; text-align: center; }
+@media (prefers-color-scheme: dark) {
+  .min-note { color: var(--muted); }
+  .min-note.short { color: var(--accent-dark); }
+}

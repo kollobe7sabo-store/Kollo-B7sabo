@@ -187,6 +187,8 @@
     "اكتب اسمك": "Enter your name",
     "رقم التليفون": "Phone number",
     "رقم واتساب للتواصل": "WhatsApp number",
+    "رقم واتساب للتواصل (اختياري)": "WhatsApp number (optional)",
+    "لو مختلف عن رقم التليفون": "If different from your phone number",
     "المنطقة": "Area",
     "اختار المنطقة": "Choose your area",
     "موعد التوصيل": "Delivery time",

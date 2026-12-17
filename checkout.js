@@ -54,7 +54,7 @@
       body.appendChild(document.createElement("br"));
       body.appendChild(document.createTextNode(`التليفون: ${p.phone}`));
       body.appendChild(document.createElement("br"));
-      body.appendChild(document.createTextNode(`واتساب: ${p.whatsapp}`));
+      if (p.whatsapp) body.appendChild(document.createTextNode(`واتساب: ${p.whatsapp}`));
       body.appendChild(document.createElement("br"));
       body.appendChild(document.createTextNode(`${p.area}${p.slotText ? " — " + p.slotText : ""}`));
       body.appendChild(document.createElement("br"));
@@ -92,6 +92,7 @@
       const p = $("custPhone").value.trim().replace(/[\s-]/g, "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
       if (!/^01[0125]\d{8}$/.test(p)) return "رقم التليفون مش صحيح";
       const whatsapp = $("custWhatsapp").value.trim().replace(/[\s-]/g, "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      if (!whatsapp) return "";   // اختياري: مفيش رقم واتساب مكتوب، مفيش خطأ
       return /^01[0125]\d{8}$/.test(whatsapp) ? "" : "رقم واتساب مش صحيح";
     }
     if (n === 3) {
