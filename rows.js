@@ -153,4 +153,42 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+
+  /* ---------- الفقاعات العايمة (واتساب + الشكاوي) ----------
+     لو صف منتجات أو براندات واقف تحتها، بنخفيها عشان متغطيش اسم منتج أو براند
+     (كانت بتغطي تايل براند في الرئيسية). بترجع لوحدها أول ما الصف يبعد.
+     مستنية أي سكرول أو تغيير في الصفحة، وبتعيد الفحص كل شوية عشان الصفوف اللي بتترسم بعدين. */
+  (function () {
+    let raf = 0;
+    function zone() {
+      let z = null;
+      document.querySelectorAll(".float-whats, .float-feedback").forEach((b) => {
+        const q = b.getBoundingClientRect();
+        if (!q.width || !q.height) return;
+        z = z
+          ? { top: Math.min(z.top, q.top), bottom: Math.max(z.bottom, q.bottom), left: Math.min(z.left, q.left), right: Math.max(z.right, q.right) }
+          : { top: q.top, bottom: q.bottom, left: q.left, right: q.right };
+      });
+      return z;
+    }
+    function anyRowUnder() {
+      const z = zone();
+      if (!z) return false;
+      return Array.prototype.some.call(document.querySelectorAll(".hscroll, .brand-row"), (row) => {
+        const b = row.getBoundingClientRect();
+        if (!b.width || !b.height) return false;
+        return b.bottom > z.top && b.top < z.bottom && b.right > z.left && b.left < z.right;
+      });
+    }
+    function sync() {
+      raf = 0;
+      const away = anyRowUnder();
+      if (document.body.classList.contains("bubbles-away") !== away) document.body.classList.toggle("bubbles-away", away);
+    }
+    function queue() { if (!raf) raf = requestAnimationFrame(sync); }
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    setInterval(queue, 900);
+    queue();
+  })();
 })();
