@@ -112,3 +112,21 @@ th.num,td.num{text-align:center}
 .chip-c{background:#eef3ef;color:var(--primary);border-radius:8px;padding:3px 8px;font-size:.78rem;font-weight:700;white-space:nowrap}
 .warn-cell{color:#a8621b;font-weight:700}
 .k-in{width:88px;padding:5px 6px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;background:#fff}
+
+/* ---------- الوضع الليلي (بيشتغل مع إعداد الموبايل) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0F1411; --card: #181F1B; --text: #F2EFE8; --muted: #9FAAA4;
+    --border: rgba(242,239,232,.14); --primary: #26332D; --primary-dark: #1B2320;
+    --accent: #F47B35; --accent-dark: #FF9052; --good: #35C878; --bad: #FF8A7A;
+  }
+  input, select { background: var(--card); color: var(--text); }
+  .btn { background: var(--card); color: var(--text); }
+  .top .muted, .tabs button { color: #B9C4BE; }
+  .tabs button.on { color: #fff; }
+  .box h3 { color: var(--text); }
+  .login-card h1 { color: var(--text); }
+  table th { background: var(--primary-dark); color: var(--text); }
+  tr:hover td { background: rgba(242,239,232,.04); }
+}

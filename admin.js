@@ -232,7 +232,7 @@
     $("panel").hidden = !ok;
     $("notAdmin").hidden = true;
     $("tabs").hidden = false;
-    if (ok) { loadMarketerNames(); startLive(); }
+    if (ok) { loadMarketerNames(); loadCatalogPrices(); startLive(); }
     else {
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
       if (u) { $("myUid").textContent = u.uid; $("notAdmin").hidden = false; }
@@ -343,6 +343,110 @@
       }
     } catch (e) { console.warn(e); }
     stamping = false;
+  }
+
+  /* ---------- تحذير «السعر متعدّل» ----------
+     قواعد Firestore بتراجع كل حاجة في الطلب إلا إن سعر البند = سعر المنتج في الكتالوج،
+     فأي حد يقدر يبعت طلب بأسعار أقل من اللي في الستور. هنا بنقارن سعر كل بند بسعر الكتالوج
+     الحالي لنفس المنتج ونفس المقاس، ولو البند أقل بأكتر من جنيه بنعلّم الكارت.
+     مصدر السعر: تعديلات لوحة الطلبات (catalog/{id}) الأول، وإلا سعر products.js.
+     وبنطبق خصم باند العروض (offerPercent) لأن العميل بيدفع السعر بعد الخصم.
+     الطلب اللي اتعمل قبل آخر تعديل على المنتج مش بنقارنه (السعر كان ممكن يكون مختلف ساعته)،
+     والتحذير للطلبات اللي لسه «جديد» — يعني قبل ما الأدمن يدوس «اتأكد».
+     لو الكتالوج ماقدرناش نقراه، مفيش تحذير خالص (أحسن من إنذار غلط على طلب سليم). */
+  const PRICE_TOLERANCE = 1;        // جنيه واحد فرق مسموح (تقريب)
+  let catPrices = null;             // { "23": { price, sizes, variants, pct, updatedAt } } — null = لسه
+  let catPricesAsked = false;
+
+  function loadCatalogPrices() {
+    if (catPricesAsked) return;
+    catPricesAsked = true;
+    db.collection("catalog").get().then((s) => {
+      const m = {};
+      s.docs.forEach((d) => {
+        const v = d.data() || {};
+        m[d.id] = {
+          price: Number(v.price) || 0,
+          sizes: Array.isArray(v.sizeList) && v.sizeList.length ? v.sizeList : (Array.isArray(v.sizes) && v.sizes.length ? v.sizes : null),
+          variants: Array.isArray(v.variants) && v.variants.length ? v.variants : null,
+          pct: (v.inOffers === true && Number(v.offerPercent) > 0) ? Number(v.offerPercent) : 0,
+          updatedAt: v.updatedAt && typeof v.updatedAt.toMillis === "function" ? v.updatedAt.toMillis() : 0
+        };
+      });
+      catPrices = m;
+      render();
+    }).catch((e) => { console.warn("Kollo admin: أسعار الكتالوج", e); catPrices = null; });
+  }
+
+  // أحجام/مقاسات المنتج زي ما الستور بيعرضها (نفس منطق sizeOptions في script.js)
+  function normSizesOf(p) {
+    if (!p) return [];
+    if (Array.isArray(p.sizes) && p.sizes.length) {
+      return p.sizes.map((x) => (x && typeof x === "object"
+        ? { label: String(x.label || ""), price: Number(x.price) || 0 }
+        : { label: String(x), price: Number(p.price) || 0 })).filter((o) => o.label);
+    }
+    const v = Array.isArray(p.variants) ? p.variants.filter((x) => x && x.label) : [];
+    if (!v.length) return [];
+    const prices = v.map((x) => Number(x.price) || 0);
+    if (v.length > 1 && prices.every((x) => x === prices[0])) return [];   // أسعار واحدة = نكهات مش أحجام
+    return v.map((x) => ({ label: String(x.label), price: Number(x.price) || 0 }));
+  }
+
+  // سعر الكتالوج المتوقع لبند في الطلب. null = مش قادرين نحدده (منتج مجهول، أو اتعدّل بعد الطلب)
+  function expectedLinePrice(line, createdMs) {
+    if (!line || line.id === undefined || line.id === null) return null;
+    if (!catPrices) return null;
+    const pid = String(line.id);
+    const e = catPrices[pid] || null;
+    if (e && e.updatedAt && createdMs && e.updatedAt > createdMs) return null;
+    const code = (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS))
+      ? PRODUCTS.find((x) => String(x.id) === pid) : null;
+    if (!code && !e) return null;
+    const base = (e && e.price > 0) ? e.price : (code ? Number(code.price) || 0 : 0);
+    // الأحجام: اللي في اللوحة بيغلب اللي في الكود
+    let opts = [];
+    if (e && Array.isArray(e.sizes) && e.sizes.length) {
+      opts = e.sizes.map((x) => (x && typeof x === "object"
+        ? { label: String(x.label || ""), price: Number(x.price) || 0 }
+        : { label: String(x), price: base })).filter((o) => o.label && o.price > 0);
+    } else if (code) {
+      opts = normSizesOf(code);
+    }
+    // منتج بنكهات بس (كل النكهات بسعر واحد): السعر كان على المنتج
+    const variants = (e && Array.isArray(e.variants) && e.variants.length) ? e.variants : (code && Array.isArray(code.variants) ? code.variants : null);
+    const size = String(line.size || "");
+    let price;
+    const hit = opts.find((o) => o.label === size);
+    if (hit) price = hit.price;                                    // نفس المقاس اللي في الطلب
+    else if (opts.length) price = opts[0].price;                   // نفس احتياطي sizePrice في الستور
+    else if (variants && variants.length) price = Math.min.apply(null, variants.map((x) => Number(x && x.price) || 0));
+    else price = base;
+    if (e && e.pct > 0) price = Math.max(1, Math.round((price * (100 - e.pct)) / 100));   // خصم باند العروض
+    return Number(price) || 0;
+  }
+
+  // بنود الطلب اللي سعرها أقل من الكتالوج (فاضي = الطلب سليم)
+  function priceWarnLines(o) {
+    const out = [];
+    if (!o || !catPrices) return out;
+    if ((o.status || "new") !== "new") return out;      // التحذير قبل التأكيد بس
+    const v = o.createdAt;
+    let createdMs = 0;
+    try {
+      if (v && typeof v.toMillis === "function") createdMs = v.toMillis();
+      else if (v && typeof v.toDate === "function") createdMs = v.toDate().getTime();
+      else if (v && typeof v.seconds === "number") createdMs = v.seconds * 1000;
+      else if (typeof v === "number") createdMs = v;
+    } catch (e) { createdMs = 0; }
+    (Array.isArray(o.items) ? o.items : []).forEach((i) => {
+      const exp = expectedLinePrice(i, createdMs);
+      if (exp === null) return;
+      const paid = Number(i && i.price);
+      if (!isFinite(paid)) return;
+      if (paid < exp - PRICE_TOLERANCE) out.push({ name: (i && i.name) || "منتج", size: (i && i.size) || "", paid: paid, exp: exp });
+    });
+    return out;
   }
 
   /* ---------- الرسم ---------- */
@@ -463,6 +567,12 @@
       head.appendChild(el("span", "name", o.name || ""));
       head.appendChild(el("span", "when", when));
       head.appendChild(el("span", "total", money(o.total)));
+      // تحذير تعديل السعر: بيظهر جنب الإجمالي قبل أي حاجة تانية
+      const priceWarn = priceWarnLines(o);
+      if (priceWarn.length) {
+        head.appendChild(el("span", "price-warn", "⚠ السعر متعدّل"));
+        card.classList.add("has-price-warn");
+      }
       card.appendChild(head);
 
       const itemsBox = el("div", "order-items");
@@ -477,6 +587,20 @@
           `• ${i.name}${i.size ? ` (المقاس: ${i.size})` : ""}${flTxt} × ${i.qty} = ${money(i.price * i.qty)}${i.vendor ? ` — المورّد: ${i.vendor}` : ""}${rzTxt}`));
       });
       card.appendChild(itemsBox);
+
+      // تفصيل التحذير تحت بنود الطلب: اسم البند، السعر اللي في الطلب، وسعر الكتالوج
+      if (priceWarn.length) {
+        const wb = el("div", "price-warn-box");
+        wb.appendChild(el("strong", "", "⚠ السعر متعدّل — السعر في الطلب أقل من سعر الكتالوج"));
+        priceWarn.forEach((b) => {
+          const row = el("div", "price-warn-line");
+          row.appendChild(el("span", "", b.name + (b.size ? ` (${b.size})` : "")));
+          row.appendChild(el("span", "", `في الطلب ${money(b.paid)} · الكتالوج ${money(b.exp)}`));
+          wb.appendChild(row);
+        });
+        wb.appendChild(el("div", "price-warn-note", "متأكدش الطلب غير لما تتأكد من السعر مع العميل الأول."));
+        card.appendChild(wb);
+      }
 
       const meta = el("div", "order-meta");
       const phone = String(o.phone || "");
