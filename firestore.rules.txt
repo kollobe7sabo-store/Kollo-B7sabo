@@ -177,6 +177,36 @@ service cloud.firestore {
       return v is string && !v.matches(".*[<>].*");
     }
 
+
+    // شكل سطر الصنف في الطلب: حقول معروفة بس، كمية صحيحة في حدود، وسعر رقم غير سالب.
+    // ملحوظة: ده بيمنع الأشكال المشوهة، لكنه لوحده مش بيتحقق إن السعر هو سعر المنتج الحقيقي
+    // (الأسعار الأساسية في products.js بره Firestore). التحقق الكامل محتاج مجموعة prices
+    // تتعبى من الكتالوج الأول — الخطوات في FIRESTORE-SECURITY.md.
+    function itemOk(it) {
+      return it is map
+        && it.keys().hasOnly(["id", "name", "size", "flavour", "qty", "price", "cost", "partner", "section", "vendor"])
+        && (it.id is int || (it.id is string && it.id.size() <= 60))
+        && isStr(it.name, 160) && noTags(it.name)
+        && it.qty is int && it.qty >= 1 && it.qty <= 100
+        && it.price is number && it.price >= 0 && it.price <= 100000
+        && (!("size" in it) || isStr(it.size, 60))
+        && (!("flavour" in it) || isStr(it.flavour, 60))
+        && (!("vendor" in it) || isStr(it.vendor, 60));
+    }
+    function itemsOk(items) {
+      return items is list && items.size() >= 1 && items.size() <= 50
+        && itemOk(items[0])
+        && (items.size() < 2 || itemOk(items[1]))
+        && (items.size() < 3 || itemOk(items[2]))
+        && (items.size() < 4 || itemOk(items[3]))
+        && (items.size() < 5 || itemOk(items[4]))
+        && (items.size() < 6 || itemOk(items[5]))
+        && (items.size() < 7 || itemOk(items[6]))
+        && (items.size() < 8 || itemOk(items[7]))
+        && (items.size() < 9 || itemOk(items[8]))
+        && (items.size() < 10 || itemOk(items[9]));
+    }
+
     match /orders/{orderId} {
       // أي عميل مسجل دخول (حتى زائر) ينشئ طلب باسمه بس، حالته "جديد"،
       // وبحقول مظبوطة: نوع وطول وحد أقصى لكل حقل
@@ -226,9 +256,9 @@ service cloud.firestore {
         && isMoney(request.resource.data.discount)
         && isMoney(request.resource.data.delivery)
         && isMoney(request.resource.data.total)
-        && request.resource.data.items is list
-        && request.resource.data.items.size() >= 1
-        && request.resource.data.items.size() <= 50
+        && itemsOk(request.resource.data.items)
+        && request.resource.data.discount <= request.resource.data.subtotal
+        && request.resource.data.delivery <= 200
         // المجموع لازم يكون على الأقل جنيه عن كل سطر (القواعد مش بتعرف تجمع الأسعار،
         // فده أقل حد بيمنع طلب بمجموع صفر؛ المراجعة النهائية للسعر على الأدمن)
         && request.resource.data.subtotal >= request.resource.data.items.size()
@@ -274,9 +304,8 @@ service cloud.firestore {
                  "area", "phone", "whatsapp", "notes", "slotText",
                  "updatedAt", "editCount", "lastEdit"
                ])
-            && request.resource.data.items is list
-            && request.resource.data.items.size() >= 1
-            && request.resource.data.items.size() <= 50
+            && itemsOk(request.resource.data.items)
+            && request.resource.data.delivery <= 200
             && isMoney(request.resource.data.subtotal)
             && isMoney(request.resource.data.discount)
             && isMoney(request.resource.data.delivery)
@@ -839,6 +868,23 @@ service cloud.firestore {
         && request.resource.data.items.size() <= 50
         && isMoney(request.resource.data.total);
       allow update, delete: if isAdmin();
+    }
+
+
+    // ---------- الأسعار الرسمية (لإغلاق التلاعب بالسعر) ----------
+    // prices/{pid}: { price: رقم, updatedAt } — قراءة للكل، كتابة للأدمن بس.
+    // لسه مش مربوطة بشرط إنشاء الطلب: لازم تتعبى الأول بأسعار كل المنتجات
+    // (الأساسي من products.js + تعديلات catalog) وبعدين يتفعّل الفحص.
+    // الخطوات بالترتيب في FIRESTORE-SECURITY.md — متفعّلش الفحص قبل التعبئة
+    // وإلا طلبات منتجات مش متسجلة هتترفض.
+    match /prices/{pid} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(["price", "updatedAt"])
+        && request.resource.data.price is number
+        && request.resource.data.price >= 0
+        && request.resource.data.price <= 100000;
+      allow delete: if isAdmin();
     }
 
     // ============================================================

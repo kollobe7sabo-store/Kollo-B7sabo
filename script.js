@@ -1,6 +1,4 @@
-// ============================================================
 //  منطق الموقع: عرض المنتجات، السلة، وإرسال الطلب على واتساب
-// ============================================================
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `${n.toLocaleString("en-US")} ج`;
@@ -55,12 +53,6 @@ function loadCart() {
 }
 // أحجام المنتج ونكهاته — محورين منفصلين:
 //   sizes:    [{ label:"400 جم", price:20, oldPrice:0, est:false, inStock:true }]  أو  ["M","L"] للملابس (سعر واحد للمنتج)
-//   flavours: ["جبنة متبلة", "شطة وفلفل"]   ← أسماء بس، من غير سعر
-// الشكل القديم variants:[{label, price}] بيتحوّل لوحده وقت التحميل، فمفيش منتج بيضيع سعره:
-//   كل الأسعار واحدة  → الأسماء نكهات، والسعر على المنتج (اللي كان جو النكهة).
-//   الأسعار مختلفة    → الأسماء أحجام بسعرها.
-// لو بعدين نكهة معيّنة مش موجودة في حجم معيّن: نضيف availableSizes جوه النكهة أو availableFlavours جوه الحجم،
-// والشكل الحالي سايبهم فاضيين، فالترحيل مش هيتكرر.
 function normSizes(p) {
   if (!p) return [];
   if (Array.isArray(p.sizes) && p.sizes.length) {
@@ -133,7 +125,6 @@ function pickWord(p) {
 /* ---------- اختيار الحجم من الكارت ---------- */
 // منتج أحجامه بسعرها: الكارت مبيوريش سعر خالص، بيوري زرار "اختار الحجم".
 // أول ما العميل يختار، سعر الحجم بيظهر على الكارت ويفضل محفوظ على جهازه.
-// (الملابس اللي كل مقاساتها بنفس السعر بتفضل زي ما هي: السعر ظاهر ومحدش محتاج يختار عشان يعرف السعر)
 function sizePricesDiffer(p) {
   const o = sizeOptions(p);
   if (o.length < 2) return false;
@@ -295,8 +286,6 @@ function renderHome() {
 
   // البراندات
   // براند البقالة بيظهر جوه قسم البقالة بس (صف اللوجوهات اللي فوق منتجاته)، مش في صف الرئيسية.
-  // القاعدة من الداتا مش من قايمة مكتوبة: البراند يظهر في الرئيسية لو عنده منتج واحد على الأقل
-  // برّه البقالة. فلو زوّدت براند بقالة جديد بعدين هيطلع لوحده من الرئيسية من غير أي تعديل هنا.
   const outsideGrocery = (name) => PRODUCTS.some((p) => brandOf(p) === name && p.category !== "grocery" && !catHidden(p.category));
   const brands = (typeof BRANDS !== "undefined" ? BRANDS : []).filter((b) =>
     b.external || b.page || outsideGrocery(b.name)   // ملاذ ودُرة مالهمش منتجات، بيظهروا بالـ external/page
@@ -624,7 +613,6 @@ function sizeNoteHTML(p) {
 
 // ---------- سياسات المتجر في كارت المنتج (الشحن + الدفع عند الاستلام) ----------
 // النصوص في POLICIES جوه products.js. كل سياسة بلوك مقفول بيتفتح بالضغط (details/summary).
-// البقالة (category = grocery) مستثناة تماماً: مفيش أي بلوك خالص.
 function policyText(key, p) {
   const def = (typeof POLICIES !== "undefined" && POLICIES) ? POLICIES[key] : null;
   if (!def) return "";
@@ -810,7 +798,6 @@ document.addEventListener("click", (e) => {
 /* ---------- المنتجات المخفية: بتتشال من الموقع كله ---------- */
 // منتج مخفي = hidden: true في products.js أو visible: false (زي ملفات البقالة)، أو من غير سعر خالص.
 // بنشيلهم من PRODUCTS نفسها مرة واحدة، فالقوايم والبحث والعدّادات والعروض والأكثر مبيعاً كلهم
-// بيشوفوا المكشوف بس. المنتج بيفضل موجود في products.js وفي Firebase، فاللوحة تقدر ترجّعه.
 function productIsShown(p) {
   if (!p) return false;
   if (p.hidden === true || p.visible === false) return false;
@@ -836,7 +823,6 @@ function pruneHiddenProducts() {
 
 // ---------- تطبيع البحث العربي ----------
 // عشان "جبنه" تلاقي "جبنة"، و"ارز" تلاقي "أرز"، و"شاى" تلاقي "شاي".
-// بنشيل التشكيل والتطويل، ونوحّد الحروف اللي العميل بيكتبها بشكل مختلف.
 const AR_FOLD = { "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ئ": "ي", "ؤ": "و", "ة": "ه", "ء": "" };
 function normAr(v) {
   return String(v == null ? "" : v)

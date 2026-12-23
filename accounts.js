@@ -1,10 +1,5 @@
-// ============================================================
 //  حسابات شركة كلو — صفحة خاصة بعمرو وأحمد (أدمن بس)
 //  البيانات في Firestore تحت مجموعات اسمها بتبدأ بـ acct
-//  (acctPartners, acctSales, acctExpenses, acctDues, acctTransfers, acctLog, acctSettings)
-//  لو الصفحة اتفتحت بـ ?demo=1 أو Firebase مش متظبط: وضع تجريبي
-//  بيانات وهمية على الجهاز بس، ومفيش اتصال بأي حاجة.
-// ============================================================
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
